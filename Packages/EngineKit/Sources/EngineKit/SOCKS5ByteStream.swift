@@ -38,10 +38,16 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
     public func open() async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let box = ByteStreamContinuationBox(continuation)
-            connection.stateUpdateHandler = { state in
+            // 连接持有 handler,这里不能反过来强引用它。
+            connection.stateUpdateHandler = { [weak connection] state in
                 switch state {
                 case .ready:
-                    box.resume(.success(()))
+                    guard let connection else { return box.cancelled() }
+                    // `preferNoProxies` 只是「优先」:目标不通时系统仍会退回系统代理,再报 ready。
+                    // 核对完才算连上,这样一个字节都不会送进那个代理。
+                    connection.askForDetour { proxy in
+                        box.resume(proxy.map { .failure(NWConnectionByteStreamError.detoured(via: $0)) } ?? .success(()))
+                    }
                 case .failed(let error):
                     box.resume(.failure(error))
                 case .waiting(let error) where error.isRefused:
@@ -108,6 +114,8 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
 public extension NWParameters {
     /// 扩展自己拨出去的每条连接都要用它:目的地就是目的地,不许系统设置里的 HTTP/SOCKS 代理插进来。
     ///
+    /// 只是「优先」,目标不通时系统仍会退回代理,由 ``NWConnectionByteStream/open()`` 拦下。
+    ///
     /// 必须是 `preferNoProxies`。清空 `PrivacyContext.proxyConfigurations` **不管用**:空列表的意思是
     /// 「没有额外指定」,系统代理照样生效——标着直连的连接全被送进系统代理(80 端口会收到它回的 400)。
     static func ignoringSystemProxy(_ parameters: NWParameters) -> NWParameters {
@@ -119,9 +127,14 @@ public extension NWParameters {
 public extension NWConnection {
     /// 连上之后问系统:这条连接是不是实际经过了某个代理。经过了就给出它的地址。
     func reportDetour(_ found: @escaping @Sendable (String) -> Void) {
-        requestEstablishmentReport(queue: .global(qos: .utility)) { report in
-            guard let report, report.usedProxy else { return }
-            found(report.proxyEndpoint.map { "\($0)" } ?? "?")
+        askForDetour { if let proxy = $0 { found(proxy) } }
+    }
+
+    /// 同上,没经过代理时回 nil。
+    fileprivate func askForDetour(_ answer: @escaping @Sendable (String?) -> Void) {
+        requestEstablishmentReport(queue: .global(qos: .userInitiated)) { report in
+            guard let report, report.usedProxy else { return answer(nil) }
+            answer(report.proxyEndpoint.map { "\($0)" } ?? "?")
         }
     }
 }
@@ -133,6 +146,8 @@ public extension NWError {
 public enum NWConnectionByteStreamError: Error, Sendable {
     case cancelled
     case connectionClosed
+    /// 系统把连接送进了某个代理,而不是目的地。
+    case detoured(via: String)
     /// 一直没连上,被取消时最后已知的原因。
     case stillWaiting(NWError)
 }

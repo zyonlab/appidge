@@ -205,6 +205,8 @@ public enum FailureClassifier {
 
     private static func posixCode(_ error: any Error) -> POSIXErrorCode? {
         if case NWError.posix(let code) = error { return code }
+        // 系统只在直接连不通时才退回代理,所以真正的原因是目标不通。
+        if case NWConnectionByteStreamError.detoured = error { return .EHOSTUNREACH }
         return (error as? POSIXError)?.code
     }
 

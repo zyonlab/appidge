@@ -153,6 +153,13 @@ struct ProxyTunnelTests {
         #expect(stream.isClosed)
     }
 
+    @Test("被系统送进代理的直连:算目标不通,不算连上")
+    func detouredDirectConnectionIsUnreachable() {
+        let failure = FailureClassifier.classify(NWConnectionByteStreamError.detoured(via: "127.0.0.1:9098"), step: .directConnect)
+        #expect(failure.step == .directConnect)
+        #expect(failure.cause == .unreachable)
+    }
+
     @Test("直连也限时,失败归到「直连」这一步")
     func direct() async {
         let stream = ScriptedUpstream(.hangs)

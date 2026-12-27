@@ -44,26 +44,30 @@ func checkDialing(portBase: UInt16) async -> Bool {
     return passed
 }
 
-/// 直连不许经过系统代理。要系统里开着代理、又能上网才测得出来,否则跳过。
+/// 直连不许经过系统代理;真被系统送进去了,拨号必须失败。要系统里开着代理、又能上网才测得出来,否则跳过。
 func checkDirect() async -> Bool {
     func dial(_ parameters: NWParameters) async -> (reached: Bool, proxy: String?) {
-        let stream = NWConnectionByteStream(connection: NWConnection(host: "example.com", port: 443, using: parameters))
+        let connection = NWConnection(host: "example.com", port: 443, using: parameters)
+        let stream = NWConnectionByteStream(connection: connection)
         defer { stream.close() }
-        do { try await ProxyTunnel.connectDirect(stream, limit: .seconds(5)) } catch { return (false, nil) }
+        let reached = (try? await withDeadline(.seconds(5), cancel: { stream.close() }, stream.open)) != nil
         let found = AsyncStream<String> { output in
-            stream.tunnelConnection.reportDetour { output.yield($0) }
+            connection.reportDetour { output.yield($0) }
             DispatchQueue.global().asyncAfter(deadline: .now() + 1) { output.finish() }
         }
-        return (true, await found.first { _ in true })
+        return (reached, await found.first { _ in true })
     }
-    guard let system = await dial(.tcp).proxy else {
+    // 不加限制的连接一定会进系统代理,正好用来试「进了代理就不许用」。
+    let plain = await dial(.tcp)
+    guard let system = plain.proxy else {
         print("skip direct ignores the system proxy → no system proxy is active")
         return true
     }
+    print(plain.reached ? "FAIL" : "ok  ", "a connection that ended up in a proxy (\(system)) →", plain.reached ? "was used" : "refused")
     let direct = await dial(.ignoringSystemProxy(.tcp))
     let passed = direct.reached && direct.proxy == nil
     print(passed ? "ok  " : "FAIL", "direct ignores the system proxy (\(system)) →", direct.proxy ?? (direct.reached ? "not used" : "can't connect"))
-    return passed
+    return passed && !plain.reached
 }
 
 /// 「排查」用的试连:真的等到对方回话。要能上网才测得出来。

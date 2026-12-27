@@ -13,9 +13,32 @@ enum AppIconCache {
         guard !path.isEmpty else { return nil }
         if let hit = cache[path] { return hit }
         guard FileManager.default.fileExists(atPath: path) else { return nil }
-        let icon = NSWorkspace.shared.icon(forFile: path)
+        let icon = thumbnail(NSWorkspace.shared.icon(forFile: path))
         cache[path] = icon
         return icon
+    }
+
+    /// 表格用:取不到真实图标时回落到通用占位符。
+    static func iconOrPlaceholder(_ path: String?) -> NSImage? {
+        path.flatMap(image) ?? SymbolCache.image("app.dashed")
+    }
+
+    /// 系统给的图标带着直到 1024px 的全部尺寸;界面最大只画 32pt,缓存一张小位图即可,
+    /// 每个应用从数百 KB 降到 16 KB。
+    private static func thumbnail(_ icon: NSImage) -> NSImage {
+        let side = 64
+        guard let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return icon }
+        bitmap.size = NSSize(width: side / 2, height: side / 2)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        icon.draw(in: NSRect(x: 0, y: 0, width: side / 2, height: side / 2))
+        NSGraphicsContext.restoreGraphicsState()
+        let small = NSImage(size: bitmap.size)
+        small.addRepresentation(bitmap)
+        return small
     }
 }
 

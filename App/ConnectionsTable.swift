@@ -2,198 +2,142 @@ import SwiftUI
 import Core
 import AppFeature
 
-/// 连接监视表 —— 主窗口的主体,对齐 Proxifier 的 Connections 表 / 苹果 Console.app 的日志表。
-/// 原生 `Table`:应用 | 目标 | 状态 | 规则·代理 | ↑ | ↓。右键某行 → 从这条连接现拼一条精确规则
-/// (进程 × 主机 × 端口 → 走代理/直连/拦截),对齐 Proxifier 的 Manual Proxification。
+/// 连接监视表 —— 主窗口的主体,对齐 Proxifier 的 Connections 表。应用 | 目标 | 时长/状态 |
+/// 规则·代理 | 发送 | 接收 | 速率。右键 → 从这条连接现拼一条精确规则(进程 × 主机 × 端口)。
+/// 数据每秒都在变,所以走 ``LiveTable``(AppKit 差分更新)而不是 SwiftUI `Table`。
 struct ConnectionsTable: View {
     var store: Store
     let filter: String
     /// 只看仍在活动的连接(对齐 Proxifier:上表只有活跃连接,历史沉到日志)。
     let showActiveOnly: Bool
     @Binding var selection: Set<ConnectionLogEntry.ID>
-    @State private var sortOrder: [KeyPathComparator<ConnectionLogEntry>] = [
-        KeyPathComparator(\.openedAt, order: .reverse)
-    ]
-
-    /// 过滤(应用列内容 / 主机 + 可选仅活动)后按当前列排序;默认按时间倒序(最新在前),点列头切换排序。
-    /// 匹配范围对齐「应用」列**实际展示的内容**:显示名(`云梯`)+ 括号里的标识(`com.example.yunti`)
-    /// ——之前只匹配显示名,搜 `yunti`/`com.example` 命不中。子串匹配(大小写不敏感)+ 目标主机。
-    private var rows: [ConnectionLogEntry] {
-        let key = filter.trimmingCharacters(in: .whitespaces).lowercased()
-        var filtered = key.isEmpty
-            ? store.state.connectionLog
-            : store.state.connectionLog.filter { matches($0, key) }
-        if showActiveOnly {
-            filtered = filtered.filter { $0.phase == .opened }
-        }
-        return filtered.sorted(using: sortOrder)
-    }
-
-    /// 一条连接是否命中过滤词:应用显示名、进程标识(应用列括号内容)、或目标主机任一含 `key`。
-    private func matches(_ entry: ConnectionLogEntry, _ key: String) -> Bool {
-        appName(entry).lowercased().contains(key)
-            || entry.processID.value.lowercased().contains(key)
-            || entry.host.lowercased().contains(key)
-    }
 
     var body: some View {
-        Group {
-            if store.state.connectionLog.isEmpty {
-                ContentUnavailableView(
-                    "还没有连接",
-                    systemImage: "point.3.filled.connected.trianglepath.dotted",
-                    description: Text("扩展被批准并有流量后，每条连接会实时出现在这里。")
-                )
-            } else {
-                table
+        LiveTable(store: store, configuration: configuration, selection: selection)
+    }
+
+    private var configuration: LiveTableConfiguration<ConnectionLogEntry> {
+        let filter = filter, activeOnly = showActiveOnly, store = store, selection = $selection
+        return LiveTableConfiguration(
+            columns: Self.columns,
+            rows: { store, key, ascending in
+                ConnectionListQuery(
+                    filter: filter, activeOnly: activeOnly,
+                    sort: key.flatMap(ConnectionListQuery.Column.init) ?? .openedAt, ascending: ascending
+                ).rows(from: store.state.connectionLog, catalog: store.state.catalog)
+            },
+            initialSort: (ConnectionListQuery.Column.openedAt.rawValue, false),
+            emptyTitle: String(localized: "还没有连接"),
+            emptyMessage: String(localized: "扩展被批准并有流量后，每条连接会实时出现在这里。"),
+            menu: { Self.menu(for: $0, store: store) },
+            onSelect: { selection.wrappedValue = $0 }
+        )
+    }
+
+    private static let columns: [LiveColumn<ConnectionLogEntry>] = [
+        LiveColumn(id: "app", title: String(localized: "应用"), width: 230, minWidth: 150, sortKey: "app") { entry, store in
+            let name = entry.appName(in: store.state.catalog)
+            let color = textColor(entry)
+            var segments = [LiveCellContent.Segment(text: name, color: color)]
+            if name != entry.processID.value {
+                segments.append(.init(text: "（\(entry.processID.value)）", color: .secondaryLabelColor))
             }
+            return LiveCellContent(
+                segments: segments, icon: AppIconCache.iconOrPlaceholder(store.state.catalog[entry.processID]?.executablePath)
+            )
+        },
+        LiveColumn(id: "host", title: String(localized: "目标"), width: 230, minWidth: 150, sortKey: "host") { entry, _ in
+            LiveCellContent("\(entry.host):\(entry.port)", color: textColor(entry), monospaced: true)
+        },
+        LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 100, minWidth: 84,
+                   sortKey: "openedAt", isVolatile: true) { entry, _ in status(entry) },
+        LiveColumn(id: "route", title: String(localized: "规则 · 代理"), width: 160, minWidth: 110) { entry, _ in
+            RouteText.cell(rule: entry.rule, kind: entry.proxyKind)
+        },
+        // 观测行不接管数据通路,字节数本来就测不到——显示「—」,不显示误导性的 0。
+        LiveColumn(id: "sent", title: String(localized: "发送"), width: 76, minWidth: 64, sortKey: "sent") { entry, _ in
+            bytes(entry, entry.bytesUp)
+        },
+        LiveColumn(id: "received", title: String(localized: "接收"), width: 76, minWidth: 64, sortKey: "received") { entry, _ in
+            bytes(entry, entry.bytesDown)
+        },
+        // 速率是该连接所属**进程**的瞬时速率(↓+↑),扩展只按进程计量。
+        LiveColumn(id: "rate", title: String(localized: "速率"), width: 92, minWidth: 78, isVolatile: true) { entry, store in
+            let process = store.state.processes[entry.processID]
+            let total = (process?.rateDownPerSec ?? 0) + (process?.rateUpPerSec ?? 0)
+            guard total > 0 else { return LiveCellContent("—", color: .secondaryLabelColor) }
+            return LiveCellContent(TrafficFormat.rate(total), color: textColor(entry))
         }
+    ]
+
+    private static func bytes(_ entry: ConnectionLogEntry, _ count: Int64) -> LiveCellContent {
+        entry.rule == .observe
+            ? LiveCellContent("—", color: .secondaryLabelColor)
+            : LiveCellContent(TrafficFormat.bytes(count), color: textColor(entry))
     }
 
-    private var table: some View {
-        Table(rows, selection: $selection, sortOrder: $sortOrder) {
-            // 应用:名字 + 淡显标识,对齐 Proxifier 的 `xray(a.out)`。
-            TableColumn("应用", value: \.processID.value) { e in
-                AppLabel(
-                    name: appName(e),
-                    path: store.state.catalog[e.processID]?.executablePath,
-                    identifier: e.processID.value
-                )
-                .foregroundStyle(rowTextColor(e))
-            }.width(min: 150, ideal: 230)
-
-            TableColumn("目标", value: \.host) { e in
-                Text("\(e.host):\(e.port)").monospaced().lineLimit(1)
-                    .foregroundStyle(rowTextColor(e))
-            }.width(min: 150, ideal: 230)
-
-            // 时长/状态(对齐 Proxifier 的 Time/Status):活动 → 存活时长每秒走动;
-            // 已关闭/失败 → 状态文案。
-            TableColumn("时长 / 状态", value: \.openedAt) { e in
-                statusCell(e)
-            }.width(min: 84, ideal: 100)
-
-            TableColumn("规则 · 代理") { e in
-                RouteChip(rule: e.rule, kind: e.proxyKind)
-            }.width(min: 110, ideal: 160)
-
-            // 观测行不接管数据通路,字节数本来就测不到——显示「—」,不显示误导性的 Zero KB。
-            TableColumn("发送", value: \.bytesUp) { e in
-                Text(e.rule == .observe ? "—" : TrafficFormat.bytes(e.bytesUp))
-                    .monospacedDigit()
-                    .foregroundStyle(e.rule == .observe ? .secondary : rowTextColor(e))
-            }.width(min: 64, ideal: 76)
-            TableColumn("接收", value: \.bytesDown) { e in
-                Text(e.rule == .observe ? "—" : TrafficFormat.bytes(e.bytesDown))
-                    .monospacedDigit()
-                    .foregroundStyle(e.rule == .observe ? .secondary : rowTextColor(e))
-            }.width(min: 64, ideal: 76)
-
-            // 速率:该连接所属**进程**的实时瞬时速率(↓+↑ 合计),而非单连接——扩展只按进程计量速率
-            // (见 MonitoredProcess.rateUp/DownPerSec)。活跃(>0)用主色高亮,空闲用次要色,一眼看出谁在动。
-            TableColumn("速率") { e in
-                rateCell(e)
-            }.width(min: 78, ideal: 92)
-        }
-        .contextMenu(forSelectionType: ConnectionLogEntry.ID.self) { ids in
-            let targets = rows.filter { ids.contains($0.id) }
-            if let first = targets.first {
-                Section("为 \(first.host):\(first.port) 建规则") {
-                    Button("走代理") { makeRules(targets, .proxied) }
-                    Button("直连") { makeRules(targets, .direct) }
-                    Button("拦截", role: .destructive) { makeRules(targets, .block) }
-                }
-            }
-        }
-        // 表格内容字号对齐底部日志(caption ≈ 11pt),四个 tab 的表统一到这一档,视觉密度一致。
-        .font(.caption)
+    /// 已关闭 → 整行次要灰淡出;观测行显示「已放行」,不算关闭。
+    private static func textColor(_ entry: ConnectionLogEntry) -> NSColor {
+        entry.rule != .observe && entry.phase == .closed ? .secondaryLabelColor : .labelColor
     }
 
-    /// 该连接是否已关闭(观测行不算——它显示「已放行」而非「已关闭」)。已关闭行整行黑字转灰、淡出。
-    private func isClosed(_ e: ConnectionLogEntry) -> Bool {
-        e.rule != .observe && e.phase == .closed
-    }
-
-    /// 行内文本(应用名 / 目标 / 字节 / 速率)的颜色:已关闭 → 次要灰(整行淡出),否则主色(黑)保留。
-    /// 走法胶囊与状态标签有各自语义色,不受此影响(「非 closed 黑色保留、彩色不变」)。
-    private func rowTextColor(_ e: ConnectionLogEntry) -> Color {
-        isClosed(e) ? .secondary : .primary
-    }
-
-    /// 时长/状态列:SF Symbol + 语义色 + 文案一起呈现(不靠颜色单独区分,便于无障碍)。
-    /// 活动 → 绿实心圈 + **存活时长**(每秒走动,`TimelineView` 只包在活动行的这个格子里,
-    /// 可见行数量级,不构成全表刷新);已关闭 → 灰对勾;失败 → 红八角叉。
-    @ViewBuilder
-    private func statusCell(_ entry: ConnectionLogEntry) -> some View {
+    /// 图标 + 语义色 + 文案一起呈现(不靠颜色单独区分)。存活时长按分钟粒度,不逐秒跳动。
+    private static func status(_ entry: ConnectionLogEntry) -> LiveCellContent {
+        let time = TrafficFormat.time(entry.openedAt)
+        // 观测 = 只登记「它连了哪里」,生命周期与字节数跟踪不到——显示「已放行」而非「已关闭」。
         if entry.rule == .observe {
-            // 观测 = 只登记「它连了哪里」,数据通路不经过我们(本地代理防环 / 回环×上游端口),
-            // 生命周期与字节数**跟踪不到**——显示「已放行」而不是误导性的「已关闭」。
-            Label("已放行", systemImage: "eye")
-                .foregroundStyle(.orange)
-                .help("观测:记录后放行,不接管数据通路,无时长/字节跟踪 · \(entry.openedAt.formatted(date: .omitted, time: .standard)) 记录")
-        } else {
-            trackedStatusCell(entry)
+            return LiveCellContent(String(localized: "已放行"), color: .systemOrange, icon: SymbolCache.image("eye"), iconTint: .systemOrange,
+                                   tooltip: String(localized: "观测:记录后放行,不接管数据通路,无时长/字节跟踪 · \(time) 记录"))
         }
-    }
-
-    @ViewBuilder
-    private func trackedStatusCell(_ entry: ConnectionLogEntry) -> some View {
         switch entry.phase {
         case .opened:
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                Label(
-                    TrafficFormat.duration(context.date.timeIntervalSince(entry.openedAt)),
-                    systemImage: "circle.fill"
-                )
-                .monospacedDigit()
-                .foregroundStyle(.green)
-            }
-            .help("活动 · 自 \(entry.openedAt.formatted(date: .omitted, time: .standard)) 建立")
+            return LiveCellContent(
+                TrafficFormat.age(Date().timeIntervalSince(entry.openedAt)), color: .systemGreen,
+                icon: SymbolCache.image("circle.fill"), iconTint: .systemGreen, tooltip: String(localized: "活动 · 自 \(time) 建立")
+            )
         case .closed:
-            Label("已关闭", systemImage: "checkmark.circle")
-                .foregroundStyle(.secondary)
-                .help("已关闭 · \(entry.openedAt.formatted(date: .omitted, time: .standard)) 建立")
+            return LiveCellContent(
+                String(localized: "已关闭"), color: .secondaryLabelColor, icon: SymbolCache.image("checkmark.circle"),
+                iconTint: .secondaryLabelColor, tooltip: String(localized: "已关闭 · \(time) 建立")
+            )
         case .failed:
-            Label("失败", systemImage: "xmark.octagon")
-                .foregroundStyle(.red).help("失败 / 被拦截")
+            return LiveCellContent(String(localized: "失败"), color: .systemRed, icon: SymbolCache.image("xmark.octagon"),
+                                   iconTint: .systemRed, tooltip: String(localized: "失败 / 被拦截"))
         }
     }
 
-    /// 速率格:该连接进程的实时瞬时速率(↓+↑)。进程不在 `processes` 表(还没回灌统计)时显示「—」;
-    /// >0 高亮为主色、否则次要色。观测行数据通路不经过我们,进程速率仍可反映其整体活动,照常显示。
-    @ViewBuilder
-    private func rateCell(_ entry: ConnectionLogEntry) -> some View {
-        if let proc = store.state.processes[entry.processID] {
-            let total = proc.rateDownPerSec + proc.rateUpPerSec
-            // 已关闭行整行转灰;否则活跃(>0)主色高亮、空闲次要色。
-            let style: AnyShapeStyle = isClosed(entry)
-                ? AnyShapeStyle(.secondary)
-                : (total > 0 ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            Text(total > 0 ? TrafficFormat.rate(total) : "—")
-                .monospacedDigit()
-                .lineLimit(1)
-                .foregroundStyle(style)
-        } else {
-            Text("—").monospacedDigit().foregroundStyle(.secondary)
+    private static func menu(for entries: [ConnectionLogEntry], store: Store) -> NSMenu? {
+        guard let first = entries.first else { return nil }
+        let menu = NSMenu()
+        menu.addItem(.sectionHeader(title: String(localized: "为 \(first.host):\(first.port) 建规则")))
+        for action in [ProxyRule.proxied, .direct, .block] {
+            menu.addItem(ActionMenuItem(RuleMenuText.title(action)) {
+                for entry in entries { store.dispatch(.addMatchRule(entry.exactRule(action))) }
+            })
+        }
+        return menu
+    }
+}
+
+/// 右键菜单里三种走法的文案(与规则页同一组本地化键)。
+enum RuleMenuText {
+    static func title(_ rule: ProxyRule) -> String {
+        switch rule {
+        case .proxied: String(localized: "走代理")
+        case .direct: String(localized: "直连")
+        case .block: String(localized: "拦截")
+        case .observe: String(localized: "放行")
         }
     }
+}
 
-    /// 优先级:目录扫描到的真实 app 名(最权威)> 扩展解出的可读进程名(未签名命令行程序的
-    /// 兜底,比如 `a.out` → `xray`)> 原始 processID(最后兜底)。
-    private func appName(_ entry: ConnectionLogEntry) -> String {
-        store.state.catalog[entry.processID]?.displayName ?? entry.processDisplayName ?? entry.processID.value
-    }
-
-    private func makeRules(_ entries: [ConnectionLogEntry], _ action: ProxyRule) {
-        for e in entries {
-            store.dispatch(.addMatchRule(ProxyMatchRule(
-                id: RuleID(UUID().uuidString),
-                appPattern: e.processID.value,
-                hostPattern: e.host,
-                portRange: e.port...e.port,
-                action: action
-            )))
-        }
+extension ConnectionLogEntry {
+    /// 从这条连接现拼的精确规则:进程 × 主机 × 端口。
+    func exactRule(_ action: ProxyRule) -> ProxyMatchRule {
+        ProxyMatchRule(
+            id: RuleID(UUID().uuidString), appPattern: processID.value, hostPattern: host,
+            portRange: port...port, action: action
+        )
     }
 }
 
@@ -207,17 +151,8 @@ struct RouteChip: View {
 
     private var tint: Color { RouteText.color(rule) }
 
-    private var symbol: String {
-        switch rule {
-        case .direct: "arrow.right"
-        case .proxied: "arrow.triangle.branch"
-        case .block: "hand.raised"
-        case .observe: "eye"
-        }
-    }
-
     var body: some View {
-        Label(RouteText.label(rule: rule, kind: kind), systemImage: symbol)
+        Label(RouteText.label(rule: rule, kind: kind), systemImage: RouteText.symbol(rule))
             .font(.caption)
             .lineLimit(1)
             .foregroundStyle(tint)
@@ -255,6 +190,44 @@ enum RouteText {
         case (.proxied, .some(.httpConnect)): "代理 · HTTP"
         case (.proxied, .none): "代理（回落直连）"
         }
+    }
+
+    /// 形状也编码语义(直行箭头 / 分支 / 禁止手势 / 眼睛),不只靠颜色区分。
+    static func symbol(_ rule: ProxyRule) -> String {
+        switch rule {
+        case .direct: "arrow.right"
+        case .proxied: "arrow.triangle.branch"
+        case .block: "hand.raised"
+        case .observe: "eye"
+        }
+    }
+
+    /// `label` 的 String 版,供 AppKit 表格与日志用。
+    static func text(rule: ProxyRule, kind: ProxyKind?) -> String {
+        switch (rule, kind) {
+        case (.direct, _): String(localized: "直连")
+        case (.block, _): String(localized: "拦截")
+        case (.observe, _): String(localized: "放行")
+        case (.proxied, .some(.socks5)): String(localized: "代理 · SOCKS5")
+        case (.proxied, .some(.httpConnect)): String(localized: "代理 · HTTP")
+        case (.proxied, .none): String(localized: "代理（回落直连）")
+        }
+    }
+
+    static func nsColor(_ rule: ProxyRule) -> NSColor {
+        switch rule {
+        case .direct: .systemGreen
+        case .proxied: .controlAccentColor
+        case .block: .systemRed
+        case .observe: .systemOrange
+        }
+    }
+
+    /// 表格里的走法胶囊。
+    @MainActor static func cell(rule: ProxyRule, kind: ProxyKind?) -> LiveCellContent {
+        let color = nsColor(rule)
+        return LiveCellContent(text(rule: rule, kind: kind), color: color, icon: SymbolCache.image(symbol(rule)),
+                               iconTint: color, pill: color.withAlphaComponent(0.14))
     }
 
     /// 路由语义色「词汇表」——连接表 chip 与「应用」表(TrafficPane)共用同一处,保证一致:

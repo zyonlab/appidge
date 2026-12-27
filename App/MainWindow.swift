@@ -142,7 +142,7 @@ struct MainWindow: View {
     private var detailDrawer: some View {
         HStack(spacing: 0) {
             Divider()
-            ConnectionDetail(store: store, entry: selectedConnection)
+            LiveScope(store: store) { ConnectionDetail(store: store, entry: selectedConnection) }
                 .frame(width: 320)
                 .background(.windowBackground)
                 // 右上角关闭图标:与「点空白行 / Esc」并列的显式关闭出口(清空选中即收起抽屉)。
@@ -192,7 +192,6 @@ struct MainWindow: View {
             }
             .buttonStyle(.borderless)
             .controlSize(.small)
-            .disabled(store.state.connectionLog.isEmpty)
             .help("清空当前显示的连接记录（不影响已生效的规则/流量统计）")
         }
         .padding(.horizontal, 10)
@@ -347,9 +346,7 @@ private struct ConnectionDetail: View {
     }
 
     /// 优先级同 `ConnectionsTable.appName`:目录扫描名 > 扩展解出的可读进程名 > 原始 processID。
-    private func appName(_ entry: ConnectionLogEntry) -> String {
-        store.state.catalog[entry.processID]?.displayName ?? entry.processDisplayName ?? entry.processID.value
-    }
+    private func appName(_ entry: ConnectionLogEntry) -> String { entry.appName(in: store.state.catalog) }
 
     @ViewBuilder private func statusLabel(_ phase: ConnectionPhase) -> some View {
         switch phase {
@@ -360,12 +357,6 @@ private struct ConnectionDetail: View {
     }
 
     private func makeRule(_ e: ConnectionLogEntry, _ action: ProxyRule) {
-        store.dispatch(.addMatchRule(ProxyMatchRule(
-            id: RuleID(UUID().uuidString),
-            appPattern: e.processID.value,
-            hostPattern: e.host,
-            portRange: e.port...e.port,
-            action: action
-        )))
+        store.dispatch(.addMatchRule(e.exactRule(action)))
     }
 }

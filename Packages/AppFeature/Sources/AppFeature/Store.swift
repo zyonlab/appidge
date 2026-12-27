@@ -7,7 +7,16 @@ import Core
 @MainActor
 @Observable
 public final class Store {
-    public private(set) var state: Core.AppState
+    /// 当前状态。**读**永远拿到最新值;但只有配置类变化会让 SwiftUI 观察者失效——流量类变化
+    /// (连接事件 / 速率批次,每秒好几条)只经 ``traffic`` 通知,见 ``isTraffic(_:)``。
+    /// 要展示 `connectionLog` / `processes` 实时值的界面必须订阅 ``traffic``,不能只靠读这里。
+    public var state: Core.AppState {
+        access(keyPath: \.state)
+        return storage
+    }
+    @ObservationIgnored private var storage: Core.AppState
+    /// 流量变化的合并通知通道(最多每 2 秒一次——与扩展回填字节的节奏一致,无人订阅时零开销)。
+    @ObservationIgnored public let traffic: TrafficFeed
     private let effectHandler: @Sendable (Core.Effect) async -> Core.Action?
     /// 每次 dispatch 应用完 reducer 之后的旁路通知(不参与 reduce、不影响 state/effects)。
     /// 用途：让外层(App 层)据 action 类型编排"这个改动值得存盘"之类的策略，不用把持久化
@@ -16,9 +25,12 @@ public final class Store {
 
     public init(
         initialState: Core.AppState = Core.AppState(),
+        trafficInterval: Duration = .seconds(2),
+        backgroundTrafficInterval: Duration = .seconds(5),
         effectHandler: @escaping @Sendable (Core.Effect) async -> Core.Action? = { _ in nil }
     ) {
-        self.state = initialState
+        self.storage = initialState
+        self.traffic = TrafficFeed(foreground: trafficInterval, background: backgroundTrafficInterval)
         self.effectHandler = effectHandler
     }
 
@@ -31,14 +43,28 @@ public final class Store {
     private var isDrainingEffects = false
 
     public func dispatch(_ action: Core.Action) {
-        let (nextState, effects) = Core.Reducer.reduce(state, action)
-        state = nextState
+        let (nextState, effects) = Core.Reducer.reduce(storage, action)
+        if Self.isTraffic(action) {
+            storage = nextState
+            traffic.noteChange()
+        } else if nextState != storage { // 没变就不惊动任何界面(周期性探测多数时候是无变化的)
+            withMutation(keyPath: \.state) { storage = nextState }
+            traffic.noteChange()
+        }
         // 不管这次 dispatch 有没有产生 effect 都通知——调用方判断"值不值得存盘"只看 action
         // 类型,跟这次有没有副作用无关(比如 assignRule 总是值得存,不管 ruleSetPush 有没有发出)。
         onAction?(action)
         guard !effects.isEmpty else { return }
         effectQueue.append(contentsOf: effects)
         drainEffects()
+    }
+
+    /// 只改 `connectionLog` / `processes` 流量字段的高频 action。
+    private static func isTraffic(_ action: Core.Action) -> Bool {
+        switch action {
+        case .connectionEventReceived, .connectionEventsReceived, .flowStatsDeltaReceived: true
+        default: false
+        }
     }
 
     /// 串行地把队列里的 effect 一个个跑完。已经在跑就直接返回(新 effect 已进队,当前循环会捞到)。

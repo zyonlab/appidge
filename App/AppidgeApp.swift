@@ -319,6 +319,7 @@ struct AppidgeApp: App {
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
+            store.traffic.isForeground = newPhase == .active
             if newPhase == .active {
                 // 回到前台重探一次代理环境:用户可能刚在系统设置里改了系统代理 / 开关了 yunti。
                 // 本地代理身份也顺带重发现——切走去换代理软件再切回来是最常见的易主时机。

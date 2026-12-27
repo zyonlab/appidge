@@ -17,7 +17,6 @@ struct MenuBarView: View {
     /// Sparkle 自动升级器:由 App 持有 `SPUStandardUpdaterController` 并把其 `updater` 传进来,
     /// 「检查更新…」菜单项据此手动触发一次检查(自动检查由 controller 后台按计划进行)。
     var updater: SPUUpdater
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openWindow) private var openWindow
 
     /// 状态行的呈现要素:SF Symbol + 语义色 + 文案(+ 可选 tooltip)。永不只靠颜色——
@@ -72,16 +71,6 @@ struct MenuBarView: View {
         }
     }
 
-    /// 全局累计上/下行,复用纯计算 `TrafficStatsAggregator`。
-    private var totals: (up: Int64, down: Int64) {
-        TrafficStatsAggregator.totals(Array(store.state.processes.values))
-    }
-
-    /// 活动连接 = 连接日志里仍处于 `.opened` 的条数(与 `StatusBar` 同口径)。
-    private var activeConnectionCount: Int {
-        store.state.connectionLog.reduce(into: 0) { if $1.phase == .opened { $0 += 1 } }
-    }
-
     /// 吞吐(上+下)最高的前 5 个进程,复用纯计算 `TrafficStatsAggregator.topByThroughput`。
     private var topProcesses: [MonitoredProcess] {
         TrafficStatsAggregator.topByThroughput(Array(store.state.processes.values), limit: 5)
@@ -91,7 +80,9 @@ struct MenuBarView: View {
         "↑ \(TrafficFormat.bytes(up))  ↓ \(TrafficFormat.bytes(down))"
     }
 
-    var body: some View {
+    var body: some View { LiveScope(store: store) { dashboard } }
+
+    private var dashboard: some View {
         VStack(alignment: .leading, spacing: 10) {
             // 1. 状态:符号 + 语义色 + 文案三者齐备,不只靠颜色。
             // ⚠️ 不做 `.repeat(.continuous)` 符号动画——真机上常驻连续动画让 app 100%+ CPU,
@@ -104,8 +95,8 @@ struct MenuBarView: View {
             Divider()
 
             // 2 + 3. 全局吞吐总量 + 活动连接数(标签左、值右对齐)。
-            statRow("总流量", upDown(totals.up, totals.down))
-            statRow("活动连接", "\(activeConnectionCount)")
+            statRow("总流量", upDown(store.state.trafficTotals.up, store.state.trafficTotals.down))
+            statRow("活动连接", "\(store.state.activeConnectionCount)")
 
             Divider()
 
@@ -216,8 +207,6 @@ struct MenuBarView: View {
             Text(label).foregroundStyle(.secondary)
             Spacer(minLength: 12)
             Text(value).monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(reduceMotion ? nil : .snappy, value: value)
         }
         .font(.callout)
     }

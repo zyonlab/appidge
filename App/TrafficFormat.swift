@@ -11,19 +11,27 @@ enum TrafficFormat {
         return ByteCountFormatter.string(fromByteCount: n, countStyle: .binary)
     }
 
+    @MainActor private static let clock: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .medium
+        return formatter
+    }()
+
+    /// 时:分:秒(随系统 12/24 小时制)。复用一个格式化器。
+    @MainActor static func time(_ date: Date) -> String { clock.string(from: date) }
+
     /// 每秒字节数格式化成「1.2 MB/s」。负值(理论不该出现)夹到 0。
     static func rate(_ bytesPerSecond: Double) -> String {
         bytes(Int64(max(0, bytesPerSecond))) + "/s"
     }
 
-    /// 存活时长格式化成 Proxifier 风格的 `01:34` / `1:02:33`(小时只在需要时出现)。
-    static func duration(_ seconds: TimeInterval) -> String {
-        let total = Int(max(0, seconds))
-        let hours = total / 3600
-        let minutes = (total % 3600) / 60
-        let secs = total % 60
-        return hours > 0
-            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
-            : String(format: "%02d:%02d", minutes, secs)
+    /// 分钟粒度的存活时长:「刚刚 / 12 分 / 3 时 05 分 / 2 天」。不逐秒走动,静止时界面零重绘。
+    static func age(_ seconds: TimeInterval) -> String {
+        let minutes = Int(max(0, seconds)) / 60
+        if minutes == 0 { return String(localized: "刚刚") }
+        if minutes < 60 { return String(localized: "\(minutes) 分") }
+        if minutes < 24 * 60 { return String(localized: "\(minutes / 60) 时 \(minutes % 60) 分") }
+        return String(localized: "\(minutes / (24 * 60)) 天")
     }
 }

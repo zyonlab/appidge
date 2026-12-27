@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import Core
 
@@ -17,6 +18,8 @@ public final class Store {
     @ObservationIgnored private var storage: Core.AppState
     /// 流量变化的合并通知通道(最多每 2 秒一次——与扩展回填字节的节奏一致,无人订阅时零开销)。
     @ObservationIgnored public let traffic: TrafficFeed
+    /// 当天的流量日记(分时发出量 / 规则命中 / 变化事件)。与流量同一通道通知。
+    @ObservationIgnored public private(set) var journal: TrafficJournal
     private let effectHandler: @Sendable (Core.Effect) async -> Core.Action?
     /// 每次 dispatch 应用完 reducer 之后的旁路通知(不参与 reduce、不影响 state/effects)。
     /// 用途：让外层(App 层)据 action 类型编排"这个改动值得存盘"之类的策略，不用把持久化
@@ -25,11 +28,13 @@ public final class Store {
 
     public init(
         initialState: Core.AppState = Core.AppState(),
+        journal: TrafficJournal = TrafficJournal(),
         trafficInterval: Duration = .seconds(2),
         backgroundTrafficInterval: Duration = .seconds(5),
         effectHandler: @escaping @Sendable (Core.Effect) async -> Core.Action? = { _ in nil }
     ) {
         self.storage = initialState
+        self.journal = journal
         self.traffic = TrafficFeed(foreground: trafficInterval, background: backgroundTrafficInterval)
         self.effectHandler = effectHandler
     }
@@ -46,6 +51,7 @@ public final class Store {
         let (nextState, effects) = Core.Reducer.reduce(storage, action)
         if Self.isTraffic(action) {
             storage = nextState
+            record(action)
             traffic.noteChange()
         } else if nextState != storage { // 没变就不惊动任何界面(周期性探测多数时候是无变化的)
             withMutation(keyPath: \.state) { storage = nextState }
@@ -57,6 +63,17 @@ public final class Store {
         guard !effects.isEmpty else { return }
         effectQueue.append(contentsOf: effects)
         drainEffects()
+    }
+
+    /// 实时连接总是成批到达(见 ``IPCReceiver``);单条的是启动时回灌的历史,只用来认识应用。
+    private func record(_ action: Core.Action) {
+        switch action {
+        case .connectionEventsReceived(let entries): journal.record(entries, rules: storage.rules, now: Date())
+        case .connectionEventReceived(let entry): journal.remember(entry.processID)
+        case .flowStatsDeltaReceived(let deltas, _):
+            journal.recordSent(deltas.values.reduce(0) { $0 &+ $1.bytesUpDelta }, now: Date())
+        default: break
+        }
     }
 
     /// 只改 `connectionLog` / `processes` 流量字段的高频 action。

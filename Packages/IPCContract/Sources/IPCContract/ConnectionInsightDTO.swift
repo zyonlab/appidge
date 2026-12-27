@@ -57,6 +57,10 @@ public struct ConnectionInsightDTO: Sendable, Equatable, Codable {
     public var failure: ConnectionFailureDTO?
     /// 先结束的一边。
     public var endedBy: ConnectionSideDTO?
+    /// 不该有却实际经过的代理(系统报告的地址)。正常为 nil。
+    public var detour: String?
+    /// 没加密的 HTTP:对方第一个回复的状态码。
+    public var httpStatus: Int?
 
     public init(decision: DecisionSourceDTO? = nil, ruleID: String? = nil, isUDP: Bool = false) {
         self.decision = decision

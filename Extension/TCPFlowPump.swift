@@ -25,7 +25,7 @@ extension ProxyExtensionProvider {
             app: TCPFlowEndpoint(flow: tcpFlow), remote: NWConnectionEndpoint(remote),
             onData: { [weak self] side, data in
                 let count = Int64(data.count)
-                if side == .app { context.sent(data) } else { context.received(count) }
+                if side == .app { context.sent(data) } else { context.received(data) }
                 context.capture?.write(outbound: side == .app, data)
                 self?.meterTraffic(context.processID, up: side == .app ? count : 0, down: side == .app ? 0 : count)
             },
@@ -36,6 +36,8 @@ extension ProxyExtensionProvider {
             }
         )
         context.relay = relay
+        // 核对实际走向,不耽误转发;结果随下一次事件上报。
+        remote.reportDetour { context.detoured(via: $0) }
         relay.start()
     }
 

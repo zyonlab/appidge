@@ -161,12 +161,23 @@ final class ConnectionContext: @unchecked Sendable {
 
     func addUp(_ count: Int64) { lock.withLock { up += count } }
 
-    func received(_ count: Int64) {
+    /// 系统说这条连接绕到了某个代理上。
+    func detoured(via proxy: String) { lock.withLock { insight.detour = proxy } }
+
+    func received(_ data: Data) {
+        let isFirst = received(Int64(data.count))
+        guard isFirst, let status = HTTPStatusLine.parse(data) else { return }
+        lock.withLock { insight.httpStatus = status }
+    }
+
+    @discardableResult
+    func received(_ count: Int64) -> Bool {
         lock.withLock {
+            defer { down += count }
             if down == 0, let connectedAt {
                 insight.firstByteMillis = Int((ProcessInfo.processInfo.systemUptime - connectedAt) * 1000)
             }
-            down += count
+            return down == 0
         }
     }
 

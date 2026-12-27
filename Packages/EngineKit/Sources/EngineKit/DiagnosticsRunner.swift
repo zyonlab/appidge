@@ -292,7 +292,7 @@ public struct NWConnectionUpstreamProbe: UpstreamProbing, Sendable {
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(rawValue: port) ?? 443
         )
-        let connection = NWConnection(to: endpoint, using: .tcp)
+        let connection = NWConnection(to: endpoint, using: .ignoringSystemProxy(.tcp))
         defer { connection.cancel() }
 
         return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
@@ -331,7 +331,7 @@ public struct NWConnectionDNSResolver: DNSResolving, Sendable {
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(rawValue: port) ?? 443
         )
-        let connection = NWConnection(to: endpoint, using: .tcp)
+        let connection = NWConnection(to: endpoint, using: .ignoringSystemProxy(.tcp))
         defer { connection.cancel() }
 
         return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in

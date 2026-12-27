@@ -8,6 +8,8 @@ extension Core.ConnectionInsight {
         serverName = dto.serverName
         connectMillis = dto.connectMillis
         firstByteMillis = dto.firstByteMillis
+        detour = dto.detour
+        httpStatus = dto.httpStatus
         endedBy = dto.endedBy.flatMap { .init(rawValue: $0.rawValue) }
         failure = dto.failure.map {
             Core.ConnectionFailure(

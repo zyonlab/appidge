@@ -10,6 +10,10 @@ public struct ConnectionInsight: Sendable, Equatable, Codable {
     public var firstByteMillis: Int?
     public var failure: ConnectionFailure?
     public var endedBy: ConnectionSide?
+    /// 不该有却实际经过的代理(系统报告的地址)。正常为 nil。
+    public var detour: String?
+    /// 没加密的 HTTP:对方第一个回复的状态码。
+    public var httpStatus: Int?
 
     public init(decision: DecisionSource? = nil, ruleID: String? = nil, isUDP: Bool = false) {
         self.decision = decision

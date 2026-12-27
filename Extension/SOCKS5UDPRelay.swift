@@ -57,7 +57,7 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
         do {
             // 与 TCP 拨上游同一套限时和失败归类。
             let relayEndpoint = try await ProxyTunnel.open(proxy, over: control) { _ in try await self.associate() }
-            let relay = NWConnection(to: relayEndpoint, using: .udp)
+            let relay = NWConnection(to: relayEndpoint, using: .ignoringSystemProxy(.udp))
             self.relay = relay
             try await ProxyTunnel.connectDirect(NWConnectionByteStream(connection: relay), limit: .seconds(10))
             onEstablished()

@@ -24,7 +24,7 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(rawValue: port) ?? 1080
         )
-        self.init(connection: NWConnection(to: endpoint, using: .tcp), qos: .userInitiated)
+        self.init(connection: NWConnection(to: endpoint, using: .ignoringSystemProxy(.tcp)), qos: .userInitiated)
     }
 
     /// Dial the proxy the connector will speak to. Pulls host/port off the config DTO whose
@@ -101,6 +101,27 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
                 }
                 continuation.resume(returning: Array(data))
             }
+        }
+    }
+}
+
+public extension NWParameters {
+    /// 扩展自己拨出去的每条连接都要用它:目的地就是目的地,不许系统设置里的 HTTP/SOCKS 代理插进来。
+    ///
+    /// 必须是 `preferNoProxies`。清空 `PrivacyContext.proxyConfigurations` **不管用**:空列表的意思是
+    /// 「没有额外指定」,系统代理照样生效——标着直连的连接全被送进系统代理(80 端口会收到它回的 400)。
+    static func ignoringSystemProxy(_ parameters: NWParameters) -> NWParameters {
+        parameters.preferNoProxies = true
+        return parameters
+    }
+}
+
+public extension NWConnection {
+    /// 连上之后问系统:这条连接是不是实际经过了某个代理。经过了就给出它的地址。
+    func reportDetour(_ found: @escaping @Sendable (String) -> Void) {
+        requestEstablishmentReport(queue: .global(qos: .utility)) { report in
+            guard let report, report.usedProxy else { return }
+            found(report.proxyEndpoint.map { "\($0)" } ?? "?")
         }
     }
 }

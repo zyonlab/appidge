@@ -132,10 +132,13 @@ struct ExtensionMessageHandlingTests {
         insight.firstByteMillis = 34
         insight.failure = ConnectionFailureDTO(step: .proxyTarget, cause: .rejected, at: "h:1", detail: "HTTP 502")
         insight.endedBy = .remote
+        insight.detour = "127.0.0.1:9098"
+        insight.httpStatus = 400
         let mapped = Core.ConnectionInsight(insight)
         #expect(mapped.decision == .matchRule)
         #expect(mapped.ruleID == "r1" && mapped.isUDP && mapped.serverName == "example.com")
         #expect(mapped.connectMillis == 12 && mapped.firstByteMillis == 34 && mapped.endedBy == .remote)
+        #expect(mapped.detour == "127.0.0.1:9098" && mapped.httpStatus == 400)
         #expect(mapped.failure == .init(step: .proxyTarget, cause: .rejected, at: "h:1", detail: "HTTP 502"))
 
         #expect(FailureStepDTO.allCases.map(\.rawValue) == ConnectionFailure.Step.allCases.map(\.rawValue))

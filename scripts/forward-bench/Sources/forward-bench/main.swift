@@ -44,6 +44,28 @@ func checkDialing(portBase: UInt16) async -> Bool {
     return passed
 }
 
+/// 直连不许经过系统代理。要系统里开着代理、又能上网才测得出来,否则跳过。
+func checkDirect() async -> Bool {
+    func dial(_ parameters: NWParameters) async -> (reached: Bool, proxy: String?) {
+        let stream = NWConnectionByteStream(connection: NWConnection(host: "example.com", port: 443, using: parameters))
+        defer { stream.close() }
+        do { try await ProxyTunnel.connectDirect(stream, limit: .seconds(5)) } catch { return (false, nil) }
+        let found = AsyncStream<String> { output in
+            stream.tunnelConnection.reportDetour { output.yield($0) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1) { output.finish() }
+        }
+        return (true, await found.first { _ in true })
+    }
+    guard let system = await dial(.tcp).proxy else {
+        print("skip direct ignores the system proxy → no system proxy is active")
+        return true
+    }
+    let direct = await dial(.ignoringSystemProxy(.tcp))
+    let passed = direct.reached && direct.proxy == nil
+    print(passed ? "ok  " : "FAIL", "direct ignores the system proxy (\(system)) →", direct.proxy ?? (direct.reached ? "not used" : "can't connect"))
+    return passed
+}
+
 /// 监听 `port`,每条连接转发到 `target`。
 func relay(port: UInt16, to target: UInt16) throws -> NWListener {
     let transport = XPCFlowTransport(machServiceName: "bench.unused", upstreamHost: "127.0.0.1", upstreamPort: 1)
@@ -78,7 +100,8 @@ guard arguments.count == 3 || arguments.count == 4, let port = UInt16(arguments[
     exit(2)
 }
 if arguments[1] == "dial" {
-    exit(await checkDialing(portBase: port) ? 0 : 1)
+    let dialing = await checkDialing(portBase: port)
+    exit(await checkDirect() && dialing ? 0 : 1)
 }
 let listener = try relay(port: port, to: UInt16(arguments[3])!)
 withExtendedLifetime(listener) { RunLoop.main.run() }

@@ -41,3 +41,15 @@ struct TLSServerNameTests {
         }
     }
 }
+
+@Suite("HTTPStatusLine — 明文回复的状态码")
+struct HTTPStatusLineTests {
+    @Test("只认完整的 HTTP/1.x 状态行")
+    func parses() {
+        #expect(HTTPStatusLine.parse(Data("HTTP/1.1 400 Bad Request\r\n".utf8)) == 400)
+        #expect(HTTPStatusLine.parse(Data("HTTP/1.0 200".utf8)) == 200)
+        for other in ["", "HTTP/1.1 40", "HTTP/1.1 4x0 ", "HTTP/1.1 999", "GET / HTTP/1.1", "SSH-2.0-OpenSSH"] {
+            #expect(HTTPStatusLine.parse(Data(other.utf8)) == nil)
+        }
+    }
+}

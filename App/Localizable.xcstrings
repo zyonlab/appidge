@@ -5191,6 +5191,56 @@
           }
         }
       }
+    },
+    "直连未生效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not direct"
+          }
+        }
+      }
+    },
+    "走错代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong proxy"
+          }
+        }
+      }
+    },
+    "实际经过了 %@，不是 appidge 安排的路线。通常是系统设置里的代理。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It actually went through %@, not the route appidge set. Usually that's the proxy in System Settings."
+          }
+        }
+      }
+    },
+    "对方回了 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replied %lld"
+          }
+        }
+      }
+    },
+    "连接是通的，但对方没有给出内容（HTTP %lld）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection works, but the other side didn't return the content (HTTP %lld)."
+          }
+        }
+      }
     }
   }
 }

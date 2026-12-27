@@ -24,6 +24,7 @@ struct MainWindow: View {
     @State private var showingProfiles = false
     /// 连接表只看活动连接(对齐 Proxifier:上表活跃、历史沉底)。默认关(全部可见)。
     @State private var showActiveOnly = false
+    @Namespace private var tabNamespace
 
     var body: some View {
         VStack(spacing: 0) {
@@ -175,13 +176,17 @@ struct MainWindow: View {
         HStack(spacing: 2) {
             ForEach(MainTab.allCases) { tab in
                 let isSelected = tabSelection.section == tab
-                Button { tabSelection.section = tab } label: {
+                Button { Motion.tap(); tabSelection.section = tab } label: {
                     Text(tab.title)
                         .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(.theme(Theme.ink))
                         .padding(.horizontal, 17)
                         .frame(height: 27)
-                        .background(isSelected ? .theme(Theme.tabSelected) : Color.clear, in: Capsule())
+                        .background {
+                            if isSelected {
+                                Capsule().fill(.theme(Theme.tabSelected)).matchedGeometryEffect(id: "tab", in: tabNamespace)
+                            }
+                        }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -190,6 +195,8 @@ struct MainWindow: View {
         }
         .padding(3)
         .background(.theme(Theme.tabs), in: Capsule())
+        .geometryGroup()
+        .animation(Motion.slide, value: tabSelection.section)
     }
 
     /// 主窗口工具栏:分段切换(自定义无 hover)+ 「档案」+「设置」,跨分段**恒定**(无条件增删)=

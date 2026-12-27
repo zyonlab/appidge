@@ -79,7 +79,7 @@ struct StatusBar: View {
 
     private var takeoverMenu: some View {
         BarMenu(help: status.detail) {
-            Circle().fill(.theme(status.color)).frame(width: 8, height: 8)
+            Circle().fill(.theme(status.color)).frame(width: 8, height: 8).pop(on: status.color)
             Text(status.title).foregroundStyle(.theme(status.level == .working ? Theme.ink : status.color))
         } items: {
             if TakeoverStatus.shared.isStopped {

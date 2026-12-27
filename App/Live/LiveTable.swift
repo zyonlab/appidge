@@ -69,7 +69,7 @@ final class LiveTableView<Row: Identifiable & Equatable>: LiveView, NSTableViewD
 where Row.ID: Hashable {
     var configuration: LiveTableConfiguration<Row>
     private var rows: [Row] = []
-    private let scroll = NSScrollView()
+    private let scroll = FloatingScrollView()
     private let table = CopyableTableView()
     private let empty = NSTextField(wrappingLabelWithString: "")
     /// 程序改选中 / 差分期间,屏蔽选中回调(否则会把"数据变化"误报成"用户点选")。
@@ -158,6 +158,7 @@ where Row.ID: Hashable {
               let column = column(table.tableColumns[position]), let onClick = column.onClick else { return false }
         let content = column.content(rows[row], store)
         guard content.toggle != nil || !content.plainText.isEmpty else { return false }
+        (table.view(atColumn: position, row: row, makeIfNecessary: false) as? LiveCell)?.willPress()
         onClick(rows[row], store)
         return true
     }

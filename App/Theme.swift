@@ -125,6 +125,7 @@ struct SkyButtonStyle: ButtonStyle {
     var prominent = false
     var height: CGFloat = 26
     @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovering = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -134,8 +135,11 @@ struct SkyButtonStyle: ButtonStyle {
             .frame(height: height)
             .foregroundStyle(prominent ? Color.white : .theme(Theme.ink))
             .background(.theme(prominent ? Theme.accentFill : Theme.field), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(.theme(isHovering && isEnabled ? Theme.field : .clear), in: RoundedRectangle(cornerRadius: 8))
             .contentShape(RoundedRectangle(cornerRadius: 8))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            .pressable(configuration.isPressed)
+            .onHover { isHovering = $0 }
     }
 }
 
@@ -151,6 +155,7 @@ struct SkyIconButtonStyle: ButtonStyle {
             .background(isHovering && isEnabled ? .theme(Theme.field) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
             .contentShape(Rectangle())
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
+            .pressable(configuration.isPressed, scale: 0.86)
             .onHover { isHovering = $0 }
     }
 }
@@ -161,19 +166,24 @@ struct SkySegments<Value: Hashable>: View {
     let title: (Value) -> String
     let selection: Value
     let onSelect: (Value) -> Void
+    @Namespace private var namespace
 
     var body: some View {
         HStack(spacing: 2) {
             ForEach(options, id: \.self) { option in
                 let isSelected = option == selection
-                Button { onSelect(option) } label: {
+                Button { Motion.tap(); onSelect(option) } label: {
                     Text(verbatim: title(option))
                         .fixedSize()
                         .fontWeight(isSelected ? .semibold : .regular)
                         .padding(.horizontal, 14)
                         .frame(height: 25)
                         .foregroundStyle(isSelected ? Color.white : .theme(Theme.ink))
-                        .background(isSelected ? .theme(Theme.accentFill) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
+                        .background {
+                            if isSelected {
+                                RoundedRectangle(cornerRadius: 7).fill(.theme(Theme.accentFill)).matchedGeometryEffect(id: "selected", in: namespace)
+                            }
+                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -182,6 +192,8 @@ struct SkySegments<Value: Hashable>: View {
         }
         .padding(2)
         .background(.theme(Theme.field), in: RoundedRectangle(cornerRadius: 9))
+        .geometryGroup()
+        .animation(Motion.slide, value: selection)
     }
 }
 

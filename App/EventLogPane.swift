@@ -52,7 +52,7 @@ struct EventLogPane: View {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .animation(Motion.slide) { $0.rotationEffect(.degrees(isExpanded ? 90 : 0)) }
                         .frame(width: 12)
                     Text("事件日志").fontWeight(.semibold)
                 }

@@ -3,25 +3,39 @@ import Core
 import AppFeature
 
 /// 「流量过程」:应用 → 规则 → 出口 → 目标,竖排。断在哪一站,那一站就是红的。
-/// 静态画一次,没有动画。
+/// 打开时从应用一路走到断点,播一次;文字一开始就在,不用等动画。
 struct FlowPathView: View {
     var store: Store
     let entry: ConnectionLogEntry
+    /// 已经播过的那条连接;同一条连接的流量刷新不重播。
+    @State private var played: ConnectionLogEntry.ID?
+
+    private func step(_ index: Int) -> Animation? { played == entry.id ? Motion.pop?.delay(Double(index) * 0.08) : nil }
 
     var body: some View {
         let stops = entry.flowPath
         VStack(alignment: .leading, spacing: 0) {
             ForEach(stops.indices, id: \.self) { index in
-                row(stops[index], next: index + 1 < stops.count ? stops[index + 1] : nil)
+                row(stops[index], index, next: index + 1 < stops.count ? stops[index + 1] : nil)
             }
+        }
+        .onAppear { played = entry.id }
+        .onChange(of: entry.id) { _, id in
+            played = nil
+            Task { played = id }
         }
     }
 
-    private func row(_ stop: FlowStop, next: FlowStop?) -> some View {
-        HStack(alignment: .top, spacing: 11) {
+    private func row(_ stop: FlowStop, _ index: Int, next: FlowStop?) -> some View {
+        let isShown = played == entry.id
+        return HStack(alignment: .top, spacing: 11) {
             VStack(spacing: 3) {
                 icon(stop).frame(width: 20, height: 20)
-                if let next { FlowLine(isBroken: next.state != .passed, color: color(stop)) }
+                    .animation(step(index)) { $0.scaleEffect(isShown ? 1 : 0.3).opacity(isShown ? 1 : 0) }
+                if let next {
+                    FlowLine(isBroken: next.state != .passed, color: color(stop))
+                        .animation(step(index)) { $0.scaleEffect(y: isShown ? 1 : 0, anchor: .top) }
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
@@ -191,8 +205,12 @@ struct RouteFixButton: View {
         if isDone {
             Label(action == .proxied ? "现在会走代理，回应用里再试一次" : "现在会直连，回应用里再试一次", systemImage: "checkmark.circle")
                 .labelStyle(TightLabelStyle()).foregroundStyle(.theme(Theme.ok))
+                .transition(.scale(scale: 0.8, anchor: .leading).combined(with: .opacity))
         } else {
-            Button { store.dispatch(.assignRule(processID: processID, rule: action)) } label: {
+            Button {
+                Motion.tap()
+                withAnimation(Motion.pop) { store.dispatch(.assignRule(processID: processID, rule: action)) }
+            } label: {
                 Text(action == .proxied ? "让 \(appName) 走代理" : "让 \(appName) 直连").lineLimit(1)
             }
             .buttonStyle(SkyButtonStyle(prominent: true, height: 28))

@@ -108,10 +108,37 @@ final class LiveCell: NSView {
 
     private(set) var content = LiveCellContent("")
     private var renderer = LineRenderer()
+    /// 只有拨过的开关才建。
+    private var slide: ToggleSlide?
+    /// 用户刚点了这一格,下一次内容变化要播动画;滚动复用和流量刷新不播。
+    private var isPressed = false
     override var isFlipped: Bool { true }
+
+    func willPress() {
+        Motion.tap()
+        if content.toggle == nil { bump() } else { isPressed = true }
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        isPressed = false
+        slide?.stop()
+    }
+
+    /// 离开窗口后系统会停发刷新信号,滑到一半的动画等不到结束,必须在这里收掉,否则永远不释放。
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if newWindow == nil { slide?.stop() }
+    }
 
     func show(_ new: LiveCellContent) {
         guard new != content else { return }
+        if isPressed, let old = content.toggle, let isOn = new.toggle, old != isOn {
+            let slide = slide ?? ToggleSlide(self)
+            self.slide = slide
+            slide.run()
+        }
+        isPressed = false
         if new.segments != content.segments || new.monospaced != content.monospaced { renderer.invalidate() }
         content = new
         needsDisplay = true
@@ -132,7 +159,8 @@ final class LiveCell: NSView {
             // 只有开关的格子靠左,与列头对齐;带文字时开关在右。
             let toggleX = content.segments.allSatisfy(\.text.isEmpty) ? x : right - Self.toggleSize.width
             right = toggleX - 4
-            Self.drawToggle(isOn, in: NSRect(origin: NSPoint(x: toggleX, y: (bounds.height - Self.toggleSize.height) / 2), size: Self.toggleSize))
+            let origin = NSPoint(x: toggleX, y: (bounds.height - Self.toggleSize.height) / 2)
+            Self.drawToggle(isOn, progress: slide?.progress ?? 1, in: NSRect(origin: origin, size: Self.toggleSize))
         }
         let iconSide: CGFloat = content.icon == nil ? 0 : (content.iconTint == nil ? 20 : 12)
         let iconSpace = content.icon == nil ? 0 : iconSide + (content.iconTint == nil ? 8 : 5)
@@ -150,12 +178,13 @@ final class LiveCell: NSView {
         renderer.draw(in: NSRect(x: x, y: 0, width: right - x, height: bounds.height))
     }
 
-    private static func drawToggle(_ isOn: Bool, in rect: NSRect) {
+    private static func drawToggle(_ isOn: Bool, progress: CGFloat, in rect: NSRect) {
         (isOn ? Theme.accentFill : Theme.toggleOff).setFill()
         NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
         NSColor.white.setFill()
         let side = rect.height - 4
-        NSBezierPath(ovalIn: NSRect(x: isOn ? rect.maxX - side - 2 : rect.minX + 2, y: rect.minY + 2, width: side, height: side)).fill()
+        let position = isOn ? progress : 1 - progress
+        NSBezierPath(ovalIn: NSRect(x: rect.minX + 2 + (rect.width - side - 4) * position, y: rect.minY + 2, width: side, height: side)).fill()
     }
 
     private static func draw(_ icon: NSImage, in rect: NSRect, tint: NSColor?) {

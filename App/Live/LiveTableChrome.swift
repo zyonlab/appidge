@@ -62,6 +62,17 @@ final class CopyableTableView: NSTableView {
     }
 }
 
+/// 换到这一页时轻轻浮上来的滚动区。
+final class FloatingScrollView: NSScrollView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else { return }
+        // 图层要先在,动画才有东西可加。
+        wantsLayer = true
+        floatIn()
+    }
+}
+
 /// 天色的行底:隔行 / 悬停 / 选中三种纯色。
 final class SkyRowView: NSTableRowView {
     var isHovered = false { didSet { if isHovered != oldValue { needsDisplay = true } } }

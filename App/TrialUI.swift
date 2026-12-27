@@ -24,41 +24,6 @@ enum TrialState: Equatable {
     }
 }
 
-/// 状态栏里的试用提示：一句话说明 + 一个醒目的「购买」按钮（直接打开官网购买页）。
-///
-/// 原先是主窗口**顶部整条蓝色横幅**，占掉一整行、还把搜索框挤下去，对一个常驻信息来说太重了。
-/// 现在收进底部状态栏——和「引擎正常 / 活动连接 N / 流量合计」同一行，常驻但不打扰；
-/// 购买用 `.borderedProminent` 保持醒目，点了直接开官网（而不是先弹「管理许可证」窗口再找入口）。
-/// 菜单栏（MenuBarExtra）仍不加倒计时（保持克制）。已授权时调用方不构建它。
-struct TrialStatusItem: View {
-    var store: Store
-    let daysLeft: Int
-    /// 「剩 N 天」之外的入口：打开「管理许可证」窗口（输入已购买的密钥）。
-    let onManage: () -> Void
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "hourglass")
-                .foregroundStyle(.secondary)
-            Text("试用中 · 剩 \(daysLeft) 天")
-                .foregroundStyle(.secondary)
-            if !LicenseBuildConfig.checkoutURL.isEmpty {
-                Button("购买") {
-                    store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL))
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.small)
-                .help("在浏览器中打开购买页面。")
-            }
-            Button("输入许可证…", action: onManage)
-                .buttonStyle(.link)
-                .help("已购买？在这里输入许可证密钥。")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("试用中，剩 \(daysLeft) 天"))
-    }
-}
-
 /// 未购买时的**每次启动弹窗**（对齐 Proxifier 每次启动提示，不做「今天不再提示」）。
 /// 试用中：Buy / Enter License / Continue（继续显眼、按 Return 即继续，降低打扰）。
 /// 已到期：Buy / Enter License（无继续）。授权/试用 UI 故障绝不阻塞诊断与帮助——

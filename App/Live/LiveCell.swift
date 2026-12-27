@@ -14,21 +14,24 @@ struct LiveCellContent: Equatable {
     /// 非 nil 时整段文字套一枚胶囊底色。
     var pill: NSColor?
     var monospaced = false
+    /// 非 nil 时画一个开关。
+    var toggle: Bool?
     /// 悬停提示;nil 时显示整格全文(列窄被截断时有用)。
     var tooltip: String?
 
     init(
-        _ text: String, color: NSColor = .labelColor, icon: NSImage? = nil, iconTint: NSColor? = nil,
-        pill: NSColor? = nil, monospaced: Bool = false, tooltip: String? = nil
+        _ text: String, color: NSColor = Theme.ink, icon: NSImage? = nil, iconTint: NSColor? = nil,
+        pill: NSColor? = nil, monospaced: Bool = false, toggle: Bool? = nil, tooltip: String? = nil
     ) {
         self.init(segments: [Segment(text: text, color: color)], icon: icon, iconTint: iconTint,
-                  pill: pill, monospaced: monospaced, tooltip: tooltip)
+                  pill: pill, monospaced: monospaced, toggle: toggle, tooltip: tooltip)
     }
 
     init(
         segments: [Segment], icon: NSImage? = nil, iconTint: NSColor? = nil,
-        pill: NSColor? = nil, monospaced: Bool = false, tooltip: String? = nil
+        pill: NSColor? = nil, monospaced: Bool = false, toggle: Bool? = nil, tooltip: String? = nil
     ) {
+        self.toggle = toggle
         self.segments = segments
         self.icon = icon
         self.iconTint = iconTint
@@ -98,8 +101,10 @@ struct LineRenderer {
 /// 复用的表格单元:直接画一行文字 + 可选图标 / 胶囊,没有子视图、没有 Auto Layout。
 @MainActor
 final class LiveCell: NSView {
-    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-    private static let mono = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+    private static let mono = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+    private static let chip = NSFont.systemFont(ofSize: 12, weight: .regular)
+    private static let toggleSize = NSSize(width: 32, height: 18)
 
     private(set) var content = LiveCellContent("")
     private var renderer = LineRenderer()
@@ -120,21 +125,37 @@ final class LiveCell: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.prepare(content.segments, font: content.monospaced ? Self.mono : Self.font)
+        renderer.prepare(content.segments, font: content.monospaced ? Self.mono : (content.pill == nil ? Self.font : Self.chip))
         var x: CGFloat = 4
-        let iconSide: CGFloat = content.icon == nil ? 0 : (content.iconTint == nil ? 16 : 11)
-        let iconSpace = content.icon == nil ? 0 : iconSide + 5
-        if let pill = content.pill {
-            let width = min(bounds.width - 8, ceil(renderer.width) + iconSpace + 14)
+        var right = bounds.width - 2
+        if let isOn = content.toggle {
+            // 只有开关的格子靠左,与列头对齐;带文字时开关在右。
+            let toggleX = content.segments.allSatisfy(\.text.isEmpty) ? x : right - Self.toggleSize.width
+            right = toggleX - 4
+            Self.drawToggle(isOn, in: NSRect(origin: NSPoint(x: toggleX, y: (bounds.height - Self.toggleSize.height) / 2), size: Self.toggleSize))
+        }
+        let iconSide: CGFloat = content.icon == nil ? 0 : (content.iconTint == nil ? 20 : 12)
+        let iconSpace = content.icon == nil ? 0 : iconSide + (content.iconTint == nil ? 8 : 5)
+        if let pill = content.pill, !content.plainText.isEmpty {
+            let width = min(right - x, ceil(renderer.width) + iconSpace + 16)
             pill.setFill()
-            NSBezierPath(roundedRect: NSRect(x: x, y: (bounds.height - 17) / 2, width: width, height: 17), xRadius: 8.5, yRadius: 8.5).fill()
-            x += 7
+            NSBezierPath(roundedRect: NSRect(x: x, y: (bounds.height - 21) / 2, width: width, height: 21), xRadius: 10.5, yRadius: 10.5).fill()
+            x += 8
+            right -= 8
         }
         if let icon = content.icon {
             Self.draw(icon, in: NSRect(x: x, y: (bounds.height - iconSide) / 2, width: iconSide, height: iconSide), tint: content.iconTint)
             x += iconSpace
         }
-        renderer.draw(in: NSRect(x: x, y: 0, width: bounds.width - x - (content.pill == nil ? 2 : 10), height: bounds.height))
+        renderer.draw(in: NSRect(x: x, y: 0, width: right - x, height: bounds.height))
+    }
+
+    private static func drawToggle(_ isOn: Bool, in rect: NSRect) {
+        (isOn ? Theme.accentFill : Theme.toggleOff).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2).fill()
+        NSColor.white.setFill()
+        let side = rect.height - 4
+        NSBezierPath(ovalIn: NSRect(x: isOn ? rect.maxX - side - 2 : rect.minX + 2, y: rect.minY + 2, width: side, height: side)).fill()
     }
 
     private static func draw(_ icon: NSImage, in rect: NSRect, tint: NSColor?) {
@@ -158,9 +179,21 @@ final class LiveCell: NSView {
         content.tooltip ?? content.plainText
     }
 
+    /// 可点的格子(开关 / 行内按钮)由表格填上,供 VoiceOver 触发。
+    var onPress: (() -> Void)?
+
     override func isAccessibilityElement() -> Bool { true }
-    override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
-    override func accessibilityValue() -> Any? { content.plainText }
+    override func accessibilityRole() -> NSAccessibility.Role? {
+        if content.toggle != nil { return .checkBox }
+        return onPress == nil || content.plainText.isEmpty ? .staticText : .button
+    }
+    override func accessibilityLabel() -> String? { content.toggle == nil && onPress == nil ? nil : content.tooltip ?? content.plainText }
+    override func accessibilityValue() -> Any? { content.toggle ?? content.plainText }
+    override func accessibilityPerformPress() -> Bool {
+        guard let onPress else { return false }
+        onPress()
+        return true
+    }
 }
 
 /// SF Symbol 按名缓存(每次 `NSImage(systemSymbolName:)` 都要查目录)。

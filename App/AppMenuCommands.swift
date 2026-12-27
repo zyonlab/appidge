@@ -8,6 +8,7 @@ import AppFeature
 /// 只开窗 / 开 URL / dispatch 购买，不持业务状态、不发网络。授权服务故障不影响这些入口本身。
 struct AppMenuCommands: Commands {
     var store: Store
+    var tabSelection: MainTabSelection
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -16,6 +17,15 @@ struct AppMenuCommands: Commands {
         CommandGroup(replacing: .appInfo) {
             Button("关于 Appidge…") { openWindow(id: AppWindowID.about) }
             Button("管理许可证…") { openWindow(id: AppWindowID.manageLicense) }
+        }
+
+        // 「显示」菜单:⌘1–⌘4 切分段。
+        CommandGroup(before: .toolbar) {
+            ForEach(Array(MainWindow.MainTab.allCases.enumerated()), id: \.element) { index, tab in
+                Button(tab.title) { tabSelection.section = tab }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+            }
+            Divider()
         }
 
         CommandGroup(replacing: .help) {

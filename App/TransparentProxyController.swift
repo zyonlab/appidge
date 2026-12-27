@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 @preconcurrency import NetworkExtension
 import os.log
 import AppFeature
@@ -12,6 +13,14 @@ private let tpLog = Logger(subsystem: "com.appidge.app", category: "TransparentP
 ///
 /// 首次 `saveToPreferences()` 会弹一次「appidge 想添加 VPN / 代理配置」——用户点允许后配置留存,以后静默。
 /// 诊断:关键步骤写 stderr(从终端跑 app 可抓)+ os.Logger。
+/// 用户有没有主动停掉接管,给状态栏和诊断页看。只反映本 app 发出的最后一次启停请求。
+@MainActor
+@Observable
+final class TakeoverStatus {
+    static let shared = TakeoverStatus()
+    fileprivate(set) var isStopped = false
+}
+
 @MainActor
 enum TransparentProxyController {
     private static let extensionBundleID = "com.appidge.app.ProxyExtension"
@@ -56,6 +65,7 @@ enum TransparentProxyController {
 
     private static func request(_ intent: ProxySessionIntent) {
         sessionCoordinator.request(intent)
+        TakeoverStatus.shared.isStopped = intent == .stopped || intent == .resetting
         if intent == .stopped || intent == .resetting {
             stopKnownManagersImmediately()
         }

@@ -8,11 +8,15 @@ struct LiveColumn<Row> {
     let title: String
     var width: CGFloat
     var minWidth: CGFloat
+    /// 内容宽度固定的列(时间、开关、序号)设上限,窗口变宽时多出来的空间留给别的列。
+    var maxWidth = CGFloat.greatestFiniteMagnitude
     /// 点列头排序用的键;nil = 不可排序。
     var sortKey: String?
     /// 内容不只取决于这一行本身(进程速率、存活时长)→ 每次刷新都要对可见行重算。
     var isVolatile = false
     let content: @MainActor (Row, Store) -> LiveCellContent
+    /// 点这一格做什么(开关、行内按钮);nil = 只是选中行。内容为空的格子不响应。
+    var onClick: (@MainActor (Row, Store) -> Void)?
 }
 
 /// 一张表的全部配置。闭包都在主线程、只在需要时调用。
@@ -27,6 +31,13 @@ struct LiveTableConfiguration<Row: Identifiable & Equatable> where Row.ID: Hasha
     var emptyMessage = ""
     var menu: (@MainActor ([Row]) -> NSMenu?)?
     var onSelect: (@MainActor (Set<Row.ID>) -> Void)?
+    /// 双击或按回车。
+    var onOpen: (@MainActor (Row) -> Void)?
+    /// 按删除键。
+    var onDelete: (@MainActor ([Row]) -> Void)?
+    /// 拖动排序:把第 from 行移到第 to 行(移走后的下标)。nil = 不可拖。
+    var onMove: (@MainActor (_ from: Int, _ to: Int) -> Void)?
+    var rowHeight: CGFloat = 31
 }
 
 /// 承载高频数据的表格:`NSTableView` + 单元复用 + 差分更新。流量变化不经过 SwiftUI,
@@ -76,27 +87,56 @@ where Row.ID: Hashable {
             item.title = column.title
             item.width = column.width
             item.minWidth = column.minWidth
+            item.maxWidth = column.maxWidth
             if let key = column.sortKey {
                 item.sortDescriptorPrototype = NSSortDescriptor(key: key, ascending: configuration.initialSort?.ascending ?? true)
             }
+            item.headerCell = SkyHeaderCell(textCell: column.title)
             table.addTableColumn(item)
         }
         table.style = .fullWidth
-        table.rowHeight = 24
-        table.intercellSpacing = NSSize(width: 6, height: 0)
+        table.rowHeight = configuration.rowHeight
+        table.intercellSpacing = NSSize(width: 10, height: 0)
         table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.allowsMultipleSelection = configuration.allowsMultipleSelection
         table.backgroundColor = .clear
         table.usesAutomaticRowHeights = false
+        table.gridStyleMask = []
         if !configuration.showsHeader { table.headerView = nil }
+        if configuration.onMove != nil {
+            table.registerForDraggedTypes([Self.rowType])
+            table.draggingDestinationFeedbackStyle = .gap
+        }
         if let sort = configuration.initialSort {
             table.sortDescriptors = [NSSortDescriptor(key: sort.key, ascending: sort.ascending)]
         }
+        wireTable()
+        buildScroll()
+        empty.alignment = .center
+        empty.textColor = Theme.muted
+        empty.isHidden = true
+        addSubview(empty)
+    }
+
+    private func wireTable() {
         table.dataSource = self
         table.delegate = self
         table.menuProvider = { [weak self] in self?.contextMenu() }
         table.copyProvider = { [weak self] in self?.selectedText() }
+        table.clickHandler = { [weak self] row, column in self?.click(row: row, column: column) ?? false }
+        table.openHandler = { [weak self] row in
+            guard let self, rows.indices.contains(row) else { return }
+            configuration.onOpen?(rows[row])
+        }
+        table.deleteHandler = { [weak self] in
+            guard let self, let onDelete = configuration.onDelete else { return false }
+            let targets = table.selectedRowIndexes.filter(rows.indices.contains).map { rows[$0] }
+            if !targets.isEmpty { onDelete(targets) }
+            return true
+        }
+    }
 
+    private func buildScroll() {
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -108,11 +148,18 @@ where Row.ID: Hashable {
             name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil
         )
         addSubview(scroll)
+    }
 
-        empty.alignment = .center
-        empty.textColor = .secondaryLabelColor
-        empty.isHidden = true
-        addSubview(empty)
+    private static var rowType: NSPasteboard.PasteboardType { .init("com.appidge.table-row") }
+
+    /// 返回 true = 这一下被格子里的开关 / 按钮吃掉,不改变选中。
+    private func click(row: Int, column position: Int) -> Bool {
+        guard rows.indices.contains(row), table.tableColumns.indices.contains(position),
+              let column = column(table.tableColumns[position]), let onClick = column.onClick else { return false }
+        let content = column.content(rows[row], store)
+        guard content.toggle != nil || !content.plainText.isEmpty else { return false }
+        onClick(rows[row], store)
+        return true
     }
 
     @objc private func keepOverlayScroller() { scroll.scrollerStyle = .overlay }
@@ -149,23 +196,32 @@ where Row.ID: Hashable {
         updateEmptyState()
     }
 
+    /// 增删行时视图留在原位、只换内容,不用 `insertRows/removeRows`:
+    /// 后者每次都要挪动行视图,AppKit 会为此留下不释放的 KVO 记录,长时间开着窗口内存只涨不跌。
     private func apply(_ next: [Row], removed: IndexSet, inserted: IndexSet) {
+        guard !removed.isEmpty || !inserted.isEmpty else {
+            rows = next
+            return
+        }
         // 用户往下翻看时,顶部新增的行不该把正在看的内容推走:按净增高度补偿滚动位置。
         let top = visibleRange.lowerBound
         let atTop = scroll.contentView.bounds.minY <= table.rowHeight
         let shift = inserted.count(in: 0..<min(top, next.count)) - removed.count(in: 0..<min(top, rows.count))
+        let selected = selectedIDs
+        let countChanged = next.count != rows.count
         rows = next
-        guard !removed.isEmpty || !inserted.isEmpty else { return }
-        table.beginUpdates()
-        table.removeRows(at: removed)
-        table.insertRows(at: inserted)
-        table.endUpdates()
+        if countChanged { table.noteNumberOfRowsChanged() }
+        select(selected)
         if !atTop, shift != 0 {
             var origin = scroll.contentView.bounds.origin
             origin.y = max(0, origin.y + CGFloat(shift) * table.rowHeight)
             scroll.contentView.scroll(to: origin)
             scroll.reflectScrolledClipView(scroll.contentView)
         }
+        // 屏幕外预备好的行视图也要换,否则滚过去会看到旧内容。
+        var available = IndexSet()
+        table.enumerateAvailableRowViews { _, row in available.insert(row) }
+        reconfigure(rows: available, volatileOnly: false)
     }
 
     private var visibleRange: Range<Int> {
@@ -191,11 +247,11 @@ where Row.ID: Hashable {
         if rows.isEmpty {
             let text = NSMutableAttributedString(
                 string: configuration.emptyTitle + "\n",
-                attributes: [.font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor]
+                attributes: [.font: NSFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: Theme.muted]
             )
             text.append(NSAttributedString(
                 string: configuration.emptyMessage,
-                attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.tertiaryLabelColor]
+                attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: Theme.muted]
             ))
             empty.attributedStringValue = text
             empty.alignment = .center
@@ -248,9 +304,50 @@ where Row.ID: Hashable {
             return cell
         }()
         cell.show(column.content(rows[row], store))
+        if column.onClick != nil {
+            // 视图会原地换行内容,触发时再查它现在是哪一行。
+            cell.onPress = { [weak self, weak cell] in
+                guard let self, let cell else { return }
+                _ = click(row: table.row(for: cell), column: table.column(for: cell))
+            }
+        }
         // 固定注册一次、悬停时才取文案:内容再怎么变都不用重建提示区域。
         if !cell.hasTooltipArea { cell.registerTooltip() }
         return cell
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        let id = NSUserInterfaceItemIdentifier("row")
+        if let reused = tableView.makeView(withIdentifier: id, owner: nil) { return reused as? NSTableRowView }
+        let view = SkyRowView()
+        view.identifier = id
+        return view
+    }
+
+    // MARK: 拖动排序
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        guard configuration.onMove != nil else { return nil }
+        let item = NSPasteboardItem()
+        item.setString(String(row), forType: Self.rowType)
+        return item
+    }
+
+    func tableView(
+        _ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int, proposedDropOperation operation: NSTableView.DropOperation
+    ) -> NSDragOperation {
+        guard info.draggingSource as? NSTableView === tableView else { return [] }
+        tableView.setDropRow(row, dropOperation: .above)
+        return .move
+    }
+
+    func tableView(
+        _ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation
+    ) -> Bool {
+        guard let from = info.draggingPasteboard.string(forType: Self.rowType).flatMap(Int.init) else { return false }
+        let target = from < row ? row - 1 : row
+        if target != from { configuration.onMove?(from, target) }
+        return true
     }
 
     func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) { refresh() }
@@ -263,40 +360,4 @@ where Row.ID: Hashable {
 
 private extension Int {
     func clamped(atLeast lower: Int) -> Int { Swift.max(self, lower) }
-}
-
-/// 支持 ⌘C 与「右键先定位到行」的 `NSTableView`。
-private final class CopyableTableView: NSTableView {
-    var menuProvider: (() -> NSMenu?)?
-    var copyProvider: (() -> String?)?
-
-    override func menu(for event: NSEvent) -> NSMenu? {
-        _ = super.menu(for: event) // 让系统先更新 clickedRow
-        return menuProvider?()
-    }
-
-    @objc func copy(_ sender: Any?) {
-        guard let text = copyProvider?() else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        // 点空白处取消选中(收起详情抽屉)。
-        if row(at: convert(event.locationInWindow, from: nil)) == -1 { deselectAll(nil) }
-        super.mouseDown(with: event)
-    }
-}
-
-/// 闭包式菜单项,省掉每处都写 target/action。
-@MainActor
-final class ActionMenuItem: NSMenuItem {
-    private let handler: @MainActor () -> Void
-    init(_ title: String, handler: @escaping @MainActor () -> Void) {
-        self.handler = handler
-        super.init(title: title, action: #selector(run), keyEquivalent: "")
-        target = self
-    }
-    @available(*, unavailable) required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    @objc private func run() { handler() }
 }

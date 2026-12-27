@@ -59,7 +59,7 @@ class LiveView: NSView {
 struct LiveText: NSViewRepresentable {
     let store: Store
     var alignment: NSTextAlignment = .left
-    var color: NSColor = .labelColor
+    var color: NSColor = Theme.ink
     /// 从当前 state 算出要显示的文字;只在流量通知到达时调用。
     let text: @MainActor (Store) -> String
 
@@ -80,7 +80,7 @@ struct LiveText: NSViewRepresentable {
 
 @MainActor
 final class LiveTextView: LiveView {
-    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
     private let alignment: NSTextAlignment
     private var renderer = LineRenderer()
     private var value = ""
@@ -120,6 +120,42 @@ final class LiveTextView: LiveView {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .staticText }
     override func accessibilityValue() -> Any? { value }
+}
+
+/// 一行「图标 + 文字」(收起的事件日志)。画法与表格单元相同,内容没变就不重绘。
+struct LiveLine: NSViewRepresentable {
+    let store: Store
+    let content: @MainActor (Store) -> LiveCellContent
+
+    func makeNSView(context: Context) -> LiveLineView { LiveLineView(store: store, content: content) }
+
+    func updateNSView(_ view: LiveLineView, context: Context) {
+        view.content = content
+        view.refresh()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: LiveLineView, context: Context) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: CGSize(width: 200, height: 24))
+    }
+}
+
+@MainActor
+final class LiveLineView: LiveView {
+    private let cell = LiveCell()
+    var content: @MainActor (Store) -> LiveCellContent
+
+    init(store: Store, content: @escaping @MainActor (Store) -> LiveCellContent) {
+        self.content = content
+        super.init(store: store)
+        addSubview(cell)
+    }
+
+    override func layout() {
+        super.layout()
+        cell.frame = bounds
+    }
+
+    override func refresh() { cell.show(content(store)) }
 }
 
 /// 少数仍用 SwiftUI 画、又要展示实时流量的小面板(连接详情、菜单栏下拉)的刷新范围:

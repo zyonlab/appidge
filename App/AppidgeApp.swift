@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 启动最早期(UI 尚未构建、本地化尚未读取):把界面语言对齐到用户所选,必要时重启一次生效。
     func applicationWillFinishLaunching(_ notification: Notification) {
         LanguageBootstrap.applyAtLaunch()
+        AppAppearance.applyStored()
     }
 
     /// 单实例强制:代理工具**不能多开**——两个实例会抢同一个扩展的 XPC 连接与透明代理会话
@@ -164,6 +165,7 @@ struct AppidgeApp: App {
             initialState: Core.AppState(
                 trialConfig: TrialConfig(durationDays: AppLinks.trialDurationDays)
             ),
+            journal: TrafficJournal.load() ?? TrafficJournal(),
             effectHandler: { effect in
                 await Self.handleEffect(
                     effect, transport: transport, connectionLogFileStore: connectionLogFileStore,
@@ -206,6 +208,7 @@ struct AppidgeApp: App {
                 // 退出强制存盘钩子:捕获 store,同步落地最新配置(见 AppTermination / applicationWillTerminate)。
                 AppTermination.persist = { [store] in
                     FilePersistenceStore().saveSynchronously(PersistedConfiguration(from: store.state))
+        store.journal.save()
                 }
                 // 扩展激活状态经 activator 的 delegate 回调回灌 store（状态栏据此如实显示）。
                 SystemExtensionActivator.shared.onStateChange = { activation in
@@ -332,7 +335,7 @@ struct AppidgeApp: App {
         }
         .commands {
             // App 菜单：关于 / 管理许可证（主动授权入口）+ 帮助菜单法务链接（见 AppMenuCommands）。
-            AppMenuCommands(store: store)
+            AppMenuCommands(store: store, tabSelection: tabSelection)
         }
 
         // 「关于 Appidge」窗口：版本 + 构建号 + 检查更新 + 四条法务链接 + 购买。

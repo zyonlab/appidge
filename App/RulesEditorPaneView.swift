@@ -2,385 +2,270 @@ import SwiftUI
 import Core
 import AppFeature
 
-/// 「规则」配置(对标 Proxifier 的 Proxification Rules)。原生 `Table`(进程 × 主机 × 端口 → 动作),
-/// 从上到下、首个命中生效;底部工具栏 ＋添加 / −删除 / ↑↓ 调序(顺序决定优先级)。UI 只读 state、
-/// 只 dispatch。内置的 localhost 直连规则说明放在「设置」里,这里不再重复。
+/// 「规则」页:从上到下、首个命中生效。拖动调序,开关停用,「试一下」回答某个应用访问某个地址会怎么走,
+/// 被更靠前的规则完全盖住的会标出来。UI 只读 state、只 dispatch。
 struct RulesEditorPaneView: View {
     var store: Store
 
-    @State private var selection: ProxyMatchRule.ID?
-    @State private var showingAdd = false
-    /// 正在编辑的规则(双击 / 右键「编辑」/ 工具栏铅笔打开编辑 sheet);nil = 不在编辑。
-    @State private var editingRule: ProxyMatchRule?
-
-    private var rules: [ProxyMatchRule] { store.state.rules }
-
-    /// 规则指定的上游 server 的主机名(供动作列附标签);nil / 认不得的 id → nil(显示成默认)。
-    private func serverHost(_ id: ProxyServerID?) -> String? {
-        guard let id, let server = store.state.proxyServers[id] else { return nil }
-        return server.host
+    private enum Editor: Identifiable {
+        case add
+        case edit(ProxyMatchRule)
+        var id: String {
+            switch self {
+            case .add: ""
+            case .edit(let rule): rule.id.value
+            }
+        }
     }
 
-    /// 是否有系统自动维护的旁路(回环自愈 / 端口发现)——有才显示只读的「自动旁路」区。
-    private var hasAutoBypass: Bool {
-        let d = store.state.dynamicOriginExclusion, l = store.state.loopAutoExclusions
-        return !d.identifiers.isEmpty || !d.executablePaths.isEmpty
-            || !l.identifiers.isEmpty || !l.executablePaths.isEmpty
-    }
+    @State private var selection: Set<ProxyMatchRule.ID> = []
+    @State private var editor: Editor?
+    @Environment(\.undoManager) private var undoManager
+
+    private var selected: ProxyMatchRule? { selection.first.flatMap { id in store.state.rules.first { $0.id == id } } }
 
     var body: some View {
         VStack(spacing: 0) {
-            Group {
-                if rules.isEmpty {
-                    ContentUnavailableView(
-                        "还没有规则",
-                        systemImage: "list.bullet.rectangle",
-                        description: Text("点「＋」加一条，比如「主机 *.google.com → 代理」。规则从上到下、首个命中生效。")
-                    )
-                } else {
-                    rulesTable
-                }
+            RuleTrialStrip(store: store)
+            table
+            if !bypassed.isEmpty { bypassNote }
+            toolbar
+        }
+        .sheet(item: $editor) { editor in
+            switch editor {
+            case .add: MatchRuleSheet(store: store, editing: nil)
+            case .edit(let rule): MatchRuleSheet(store: store, editing: rule)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // 你的规则之外,系统还会自动维护两类旁路(都是强制/完全直连,不占用户规则表):
-            // 回环自愈发现的来源进程、端口发现识别的本地代理进程。这里只读列出,标清「来源」。
-            if hasAutoBypass {
-                Divider()
-                AutoBypassSection(
-                    direct: store.state.dynamicOriginExclusion,
-                    loop: store.state.loopAutoExclusions
+        }
+    }
+
+    // MARK: 表
+
+    private var table: some View {
+        LiveTable(store: store, configuration: LiveTableConfiguration(
+            columns: Self.columns,
+            rows: { store, _, _ in store.state.rules },
+            allowsMultipleSelection: false,
+            emptyTitle: String(localized: "还没有规则"),
+            emptyMessage: String(localized: "点下面的「＋」，选一个应用就能开始。"),
+            menu: { rules in rules.first.map(menu) },
+            onSelect: { selection = $0 },
+            onOpen: { editor = .edit($0) },
+            onDelete: { $0.forEach(remove) },
+            onMove: move
+        ), selection: selection)
+    }
+
+    private static let columns: [LiveColumn<ProxyMatchRule>] = [
+        LiveColumn(id: "order", title: String(localized: "顺序"), width: 52, minWidth: 48, maxWidth: 60, isVolatile: true) { rule, store in
+            LiveCellContent("\((index(of: rule, store) ?? 0) + 1)", color: Theme.muted, tooltip: String(localized: "拖动可调整顺序"))
+        },
+        LiveColumn(id: "app", title: String(localized: "应用"), width: 260, minWidth: 150) { rule, store in
+            let known = KnownApp.find(rule.appPattern, store.state)
+            return LiveCellContent(
+                rule.appPattern == "*" ? String(localized: "任意应用") : known?.name ?? rule.appPattern,
+                color: ink(rule),
+                icon: rule.appPattern == "*" ? SymbolCache.image("square.stack.3d.up") : AppIconCache.iconOrPlaceholder(known?.path),
+                iconTint: rule.appPattern == "*" || known?.path == nil ? Theme.muted : nil,
+                tooltip: rule.appPattern
+            )
+        },
+        LiveColumn(id: "target", title: String(localized: "目标"), width: 260, minWidth: 140) { rule, _ in
+            var segments = [LiveCellContent.Segment(
+                text: rule.hostPattern == "*" ? String(localized: "所有目标") : rule.hostPattern, color: ink(rule)
+            )]
+            if let range = rule.portRange {
+                segments.append(.init(text: "  " + String(localized: "端口 \(PortText.format(range))"), color: Theme.muted))
+            }
+            return LiveCellContent(segments: segments, monospaced: rule.hostPattern != "*")
+        },
+        LiveColumn(id: "action", title: String(localized: "动作"), width: 200, minWidth: 130, isVolatile: true) { rule, store in
+            var text = RuleMenuText.shortTitle(rule.action)
+            if rule.action == .proxied, let server = rule.proxyServerID.flatMap({ store.state.proxyServers[$0] }) {
+                text += " · \(server.host):\(server.port)"
+            }
+            return LiveCellContent(text, color: Theme.color(rule.action), icon: SymbolCache.image(RouteText.symbol(rule.action)),
+                                   iconTint: Theme.color(rule.action), pill: Theme.fill(rule.action))
+        },
+        LiveColumn(id: "hits", title: String(localized: "今天命中"), width: 150, minWidth: 130, isVolatile: true) { rule, store in
+            if !rule.isEnabled { return LiveCellContent(String(localized: "已停用"), color: Theme.muted) }
+            if let index = index(of: rule, store), let blocker = RuleInspection.shadowingRule(of: index, in: store.state.rules) {
+                return LiveCellContent(
+                    String(localized: "被第 \(blocker + 1) 条挡住"), color: Theme.observe,
+                    icon: SymbolCache.image("exclamationmark.triangle"), iconTint: Theme.observe,
+                    tooltip: String(localized: "第 \(blocker + 1) 条范围更大又排在前面，这条永远轮不到。把它拖到上面去。")
                 )
             }
+            let hits = store.journal.hits(of: rule.id)
+            return hits == 0
+                ? LiveCellContent(String(localized: "还没有"), color: Theme.muted)
+                : LiveCellContent(String(localized: "\(hits) 次"))
+        },
+        LiveColumn(id: "enabled", title: String(localized: "启用"), width: 60, minWidth: 56, maxWidth: 70) { rule, _ in
+            LiveCellContent(segments: [], toggle: rule.isEnabled, tooltip: String(localized: "启用这条规则"))
+        } onClick: { rule, store in
+            store.dispatch(.setMatchRuleEnabled(id: rule.id, enabled: !rule.isEnabled))
         }
-        // 工具栏用 safeAreaInset 固定在面板底部,始终可见。之前它是 VStack 的末尾元素,空态的
-        // ContentUnavailableView 会把它挤出可视区(叠加窗底状态栏的 safeAreaInset)——「＋」消失、
-        // 没法加规则。改为底部 inset 后与状态栏各占一层、永远露出来。
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                Divider()
-                toolbar
-            }
-            .background(.bar)
-        }
-        .sheet(isPresented: $showingAdd) {
-            MatchRuleSheet(store: store, editing: nil)
-        }
-        .sheet(item: $editingRule) { rule in
-            MatchRuleSheet(store: store, editing: rule)
-        }
+    ]
+
+    private static func index(of rule: ProxyMatchRule, _ store: Store) -> Int? {
+        store.state.rules.firstIndex { $0.id == rule.id }
     }
 
-    private var rulesTable: some View {
-        Table(rules, selection: $selection) {
-            TableColumn("启用") { r in enableToggle(for: r) }.width(40)
-            TableColumn("进程") { r in editableCell(r) { Text(r.appPattern).monospaced() } }
-            TableColumn("主机") { r in editableCell(r) { Text(r.hostPattern).monospaced() } }
-            TableColumn("端口") { r in editableCell(r) { Text(Self.portText(r.portRange)) } }.width(90)
-            TableColumn("动作") { r in
-                editableCell(r) {
-                    HStack(spacing: 4) {
-                        Text(RuleActionStyle.label(r.action)).foregroundStyle(RuleActionStyle.color(r.action))
-                        // 代理动作若指定了具体上游,附一个「· host」标签(默认/跟随活动则不显示)。
-                        if r.action == .proxied, let host = serverHost(r.proxyServerID) {
-                            Text("· \(host)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        }
-                    }
-                }
-            }.width(min: 70, ideal: 140)
-        }
-        // 编辑入口:选中一行后按 Return(与工具栏铅笔、右键「编辑…」等价)。不再在每个单元格上挂双击
-        // 手势——那会接管命中测试、和 Table 原生单击选中打架,导致点其它行选中高亮延迟更新(卡顿感)。
-        .onKeyPress(.return) {
-            guard let id = selection, let rule = rules.first(where: { $0.id == id }) else { return .ignored }
-            editingRule = rule
-            return .handled
-        }
-        .contextMenu(forSelectionType: ProxyMatchRule.ID.self) { ids in
-            if let id = ids.first, let rule = rules.first(where: { $0.id == id }) {
-                Button("编辑…") { editingRule = rule }
-                enableDisableMenuItem(for: id)
-                Divider()
-                Button("上移") { move(id, by: -1) }
-                Button("下移") { move(id, by: 1) }
-                Divider()
-                Button("删除", role: .destructive) { store.dispatch(.removeMatchRule(id)) }
-            }
-        }
-        // 表格内容字号与其它 tab 的表 + 底部日志统一(caption ≈ 11pt)。
-        .font(.caption)
+    private static func ink(_ rule: ProxyMatchRule) -> NSColor { rule.isEnabled ? Theme.ink : Theme.muted }
+
+    private func menu(for rule: ProxyMatchRule) -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(ActionMenuItem(String(localized: "编辑…")) { editor = .edit(rule) })
+        menu.addItem(ActionMenuItem(rule.isEnabled ? String(localized: "停用") : String(localized: "启用")) {
+            store.dispatch(.setMatchRuleEnabled(id: rule.id, enabled: !rule.isEnabled))
+        })
+        menu.addItem(.separator())
+        menu.addItem(ActionMenuItem(String(localized: "上移")) { shift(rule, by: -1) })
+        menu.addItem(ActionMenuItem(String(localized: "下移")) { shift(rule, by: 1) })
+        menu.addItem(.separator())
+        menu.addItem(ActionMenuItem(String(localized: "删除")) { remove(rule) })
+        return menu
     }
 
-    /// 单元格内容 + 停用时半透明。**不挂双击手势**:cell 上的 `simultaneousGesture` 会接管命中测试、
-    /// 和 `Table` 原生单击选中竞争,导致选中高亮延迟更新(点其它行像卡住)。编辑改走选中后按 Return /
-    /// 工具栏铅笔 / 右键「编辑…」三条不与选中打架的入口。
-    private func editableCell<Content: View>(
-        _ rule: ProxyMatchRule, @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        content()
-            .lineLimit(1)
-            .opacity(rule.isEnabled ? 1 : 0.45)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// 每行前置的启用勾选框:点掉即停用(规则保留、不删除),下发前会被过滤,不再参与匹配。
-    private func enableToggle(for rule: ProxyMatchRule) -> some View {
-        Toggle("", isOn: Binding(
-            get: { rule.isEnabled },
-            set: { store.dispatch(.setMatchRuleEnabled(id: rule.id, enabled: $0)) }
-        ))
-        .labelsHidden()
-        .toggleStyle(.checkbox)
-        .help(rule.isEnabled ? "已启用（点掉可停用，规则保留）" : "已停用（保留规则，不参与匹配）")
-    }
-
-    /// 右键菜单里的启用/停用项:按当前状态取反,和前置勾选框走同一条 action。
-    @ViewBuilder
-    private func enableDisableMenuItem(for id: ProxyMatchRule.ID) -> some View {
-        if let rule = rules.first(where: { $0.id == id }) {
-            Button(rule.isEnabled ? "停用" : "启用") {
-                store.dispatch(.setMatchRuleEnabled(id: id, enabled: !rule.isEnabled))
-            }
-        }
-    }
+    // MARK: 工具栏
 
     private var toolbar: some View {
-        HStack(spacing: 6) {
-            Button { showingAdd = true } label: { Image(systemName: "plus") }
-                .help("添加规则")
-            Button { removeSelected() } label: { Image(systemName: "minus") }
-                .disabled(selection == nil)
-                .help("删除选中")
-            Button {
-                if let id = selection, let rule = rules.first(where: { $0.id == id }) { editingRule = rule }
-            } label: { Image(systemName: "pencil") }
-                .disabled(selection == nil)
-                .help("编辑选中（也可选中后按 Return）")
-            Divider().frame(height: 14)
-            Button { if let id = selection { move(id, by: -1) } } label: { Image(systemName: "chevron.up") }
-                .disabled(selection == nil)
-                .help("上移（优先级更高）")
-            Button { if let id = selection { move(id, by: 1) } } label: { Image(systemName: "chevron.down") }
-                .disabled(selection == nil)
-                .help("下移")
+        HStack(spacing: 2) {
+            Button { editor = .add } label: { Label("添加规则", systemImage: "plus") }.help("添加规则")
+            Button { if let selected { remove(selected) } } label: { Label("删除选中", systemImage: "minus") }
+                .disabled(selected == nil).help("删除选中")
+            Button { if let selected { editor = .edit(selected) } } label: { Label("编辑选中", systemImage: "pencil") }
+                .disabled(selected == nil).help("编辑选中（也可双击，或选中后按 Return）")
+            Button { if let selected { shift(selected, by: -1) } } label: { Label("上移", systemImage: "arrow.up") }
+                .disabled(!canShift(by: -1)).help("上移（优先级更高）")
+            Button { if let selected { shift(selected, by: 1) } } label: { Label("下移", systemImage: "arrow.down") }
+                .disabled(!canShift(by: 1)).help("下移")
             Spacer()
-            Text("从上到下，首个命中生效").font(.caption).foregroundStyle(.secondary)
+            Text("从上到下，首个命中生效").foregroundStyle(.theme(Theme.muted))
         }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
+        .buttonStyle(SkyIconButtonStyle())
+        .modifier(PaneToolbar())
     }
 
-    private func removeSelected() {
-        guard let id = selection else { return }
-        store.dispatch(.removeMatchRule(id))
-        selection = nil
+    private func canShift(by delta: Int) -> Bool {
+        guard let selected, let index = Self.index(of: selected, store) else { return false }
+        return store.state.rules.indices.contains(index + delta)
     }
 
-    /// 把选中规则上/下移一格(delta ±1),下发新的整表顺序。
-    private func move(_ id: ProxyMatchRule.ID, by delta: Int) {
-        guard let index = rules.firstIndex(where: { $0.id == id }) else { return }
-        let target = index + delta
-        guard rules.indices.contains(target) else { return }
-        var order = rules
-        order.swapAt(index, target)
-        store.dispatch(.reorderMatchRules(order.map(\.id)))
+    private func shift(_ rule: ProxyMatchRule, by delta: Int) {
+        guard let index = Self.index(of: rule, store), store.state.rules.indices.contains(index + delta) else { return }
+        move(from: index, to: index + delta)
     }
 
-    private static func portText(_ range: ClosedRange<UInt16>?) -> LocalizedStringKey {
-        guard let range else { return "任意" }
-        return range.lowerBound == range.upperBound
-            ? LocalizedStringKey("\(range.lowerBound)")
-            : LocalizedStringKey("\(range.lowerBound)-\(range.upperBound)")
-    }
-}
-
-/// 规则动作在表里的展示样式(标签 + 颜色),三态共用一处,避免二元判断漏掉 block。
-enum RuleActionStyle {
-    static func label(_ action: ProxyRule) -> LocalizedStringKey {
-        switch action {
-        case .proxied: "代理"
-        case .direct: "直连"
-        case .block: "拦截"
-        case .observe: "放行"   // 仅本地代理来源内部产生;文案「放行」比「观测」直白(用户不再可手选)
-        }
+    private func move(from: Int, to target: Int) {
+        var order = store.state.rules.map(\.id)
+        guard order.indices.contains(from), order.indices.contains(target) else { return }
+        order.insert(order.remove(at: from), at: target)
+        store.dispatch(.reorderMatchRules(order))
     }
 
-    static func color(_ action: ProxyRule) -> Color {
-        switch action {
-        case .proxied: .accentColor
-        case .direct: .secondary
-        case .block: .red
-        case .observe: .orange
-        }
-    }
-}
-
-/// 规则 sheet:进程 glob × 主机 glob × 端口(空/单/区间)→ 动作。`editing == nil` = 新增
-/// (`addMatchRule`,按三元组去重后置顶);非 nil = 就地编辑那条(`updateMatchRule`,保留位置)。
-private struct MatchRuleSheet: View {
-    var store: Store
-    let editing: ProxyMatchRule?
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var appPattern: String
-    @State private var hostPattern: String
-    @State private var portText: String
-    @State private var action: ProxyRule
-    /// 动作=代理时走哪个上游 server;nil = 默认(跟随全局活动 server / 路由模式)。
-    @State private var proxyServerID: ProxyServerID?
-
-    init(store: Store, editing: ProxyMatchRule?) {
-        self.store = store
-        self.editing = editing
-        _appPattern = State(initialValue: editing?.appPattern ?? "*")
-        _hostPattern = State(initialValue: editing?.hostPattern ?? "*")
-        _portText = State(initialValue: editing.map { Self.portField($0.portRange) } ?? "")
-        _action = State(initialValue: editing?.action ?? .proxied)
-        _proxyServerID = State(initialValue: editing?.proxyServerID)
-    }
-
-    /// 代理服务器,按名字排序,供 sheet 的 Picker 列出。
-    private var servers: [ProxyServer] {
-        store.state.proxyServers.values.sorted { $0.host.localizedCompare($1.host) == .orderedAscending }
-    }
-
-    private var isEditing: Bool { editing != nil }
-
-    /// 双层可选:外层 nil = 输入非法;内层 nil = 「任意端口」。
-    private var parsedPort: ClosedRange<UInt16>?? {
-        let trimmed = portText.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return .some(nil) }
-        let parts = trimmed.split(separator: "-", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-        if parts.count == 1, let p = UInt16(parts[0]) { return .some(p...p) }
-        if parts.count == 2, let lo = UInt16(parts[0]), let hi = UInt16(parts[1]), lo <= hi { return .some(lo...hi) }
-        return nil
-    }
-
-    private var canSave: Bool {
-        !appPattern.trimmingCharacters(in: .whitespaces).isEmpty
-            && !hostPattern.trimmingCharacters(in: .whitespaces).isEmpty
-            && parsedPort != nil
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(isEditing ? "编辑规则" : "添加规则").font(.headline)
-                Spacer()
-                Button("取消") { dismiss() }
+    /// 删除可用 ⌘Z 撤销:规则原样加回,再恢复原来的次序。
+    private func remove(_ rule: ProxyMatchRule) {
+        let order = store.state.rules.map(\.id)
+        store.dispatch(.removeMatchRule(rule.id))
+        selection.remove(rule.id)
+        undoManager?.registerUndo(withTarget: store) { store in
+            MainActor.assumeIsolated {
+                store.dispatch(.addMatchRule(rule))
+                store.dispatch(.reorderMatchRules(order))
             }
-            .padding()
-            Divider()
-            Form {
-                TextField("进程 glob", text: $appPattern, prompt: Text("com.google.* 或 *"))
-                TextField("主机 glob", text: $hostPattern, prompt: Text("*.google.com 或 *"))
-                TextField("端口", text: $portText, prompt: Text("空 = 任意，或 443，或 80-443"))
-                Picker("动作", selection: $action) {
-                    Text("代理").tag(ProxyRule.proxied)
-                    Text("直连").tag(ProxyRule.direct)
-                    Text("拦截").tag(ProxyRule.block)
-                }
-                .pickerStyle(.segmented)
-                // 动作=代理时,可指定走哪个上游 server(不同规则/进程走不同代理);默认跟随全局活动。
-                if action == .proxied {
-                    Picker("代理服务器", selection: $proxyServerID) {
-                        Text("默认（跟随活动）").tag(ProxyServerID?.none)
-                        ForEach(servers) { server in
-                            Text("\(server.host):\(server.port)").tag(ProxyServerID?.some(server.id))
-                        }
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            Divider()
-            HStack {
-                Spacer()
-                Button(isEditing ? "保存" : "添加", action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave)
-            }
-            .padding()
         }
-        .frame(width: 420)
+        undoManager?.setActionName(String(localized: "删除规则"))
     }
 
-    private func save() {
-        guard case .some(let range) = parsedPort else { return }
-        let app = appPattern.trimmingCharacters(in: .whitespaces)
-        let host = hostPattern.trimmingCharacters(in: .whitespaces)
-        // 只有代理动作带 server;切到直连/拦截时把选择清掉,避免残留误导。
-        let server = action == .proxied ? proxyServerID : nil
-        if let editing {
-            store.dispatch(.updateMatchRule(
-                id: editing.id, appPattern: app, hostPattern: host, portRange: range,
-                action: action, proxyServerID: server
-            ))
-        } else {
-            store.dispatch(.addMatchRule(ProxyMatchRule(
-                id: RuleID(UUID().uuidString),
-                appPattern: app, hostPattern: host, portRange: range,
-                action: action, proxyServerID: server
-            )))
-        }
-        dismiss()
+    // MARK: 自动旁路
+
+    /// 系统自动维护、排在规则表之前的旁路来源(回环自愈 + 本地代理发现)。
+    private var bypassed: [String] {
+        let direct = store.state.dynamicOriginExclusion, loop = store.state.loopAutoExclusions
+        return direct.identifiers.union(direct.executablePaths).union(loop.identifiers).union(loop.executablePaths).sorted()
     }
 
-    /// 端口区间 → 编辑框回填文本(与 `RulesEditorPaneView.portText` 的展示口径一致但用于输入)。
-    private static func portField(_ range: ClosedRange<UInt16>?) -> String {
-        guard let range else { return "" }
-        return range.lowerBound == range.upperBound
-            ? "\(range.lowerBound)"
-            : "\(range.lowerBound)-\(range.upperBound)"
-    }
-}
-
-/// 「自动旁路」只读区:系统自动维护的两类强制 / 完全直连,列出并标清**来源**——
-/// 「自动 · 回环」= 环检测自愈加入的来源进程(完全旁路);「自动 · 本地代理」= 端口发现识别的
-/// 本地代理进程(强制直连)。这些不进用户规则表、不可编辑,是「让代理程序自己的流量不打转」的
-/// 安全兜底(与设置「内置规则」同一真相,在规则页也露一份,便于就地对照)。默认折叠。
-private struct AutoBypassSection: View {
-    let direct: OriginExclusionDiscovery
-    let loop: OriginExclusionDiscovery
-    @State private var expanded = false
-
-    private var loopEntries: [String] { loop.identifiers.union(loop.executablePaths).sorted() }
-    private var directEntries: [String] { direct.identifiers.union(direct.executablePaths).sorted() }
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(alignment: .leading, spacing: 5) {
-                ForEach(loopEntries, id: \.self) { row($0, source: "自动 · 回环", tint: .orange) }
-                ForEach(directEntries, id: \.self) { row($0, source: "自动 · 本地代理", tint: .accentColor) }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-        } label: {
-            HStack(spacing: 8) {
-                Label("自动旁路", systemImage: "wand.and.stars").font(.callout.weight(.medium))
-                Text("\(loopEntries.count + directEntries.count) 项")
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text("系统维护 · 只读").font(.caption).foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-        }
-        .background(.bar)
-    }
-
-    private func row(_ entry: String, source: LocalizedStringKey, tint: Color) -> some View {
+    private var bypassNote: some View {
         HStack(spacing: 8) {
-            Text(entry)
-                .font(.caption).monospaced()
-                .lineLimit(1).truncationMode(.middle)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(source)
-                .font(.caption2.weight(.medium)).foregroundStyle(tint)
-                .padding(.horizontal, 7).padding(.vertical, 1)
-                .background(tint.opacity(0.14), in: Capsule())
-                .overlay(Capsule().strokeBorder(tint.opacity(0.30), lineWidth: 0.5))
-            Text("直连").font(.caption.weight(.medium))
-                .foregroundStyle(RuleActionStyle.color(.direct))
+            RouteChip(rule: .observe, isShort: true)
+            Text("本地代理进程，自动旁路，不受规则影响：").foregroundStyle(.theme(Theme.muted))
+            Text(verbatim: bypassed.map { ($0 as NSString).lastPathComponent }.joined(separator: "、"))
+                .font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                .textSelection(.enabled)
+                .help(bypassed.joined(separator: "\n"))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 36)
+        .overlay(alignment: .top) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
+    }
+}
+
+/// 分段页底部的工具条外观。
+struct PaneToolbar: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 10)
+            .frame(height: 38)
+            .background(.theme(Theme.header))
+            .overlay(alignment: .top) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
+    }
+}
+
+/// 「试一下」:选应用、填地址,立刻看到会怎么走、命中第几条。只推演规则表,不发任何请求。
+private struct RuleTrialStrip: View {
+    let store: Store
+    @State private var app = "com.apple.Safari"
+    @State private var address = ""
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("试一下").fontWeight(.semibold)
+            let known = KnownApp.find(app, store.state)
+            AppMenu(store: store, title: known?.name ?? app, path: known?.path, onSelect: { app = $0 }, extra: {}).frame(width: 190)
+            Text("访问").foregroundStyle(.theme(Theme.muted))
+            TextField("例如 www.example.com", text: $address)
+                .textFieldStyle(.plain)
+                .padding(.horizontal, 9)
+                .frame(width: 250, height: 30)
+                .background(.theme(Theme.field), in: RoundedRectangle(cornerRadius: 8))
+            Image(systemName: "arrow.right").foregroundStyle(.theme(Theme.muted))
+            result
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 50)
+    }
+
+    /// 「host」「host:port」「https://host/path」都认;没写端口按 443。
+    private var target: (host: String, port: UInt16)? {
+        let text = address.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty, let parts = URLComponents(string: text.contains("://") ? text : "https://" + text),
+              let host = parts.host, !host.isEmpty else { return nil }
+        return (host, parts.port.flatMap(UInt16.init(exactly:)) ?? (parts.scheme == "http" ? 80 : 443))
+    }
+
+    @ViewBuilder private var result: some View {
+        if let target {
+            let state = store.state
+            let path = KnownApp.find(app, state)?.path
+            if EffectiveAppRule.action(
+                forProcess: ProcessID(app), executablePath: path, rules: [],
+                loopAutoExclusions: state.loopAutoExclusions, dynamicOriginExclusion: state.dynamicOriginExclusion
+            ) == .observe {
+                RouteChip(rule: .observe, isShort: true)
+                Text("本地代理进程，自动旁路")
+            } else if let index = RuleInspection.firstMatch(app: app, host: target.host, port: target.port, in: state.rules) {
+                RouteChip(rule: state.rules[index].action, isShort: true)
+                Text("命中第 \(index + 1) 条")
+            } else {
+                RouteChip(rule: .direct, isShort: true)
+                Text("没有命中规则，默认直连")
+            }
+        } else {
+            Text("填一个网址，看它会怎么走").foregroundStyle(.theme(Theme.muted))
         }
     }
 }

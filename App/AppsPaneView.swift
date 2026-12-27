@@ -16,6 +16,17 @@ struct AppsPaneView: View {
     var store: Store
 
     var body: some View {
+        VStack(spacing: 0) {
+            table
+            HStack {
+                Spacer()
+                Text("右键应用，设走代理、直连或拦截").foregroundStyle(.theme(Theme.muted))
+            }
+            .modifier(PaneToolbar())
+        }
+    }
+
+    private var table: some View {
         LiveTable(store: store, configuration: LiveTableConfiguration(
             columns: Self.columns,
             rows: { store, _, _ in Self.processes(store) },
@@ -52,12 +63,12 @@ struct AppsPaneView: View {
         // 走法取决于规则表而不只是这一行,所以标成 volatile。
         LiveColumn(id: "action", title: String(localized: "走法"), width: 80, minWidth: 64, isVolatile: true) { process, store in
             let action = effectiveAction(process, store.state)
-            return LiveCellContent(RuleMenuText.title(action), color: RouteText.nsColor(action))
+            return LiveCellContent(RuleMenuText.title(action), color: Theme.color(action))
         },
         // 实时速率(本批瞬时,上+下合计),悬停看分向。
         LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92) { process, _ in
             let total = process.rateDownPerSec + process.rateUpPerSec
-            guard total > 0 else { return LiveCellContent("—", color: .secondaryLabelColor) }
+            guard total > 0 else { return LiveCellContent("—", color: Theme.muted) }
             return LiveCellContent(
                 TrafficFormat.rate(total),
                 tooltip: "↓ \(TrafficFormat.rate(process.rateDownPerSec))   ↑ \(TrafficFormat.rate(process.rateUpPerSec))"

@@ -28,7 +28,7 @@ struct MainWindow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SkyHeader(store: store).frame(height: SkyHeader.height)
+            SkyHeader(store: store, level: TakeoverSummary(store.state).level).frame(height: SkyHeader.height)
             banner
             detail.frame(maxWidth: .infinity, maxHeight: .infinity)
             StatusBar(store: store, health: health, onManageProxies: showProxies) { processID in

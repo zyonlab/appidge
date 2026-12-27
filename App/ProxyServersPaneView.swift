@@ -159,12 +159,14 @@ struct ProxyServersPaneView: View {
     private func menu(for server: ProxyServer) -> NSMenu {
         let menu = NSMenu()
         if kind == .single {
-            menu.addItem(ActionMenuItem(String(localized: "设为使用中")) { store.dispatch(.setActiveProxyServer(server.id)) })
+            menu.addItem(ActionMenuItem(String(localized: "设为使用中"), symbol: "checkmark.circle", color: Theme.ok) {
+                store.dispatch(.setActiveProxyServer(server.id))
+            })
         }
-        menu.addItem(ActionMenuItem(String(localized: "检测延迟")) { health.check([server]) })
-        menu.addItem(ActionMenuItem(String(localized: "查出口 IP")) { health.checkExitIP([server]) })
+        menu.addItem(ActionMenuItem(String(localized: "检测延迟"), symbol: "waveform.path.ecg") { health.check([server]) })
+        menu.addItem(ActionMenuItem(String(localized: "查出口 IP"), symbol: "globe") { health.checkExitIP([server]) })
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem(String(localized: "删除…")) { pendingRemoval = server })
+        menu.addItem(ActionMenuItem(String(localized: "删除…"), symbol: "trash", color: Theme.block) { pendingRemoval = server })
         return menu
     }
 

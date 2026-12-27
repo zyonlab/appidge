@@ -10,13 +10,16 @@ struct SkyHeader: NSViewRepresentable {
     let store: Store
     /// 菜单栏面板与引导里的矮版本:不负责拖动窗口。
     var isCompact = false
+    /// 没在正常接管时天色变暗;恢复时一道光扫过去。
+    var level = TakeoverSummary.Level.working
 
     func makeNSView(context: Context) -> SkyView {
         let view = SkyView(store: store)
         view.isCompact = isCompact
+        view.level = level
         return view
     }
-    func updateNSView(_ view: SkyView, context: Context) {}
+    func updateNSView(_ view: SkyView, context: Context) { view.level = level }
 }
 
 @MainActor
@@ -39,6 +42,13 @@ final class SkyView: LiveView {
     private var sent: [Int64] = Array(repeating: 0, count: 48)
     private var minute = 0
     private var hoveredSlot: Int?
+    var level = TakeoverSummary.Level.working {
+        didSet {
+            guard level != oldValue else { return }
+            needsDisplay = true
+            if level == .working, window != nil { sweep() }
+        }
+    }
     var isCompact = false
     /// 太阳与读数条的顶:离底边固定,矮版本也不会出界。
     private var sunTop: CGFloat { bounds.height - 46 }
@@ -85,9 +95,36 @@ final class SkyView: LiveView {
         NSColor(srgbRed: 1, green: 0.953, blue: 0.812, alpha: 1).setFill()
         let sunX = CGFloat(minute) / 1440 * bounds.width
         NSBezierPath(ovalIn: NSRect(x: sunX - 13, y: sunTop, width: 26, height: 26)).fill()
+        if level != .working {
+            Theme.ground.withAlphaComponent(0.55).setFill()
+            bounds.fill()
+            if level == .failed || level == .attention {
+                (level == .failed ? Theme.blockFill : Theme.observeFill).setFill()
+                bounds.fill()
+            }
+        }
         Theme.ground.setFill()
         ridge().fill()
         if let slot = hoveredSlot { drawReadout(slot) }
+    }
+
+    /// 开始接管的那一刻,一道光从午夜扫到午夜。播一次就移除。
+    private func sweep() {
+        guard !Motion.isReduced, let layer else { return }
+        let beam = CAGradientLayer(), width: CGFloat = 260
+        beam.frame = CGRect(x: -width, y: 0, width: width, height: bounds.height)
+        beam.startPoint = CGPoint(x: 0, y: 0.5)
+        beam.endPoint = CGPoint(x: 1, y: 0.5)
+        beam.colors = [NSColor.white.withAlphaComponent(0), .white.withAlphaComponent(0.55), .white.withAlphaComponent(0)].map(\.cgColor)
+        let move = CABasicAnimation(keyPath: "transform.translation.x")
+        move.toValue = bounds.width + width
+        move.duration = 0.9
+        move.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { beam.removeFromSuperlayer() }
+        layer.addSublayer(beam)
+        beam.add(move, forKey: "sweep")
+        CATransaction.commit()
     }
 
     private func ridge() -> NSBezierPath {

@@ -279,7 +279,10 @@ where Row.ID: Hashable {
         let clicked = table.clickedRow
         guard rows.indices.contains(clicked) else { return nil }
         let targets = table.selectedRowIndexes.contains(clicked) ? table.selectedRowIndexes : IndexSet(integer: clicked)
-        return configuration.menu?(targets.filter(rows.indices.contains).map { rows[$0] })
+        let picked = targets.filter(rows.indices.contains).map { rows[$0] }, ids = Set(picked.map(\.id))
+        let menu = configuration.menu?(picked)
+        menu?.onRun { [weak self] in self?.acknowledge(ids) }
+        return menu
     }
 
     private func selectedText() -> String? {
@@ -356,6 +359,19 @@ where Row.ID: Hashable {
     func tableViewSelectionDidChange(_ notification: Notification) {
         guard !isApplying else { return }
         configuration.onSelect?(selectedIDs)
+    }
+}
+
+private extension LiveTableView {
+    /// 右键改完,改到的行里那枚胶囊弹一下:看得见改的是谁。
+    func acknowledge(_ ids: Set<Row.ID>) {
+        Motion.tap()
+        for index in visibleRange where ids.contains(rows[index].id) {
+            for column in table.tableColumns.indices {
+                guard let cell = table.view(atColumn: column, row: index, makeIfNecessary: false) as? LiveCell else { continue }
+                if cell.content.pill != nil || cell.content.toggle != nil { cell.bump() }
+            }
+        }
     }
 }
 

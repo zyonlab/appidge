@@ -21,9 +21,19 @@ enum TrafficFormat {
     /// 时:分:秒(随系统 12/24 小时制)。复用一个格式化器。
     @MainActor static func time(_ date: Date) -> String { clock.string(from: date) }
 
-    /// 每秒字节数格式化成「1.2 MB/s」。负值(理论不该出现)夹到 0。
+    /// 每秒字节数的短写法:「0」「35K/s」「1.2M/s」。只留两三位有效数字,既省地方,数字也不会乱跳。
     static func rate(_ bytesPerSecond: Double) -> String {
-        bytes(Int64(max(0, bytesPerSecond))) + "/s"
+        var value = max(0, bytesPerSecond) / 1024
+        guard value >= 0.05 else { return "0" }
+        for unit in ["K", "M"] {
+            if value < 999.5 { return short(value) + unit + "/s" }
+            value /= 1024
+        }
+        return short(value) + "G/s"
+    }
+
+    private static func short(_ value: Double) -> String {
+        value < 9.95 ? String(format: "%.1f", value) : String(Int(value.rounded()))
     }
 
     /// 分钟粒度的存活时长:「刚刚 / 12 分 / 3 时 05 分 / 2 天」。不逐秒走动,静止时界面零重绘。

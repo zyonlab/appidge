@@ -1,4 +1,5 @@
 import AppKit
+import Core
 
 /// 支持 ⌘C、右键定位到行、行内按钮、回车 / 删除键和悬停高亮的 `NSTableView`。
 final class CopyableTableView: NSTableView {
@@ -138,11 +139,38 @@ final class SkyHeaderCell: NSTableHeaderCell {
 @MainActor
 final class ActionMenuItem: NSMenuItem {
     private let handler: @MainActor () -> Void
-    init(_ title: String, handler: @escaping @MainActor () -> Void) {
+    /// 选中之后再做的事(表格用它让改到的行弹一下)。
+    var didRun: (@MainActor () -> Void)?
+
+    init(_ title: String, symbol: String? = nil, color: NSColor = Theme.muted, isOn: Bool = false, handler: @escaping @MainActor () -> Void) {
         self.handler = handler
         super.init(title: title, action: #selector(run), keyEquivalent: "")
         target = self
+        image = symbol.flatMap { Self.icon($0, color) }
+        state = isOn ? .on : .off
     }
+
+    /// 一种走法:图标和颜色与表格里的胶囊一致。
+    convenience init(route rule: ProxyRule, isOn: Bool = false, handler: @escaping @MainActor () -> Void) {
+        self.init(RuleMenuText.title(rule), symbol: RouteText.symbol(rule), color: Theme.color(rule), isOn: isOn, handler: handler)
+    }
+
+    static func icon(_ symbol: String, _ color: NSColor) -> NSImage? { SymbolCache.image(symbol).flatMap { SymbolCache.tinted($0, color) } }
+
     @available(*, unavailable) required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    @objc private func run() { handler() }
+    @objc private func run() {
+        handler()
+        didRun?()
+    }
+}
+
+@MainActor
+extension NSMenu {
+    /// 给所有菜单项(含子菜单)挂上同一个「选中之后」。
+    func onRun(_ action: @escaping @MainActor () -> Void) {
+        for item in items {
+            (item as? ActionMenuItem)?.didRun = action
+            item.submenu?.onRun(action)
+        }
+    }
 }

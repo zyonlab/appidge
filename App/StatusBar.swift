@@ -28,14 +28,14 @@ struct StatusBar: View {
             ProxyMenu(store: store, health: health, onManage: onManageProxies)
             Spacer(minLength: 0)
             LiveText(store: store, alignment: .right) { String(localized: "\($0.state.activeConnectionCount) 条连接") }
-                .frame(width: 96, height: 16)
+                .frame(width: 76, height: 16)
             separator
             LiveText(store: store, alignment: .right, color: Theme.muted) {
                 let rate = $0.state.trafficRate
-                return "↑ \(TrafficFormat.rate(rate.up))   ↓ \(TrafficFormat.rate(rate.down))"
+                return "↑ \(TrafficFormat.rate(rate.up))  ↓ \(TrafficFormat.rate(rate.down))"
             }
-            .frame(width: 190, height: 16)
-            .help("当前速率")
+            .frame(width: 126, height: 16)
+            .help("当前速率：↑ 发出，↓ 收到")
             // 到期时主窗口走授权门,本状态栏不构建。
             if case .trial(let days) = TrialState.from(store.state.licensePhase) {
                 separator

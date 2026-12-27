@@ -99,7 +99,7 @@ struct ConnectionsTable: View {
         let menu = NSMenu()
         menu.addItem(.sectionHeader(title: String(localized: "为 \(first.host):\(first.port) 建规则")))
         for action in [ProxyRule.proxied, .direct, .block] {
-            menu.addItem(ActionMenuItem(RuleMenuText.title(action)) {
+            menu.addItem(ActionMenuItem(route: action) {
                 for entry in entries { store.dispatch(.addMatchRule(entry.exactRule(action))) }
             })
         }
@@ -168,7 +168,7 @@ enum RouteText {
         case (.observe, _): String(localized: "放行")
         case (.proxied, .some(.socks5)): String(localized: "代理 · SOCKS5")
         case (.proxied, .some(.httpConnect)): String(localized: "代理 · HTTP")
-        case (.proxied, .none): String(localized: "代理（回落直连）")
+        case (.proxied, .none): String(localized: "代理")
         }
     }
 

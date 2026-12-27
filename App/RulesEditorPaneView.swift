@@ -116,15 +116,18 @@ struct RulesEditorPaneView: View {
 
     private func menu(for rule: ProxyMatchRule) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(ActionMenuItem(String(localized: "编辑…")) { editor = .edit(rule) })
-        menu.addItem(ActionMenuItem(rule.isEnabled ? String(localized: "停用") : String(localized: "启用")) {
+        menu.addItem(ActionMenuItem(String(localized: "编辑…"), symbol: "pencil") { editor = .edit(rule) })
+        menu.addItem(ActionMenuItem(
+            rule.isEnabled ? String(localized: "停用") : String(localized: "启用"),
+            symbol: rule.isEnabled ? "pause.fill" : "play.fill", color: rule.isEnabled ? Theme.observe : Theme.ok
+        ) {
             store.dispatch(.setMatchRuleEnabled(id: rule.id, enabled: !rule.isEnabled))
         })
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem(String(localized: "上移")) { shift(rule, by: -1) })
-        menu.addItem(ActionMenuItem(String(localized: "下移")) { shift(rule, by: 1) })
+        menu.addItem(ActionMenuItem(String(localized: "上移"), symbol: "arrow.up") { shift(rule, by: -1) })
+        menu.addItem(ActionMenuItem(String(localized: "下移"), symbol: "arrow.down") { shift(rule, by: 1) })
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem(String(localized: "删除")) { remove(rule) })
+        menu.addItem(ActionMenuItem(String(localized: "删除"), symbol: "trash", color: Theme.block) { remove(rule) })
         return menu
     }
 

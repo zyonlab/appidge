@@ -109,8 +109,12 @@ struct AppsPaneView: View {
                 icon: SymbolCache.image("exclamationmark.triangle"), iconTint: Theme.block
             )
         },
-        LiveColumn(id: "action", title: String(localized: "走法"), width: 80, minWidth: 64) { row, _ in
-            LiveCellContent(RuleMenuText.title(row.action), color: Theme.color(row.action))
+        LiveColumn(id: "action", title: String(localized: "走法"), width: 96, minWidth: 88) { row, _ in
+            let color = Theme.color(row.action)
+            return LiveCellContent(
+                RuleMenuText.title(row.action), color: color, icon: SymbolCache.image(RouteText.symbol(row.action)),
+                iconTint: color, pill: Theme.fill(row.action)
+            )
         },
         // 实时速率(本批瞬时,上+下合计),悬停看分向。
         LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92) { row, _ in
@@ -140,7 +144,9 @@ struct AppsPaneView: View {
         menu.addItem(.sectionHeader(title: String(localized: "此应用（\(processes.count) 个）")))
         // 配了代理时「走代理」展开成子菜单选具体上游。
         let servers = store.state.proxyServers.values.sorted { $0.host.localizedCompare($1.host) == .orderedAscending }
-        let proxied = ActionMenuItem(RuleMenuText.title(.proxied)) { assign(.proxied) }
+        // 选中的应用现在都是同一种走法时打勾。
+        let actions = Set(processes.map { effectiveAction($0, store.state) }), current = actions.count == 1 ? actions.first : nil
+        let proxied = ActionMenuItem(route: .proxied, isOn: current == .proxied) { assign(.proxied) }
         if !servers.isEmpty {
             let choices = NSMenu()
             choices.addItem(ActionMenuItem(String(localized: "默认（跟随活动）")) { assign(.proxied) })
@@ -151,8 +157,8 @@ struct AppsPaneView: View {
             proxied.submenu = choices
         }
         menu.addItem(proxied)
-        menu.addItem(ActionMenuItem(RuleMenuText.title(.direct)) { assign(.direct) })
-        menu.addItem(ActionMenuItem(RuleMenuText.title(.block)) { assign(.block) })
+        menu.addItem(ActionMenuItem(route: .direct, isOn: current == .direct) { assign(.direct) })
+        menu.addItem(ActionMenuItem(route: .block, isOn: current == .block) { assign(.block) })
         return menu
     }
 }

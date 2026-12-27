@@ -16,7 +16,7 @@ struct MenuBarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SkyHeader(store: store, isCompact: true).frame(height: 62)
+            SkyHeader(store: store, isCompact: true, level: TakeoverSummary(store.state).level).frame(height: 62)
             status
             line
             proxyRow

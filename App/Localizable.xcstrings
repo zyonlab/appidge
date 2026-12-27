@@ -1042,16 +1042,6 @@
         }
       }
     },
-    "代理（回落直连）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proxy (falls back to direct)"
-          }
-        }
-      }
-    },
     "还没有规则": {
       "localizations": {
         "en": {
@@ -2948,16 +2938,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld connections"
-          }
-        }
-      }
-    },
-    "当前速率": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current rate"
           }
         }
       }
@@ -5778,6 +5758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No usable proxy: connections that need one are closed"
+          }
+        }
+      }
+    },
+    "当前速率：↑ 发出，↓ 收到": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current speed: ↑ sent, ↓ received"
           }
         }
       }

@@ -189,14 +189,3 @@ extension Reducer {
         return (state, [])
     }
 }
-
-extension MonitoredProcess {
-    /// 累计字节只增不减;瞬时速率 = 本批增量 ÷ 本批时间窗。时间窗非正时只累计、不动速率
-    /// (调用方已把速率归 0)。
-    mutating func apply(_ delta: FlowStatsDelta, intervalSeconds: Double) {
-        stats.apply(delta)
-        guard intervalSeconds > 0 else { return }
-        rateUpPerSec = Double(delta.bytesUpDelta) / intervalSeconds
-        rateDownPerSec = Double(delta.bytesDownDelta) / intervalSeconds
-    }
-}

@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// 全部交互动效。三条规矩,为了不占资源:
-/// 1. 只由用户的操作触发,流量刷新绝不触发;
+/// 1. 只由用户的操作触发;例外是速率(``RateBar`` 与状态栏数字),跟着每次刷新动一下;
 /// 2. 播一次就停,没有循环,静止时零开销;
 /// 3. 只动位移 / 缩放 / 透明度,不逐帧改布局(抽屉高度、横幅高度都不做动画)。
 /// 系统打开「减弱动态效果」时全部关闭。
@@ -65,17 +65,22 @@ extension NSView {
     }
 }
 
-/// 表格开关的滑块滑动:只重画这一格,滑到头就停掉。
+/// 开关滑块、状态栏数字这类要重画的小动画:只重画这一个视图,到头就停掉。
 @MainActor
-final class ToggleSlide {
-    private static let duration = 0.18
+final class Slide {
+    private let duration: TimeInterval
+    private let framesPerSecond: Float?
     private weak var view: NSView?
     private var link: CADisplayLink?
     private var start: CFTimeInterval = 0
     /// 0 = 刚起步,1 = 到位。
     private(set) var progress: CGFloat = 1
 
-    init(_ view: NSView) { self.view = view }
+    init(_ view: NSView, duration: TimeInterval = 0.18, framesPerSecond: Float? = nil) {
+        self.view = view
+        self.duration = duration
+        self.framesPerSecond = framesPerSecond
+    }
 
     func run() {
         stop()
@@ -83,6 +88,7 @@ final class ToggleSlide {
         progress = 0
         start = CACurrentMediaTime()
         link = view.displayLink(target: self, selector: #selector(step))
+        if let rate = framesPerSecond { link?.preferredFrameRateRange = CAFrameRateRange(minimum: rate / 2, maximum: rate, preferred: rate) }
         link?.add(to: .main, forMode: .common)
     }
 
@@ -93,7 +99,7 @@ final class ToggleSlide {
     }
 
     @objc private func step(_ link: CADisplayLink) {
-        let time = min(1, (CACurrentMediaTime() - start) / Self.duration)
+        let time = min(1, (CACurrentMediaTime() - start) / duration)
         progress = 1 - pow(1 - time, 3)
         if time >= 1 { stop() }
         view?.needsDisplay = true

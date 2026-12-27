@@ -116,14 +116,9 @@ struct AppsPaneView: View {
                 iconTint: color, pill: Theme.fill(row.action)
             )
         },
-        // 实时速率(本批瞬时,上+下合计),悬停看分向。
-        LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92) { row, _ in
-            let total = row.process.rateDownPerSec + row.process.rateUpPerSec
-            guard total > 0 else { return LiveCellContent("—", color: Theme.muted) }
-            return LiveCellContent(
-                TrafficFormat.rate(total),
-                tooltip: "↓ \(TrafficFormat.rate(row.process.rateDownPerSec))   ↑ \(TrafficFormat.rate(row.process.rateUpPerSec))"
-            )
+        // 上 + 下合计,悬停看分向。
+        LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92, isVolatile: true) { row, store in
+            .rate(store.rate(of: row.process.id), id: row.process.id.value)
         },
         LiveColumn(id: "up", title: String(localized: "累计 ↑"), width: 90, minWidth: 80) { row, _ in
             LiveCellContent(TrafficFormat.bytes(row.process.stats.bytesUp))

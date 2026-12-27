@@ -62,12 +62,9 @@ struct ConnectionsTable: View {
         LiveColumn(id: "received", title: String(localized: "接收"), width: 84, minWidth: 72, sortKey: "received") { entry, _ in
             bytes(entry, entry.bytesDown)
         },
-        // 速率是该连接所属**进程**的瞬时速率(↓+↑),扩展只按进程计量。
+        // 这一条连接自己的速率;观测行不经过我们,测不到。
         LiveColumn(id: "rate", title: String(localized: "速率"), width: 96, minWidth: 84, isVolatile: true) { entry, store in
-            let process = store.state.processes[entry.processID]
-            let total = (process?.rateDownPerSec ?? 0) + (process?.rateUpPerSec ?? 0)
-            guard total > 0 else { return LiveCellContent("—", color: Theme.muted) }
-            return LiveCellContent(TrafficFormat.rate(total), color: textColor(entry))
+            .rate(store.rate(ofConnection: entry.id), id: entry.id, color: textColor(entry))
         }
     ]
 

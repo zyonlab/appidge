@@ -16,6 +16,9 @@ public final class TrafficFeed {
     private var nextID: UInt64 = 0
     private var flushTask: Task<Void, Never>?
 
+    /// 速率还没归零:流量停了就不再有消息,得自己再通知几次,让数字落回「—」。
+    var isSettling: @MainActor () -> Bool = { false }
+
     /// 是否有一次待发通知(测试与诊断用)。
     var isFlushScheduled: Bool { flushTask != nil }
 
@@ -38,6 +41,7 @@ public final class TrafficFeed {
         nextID += 1
         let token = Token(id: nextID)
         subscribers[token] = handler
+        if isSettling() { noteChange() }
         return token
     }
 
@@ -63,6 +67,9 @@ public final class TrafficFeed {
 
     private func flush() {
         flushTask = nil
+        // 先问再通知:最后一次看到的才是归零后的值。
+        let isSettling = isSettling()
         for handler in Array(subscribers.values) { handler() }
+        if isSettling { noteChange() }
     }
 }

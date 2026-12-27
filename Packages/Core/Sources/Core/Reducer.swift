@@ -64,8 +64,8 @@ public enum Reducer {
             return processDiscovered(id: id, displayName: displayName, executablePath: executablePath, state)
         case .assignRule(let processID, let rule, let proxyServerID):
             return assignRule(processID: processID, rule: rule, proxyServerID: proxyServerID, state)
-        case .flowStatsDeltaReceived(let deltas, let intervalSeconds):
-            return flowStatsDeltaReceived(deltas, intervalSeconds, state)
+        case .flowStatsDeltaReceived(let deltas, _):
+            return flowStatsDeltaReceived(deltas, state)
         case .engineFailure(let reason):
             return engineFailure(reason: reason, state)
         default:
@@ -152,19 +152,10 @@ public enum Reducer {
         return (state, [ruleSetPush(state)])
     }
 
-    private static func flowStatsDeltaReceived(
-        _ deltas: [ProcessID: FlowStatsDelta], _ intervalSeconds: Double, _ state: AppState
-    ) -> (AppState, [Effect]) {
+    /// 只累计字节;速率是「现在」的瞬时量,不属于 state(见 `AppFeature.TrafficRates`)。
+    private static func flowStatsDeltaReceived(_ deltas: [ProcessID: FlowStatsDelta], _ state: AppState) -> (AppState, [Effect]) {
         var state = state
-        // 速率是瞬时量:先把所有进程速率归 0(本批没数据 = 当前不活跃 = 0),再对本批有增量的
-        // 进程按「增量 ÷ 时间窗」算出当前速率。累计字节照旧只增不减。
-        for id in state.processes.keys {
-            state.processes[id]?.rateUpPerSec = 0
-            state.processes[id]?.rateDownPerSec = 0
-        }
-        for (id, delta) in deltas {
-            state.processes[id]?.apply(delta, intervalSeconds: intervalSeconds)
-        }
+        for (id, delta) in deltas { state.processes[id]?.stats.apply(delta) }
         return (state, [])
     }
 

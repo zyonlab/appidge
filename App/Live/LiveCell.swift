@@ -1,4 +1,5 @@
 import AppKit
+import AppFeature
 
 /// 表格一格要画的内容。`Equatable` 是省 CPU 的关键:内容没变就完全不碰这一格。
 struct LiveCellContent: Equatable {
@@ -16,6 +17,13 @@ struct LiveCellContent: Equatable {
     var monospaced = false
     /// 非 nil 时画一个开关。
     var toggle: Bool?
+    /// 非 nil 时在文字下面画速率条。
+    var meter: Meter?
+    /// `id` = 这是谁的速率。格子会原地换行,只有同一个在变时才播动画。
+    struct Meter: Equatable {
+        let id: String
+        let rate: TrafficRate
+    }
     /// 悬停提示;nil 时显示整格全文(列窄被截断时有用)。
     var tooltip: String?
 
@@ -38,6 +46,17 @@ struct LiveCellContent: Equatable {
         self.pill = pill
         self.monospaced = monospaced
         self.tooltip = tooltip
+    }
+
+    /// 某个应用 / 某条连接的速率;没在传就是「—」。
+    @MainActor static func rate(_ rate: TrafficRate, id: String, color: NSColor = Theme.ink) -> LiveCellContent {
+        let isIdle = rate.total < 52 // 不到 0.05K/s,写出来也是 0
+        var content = LiveCellContent(
+            isIdle ? "—" : TrafficFormat.rate(rate.total), color: isIdle ? Theme.muted : color,
+            tooltip: isIdle ? nil : "↑ \(TrafficFormat.rate(rate.up))   ↓ \(TrafficFormat.rate(rate.down))"
+        )
+        content.meter = Meter(id: id, rate: isIdle ? TrafficRate() : rate)
+        return content
     }
 
     var plainText: String { segments.map(\.text).joined() }
@@ -109,7 +128,9 @@ final class LiveCell: NSView {
     private(set) var content = LiveCellContent("")
     private var renderer = LineRenderer()
     /// 只有拨过的开关才建。
-    private var slide: ToggleSlide?
+    private var slide: Slide?
+    /// 只有速率列才建。
+    private var bar: RateBar?
     /// 用户刚点了这一格,下一次内容变化要播动画;滚动复用和流量刷新不播。
     private var isPressed = false
     override var isFlipped: Bool { true }
@@ -134,14 +155,37 @@ final class LiveCell: NSView {
     func show(_ new: LiveCellContent) {
         guard new != content else { return }
         if isPressed, let old = content.toggle, let isOn = new.toggle, old != isOn {
-            let slide = slide ?? ToggleSlide(self)
+            let slide = slide ?? Slide(self)
             self.slide = slide
             slide.run()
         }
         isPressed = false
         if new.segments != content.segments || new.monospaced != content.monospaced { renderer.invalidate() }
+        let isSame = new.meter?.id == content.meter?.id
         content = new
         needsDisplay = true
+        showMeter(isAnimated: isSame)
+    }
+
+    private func showMeter(isAnimated: Bool) {
+        guard let meter = content.meter else {
+            bar?.isHidden = true
+            return
+        }
+        let bar = bar ?? {
+            let new = RateBar()
+            addSubview(new)
+            self.bar = new
+            return new
+        }()
+        bar.isHidden = false
+        bar.frame = NSRect(x: 4, y: bounds.height - RateBar.height - 4, width: max(0, bounds.width - 8), height: RateBar.height)
+        bar.show(meter.rate, isAnimated: isAnimated)
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if bar != nil { showMeter(isAnimated: false) }
     }
 
     /// 语义色随明暗解析成 CGColor 后就固定了,外观切换要重新排版。
@@ -175,7 +219,8 @@ final class LiveCell: NSView {
             Self.draw(icon, in: NSRect(x: x, y: (bounds.height - iconSide) / 2, width: iconSide, height: iconSide), tint: content.iconTint)
             x += iconSpace
         }
-        renderer.draw(in: NSRect(x: x, y: 0, width: right - x, height: bounds.height))
+        let height = bounds.height - (content.meter == nil ? 0 : RateBar.height + 2)
+        renderer.draw(in: NSRect(x: x, y: 0, width: right - x, height: height))
     }
 
     private static func drawToggle(_ isOn: Bool, progress: CGFloat, in rect: NSRect) {

@@ -78,14 +78,25 @@ struct MenuBarView: View {
 
     // MARK: 流量
 
+    /// 数字逐位滚到新值。
+    private func rateText(_ arrow: String, _ value: Double, _ color: NSColor) -> some View {
+        let text = TrafficFormat.rate(value)
+        return HStack(spacing: 4) {
+            Text(verbatim: arrow).foregroundStyle(.theme(color))
+            Text(verbatim: text).contentTransition(.numericText(value: value)).animation(Motion.slide, value: text)
+        }
+        // 固定宽度:数字变短时旁边的箭头不跟着滑,不会和退场的旧数字叠住。
+        .frame(width: 76, alignment: .leading)
+    }
+
     private var traffic: some View {
-        let rate = store.state.trafficRate
+        let rate = store.totalRate
         let top = store.state.processes.values.filter { $0.stats.bytesUp > 0 }
             .sorted { ($0.stats.bytesUp, $0.id.value) > ($1.stats.bytesUp, $1.id.value) }.prefix(5)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                Text(verbatim: "↑ \(TrafficFormat.rate(rate.up))")
-                Text(verbatim: "↓ \(TrafficFormat.rate(rate.down))")
+                rateText("↑", rate.up, Theme.observe)
+                rateText("↓", rate.down, Theme.accent)
                 Spacer(minLength: 0)
                 Text("\(store.state.activeConnectionCount) 条连接").foregroundStyle(.theme(Theme.muted))
             }

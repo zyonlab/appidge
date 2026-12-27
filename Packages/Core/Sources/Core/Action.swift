@@ -3,8 +3,8 @@ import Foundation
 public enum Action: Sendable, Equatable {
     case processDiscovered(id: ProcessID, displayName: String, executablePath: String)
     case assignRule(processID: ProcessID, rule: ProxyRule, proxyServerID: ProxyServerID? = nil)
-    /// 一批流量增量 + 这一批覆盖的真实时间窗(秒)。reducer 据此更新累计字节,并算出每进程瞬时速率
-    /// (增量 ÷ 时间窗);`intervalSeconds <= 0` 时只累计、不更新速率。
+    /// 一批流量增量 + 这一批覆盖的真实时间窗(秒)。reducer 只累计字节;
+    /// 时间窗给 `AppFeature.TrafficRates` 算速率用。
     case flowStatsDeltaReceived([ProcessID: FlowStatsDelta], intervalSeconds: Double)
     case engineFailure(reason: String)
     case directoryScanned([DirectoryEntry])

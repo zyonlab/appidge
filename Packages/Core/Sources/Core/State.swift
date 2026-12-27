@@ -83,6 +83,14 @@ public struct AppState: Sendable, Equatable {
     /// 一环是 `.trialResolved`（本地读锚点、必然回灌），由它置真。运行时状态,不持久化。
     public var isLicensePhaseResolved: Bool = false
 
+    /// 无痕从什么时候开始;nil = 没开。开着时连接只留在内存里。是否开着由 App 层记住,重启后仍然有效。
+    public var incognitoSince: Date?
+    public var isIncognito: Bool { incognitoSince != nil }
+    /// 无痕期间才认识的应用,不存盘。
+    public internal(set) var unsavedProcesses: Set<ProcessID> = []
+    /// 真正下发给扩展的抓包开关:无痕时一律不抓。
+    var capturesPackets: Bool { isPacketCaptureEnabled && !isIncognito }
+
     /// 会话绑定的扩展是不是旧的:两者都已知且不相等 = 会话绑在旧 provider 上,需重启会话重绑。
     /// 任一未知(还没握手 / 读不到包内版本)时返回 false——不确定就不误报。
     public var extensionNeedsRebind: Bool {

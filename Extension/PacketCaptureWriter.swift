@@ -20,7 +20,8 @@ final class PacketCaptureWriter: @unchecked Sendable {
     }
 
     func write(outbound: Bool, _ data: Data) {
-        guard !data.isEmpty else { return }
+        // 开无痕时已经在抓的连接也要马上停。
+        guard !data.isEmpty, !ExtDiag.isPaused else { return }
         var chunk = Data([outbound ? 0 : 1])
         var length = UInt32(data.count).bigEndian
         withUnsafeBytes(of: &length) { chunk.append(contentsOf: $0) }
@@ -38,6 +39,11 @@ final class PacketCaptureWriter: @unchecked Sendable {
         let raw = "\(processID)_\(host)_\(port)_\(Int(timestamp))"
         let safe = String(raw.map { $0.isLetter || $0.isNumber || $0 == "." ? $0 : "_" })
         return safe + ".dmp"
+    }
+
+    static func deleteAll(appGroup: String = "group.com.appidge") {
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
+        try? FileManager.default.removeItem(at: container.appendingPathComponent("captures", isDirectory: true))
     }
 
     /// 为一条连接在 App Group 容器的 `captures/` 下建一个 `.dmp` 写入器;拿不到容器则 nil。

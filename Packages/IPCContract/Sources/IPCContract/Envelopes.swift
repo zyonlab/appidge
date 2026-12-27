@@ -9,6 +9,10 @@ public enum AppToExtensionMessage: Sendable, Equatable, Codable {
     case setUDPPolicy(UDPPolicyDTO)
     /// 动态发现的本地代理进程签名标识集合(转发环硬化的「来源进程自动排除」)。
     case applyProcessOriginExclusions(ProcessOriginExclusionMessage)
+    /// 无痕:扩展不再往磁盘写日志和抓包。
+    case setIncognito(Bool)
+    /// 删掉扩展已经存下的日志和抓包文件。
+    case clearHistory
     /// 旧扩展解不出这个 case,会忽略;app 侧有超时。
     case checkRoute(RouteCheckRequestDTO)
 }

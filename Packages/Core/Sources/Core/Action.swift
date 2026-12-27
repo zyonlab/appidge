@@ -37,6 +37,10 @@ public enum Action: Sendable, Equatable {
     case connectionEventsReceived([ConnectionLogEntry])
     /// 用户在「活动」页手动清空连接日志(不影响 `processes` 的累计流量/规则——只清这张表)。
     case clearConnectionLog
+    /// 开 / 关无痕。
+    case setIncognito(Bool, now: Date)
+    /// 清掉所有流量记录(规则和代理不动)。
+    case clearHistory
     /// 开始记录一个应用,见 ``AppCheck``。
     case startAppCheck(ProcessID, now: Date)
     /// 用户做完了出错的操作:挑出没连成的目标去对比两种走法。

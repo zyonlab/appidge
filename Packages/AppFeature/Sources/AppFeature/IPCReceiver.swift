@@ -50,8 +50,10 @@ public final class IPCReceiver {
         let dispatch: @MainActor (Core.Action) -> Void = { [weak self] action in
             self?.store.dispatch(action)
         }
-        let enqueue: @MainActor (Core.ConnectionLogEntry) -> Void = { [weak self] entry in
+        // 返回这条要不要落盘:无痕时不要。
+        let enqueue: @MainActor (Core.ConnectionLogEntry) -> Bool = { [weak self] entry in
             self?.enqueueConnectionEntry(entry)
+            return self?.store.state.isIncognito == false
         }
         // 配置对账:指纹上报不走纯映射(需要拿当前 state 算期望指纹再注入 action),在这里
         // 特殊接线——回主 actor 读 state、算 expected、dispatch 双值 action,比对在 reducer。
@@ -73,8 +75,7 @@ public final class IPCReceiver {
                 for action in actions {
                     // 连接事件走合并窗口(降低连接表重渲染频率);其余立即 dispatch。
                     if case .connectionEventReceived(let entry) = action {
-                        await enqueue(entry)
-                        await fileStore?.append(entry)
+                        if await enqueue(entry) { await fileStore?.append(entry) }
                     } else {
                         await dispatch(action)
                     }

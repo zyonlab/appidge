@@ -307,6 +307,11 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             configLock.withLock { storedRoutingMode = mode }
         case .setPacketCapture(let enabled):
             configLock.withLock { storedPacketCaptureEnabled = enabled }
+        case .setIncognito(let isOn):
+            ExtDiag.setPaused(isOn)
+        case .clearHistory:
+            ExtDiag.clear()
+            PacketCaptureWriter.deleteAll()
         case .setUDPPolicy(let policy):
             configLock.withLock { storedUDPPolicy = policy }
         case .applyProcessOriginExclusions(let message):

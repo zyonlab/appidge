@@ -109,7 +109,10 @@ public extension PersistedConfiguration {
     /// （全局开关、引擎健康度、诊断结果）故意不带走。
     init(from state: Core.AppState) {
         self.init(
-            processes: state.processes,
+            // 流量数字不进配置文件;无痕期间才认识的应用也不进。
+            processes: state.processes.filter { !state.unsavedProcesses.contains($0.key) }.mapValues {
+                MonitoredProcess(id: $0.id, displayName: $0.displayName, executablePath: $0.executablePath, rule: $0.rule)
+            },
             catalog: state.catalog,
             // 排序确定（按 id），且逐台 strip 掉 password——明文密码绝不落盘。
             proxyServers: state.proxyServers.values

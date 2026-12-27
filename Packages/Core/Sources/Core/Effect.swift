@@ -13,6 +13,10 @@ public enum Effect: Sendable, Equatable {
     case applyRuleSet(assignments: [ProcessID: ProxyRule], matchRules: [ProxyMatchRule])
     /// 抓包开关变了,推给扩展。
     case applyPacketCapture(Bool)
+    /// 无痕开关变了,推给扩展。
+    case applyIncognito(Bool)
+    /// 让扩展删掉它自己存的日志和抓包文件。
+    case clearExtensionHistory
     /// UDP 策略变了,推给扩展。
     case applyUDPPolicy(UDPPolicy)
     /// 来源进程排除名单变了,推给扩展。两档语义(见 `IPCContract.ProcessOriginExclusionMessage`):

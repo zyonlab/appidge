@@ -272,27 +272,31 @@ private struct DiagnosticsSettings: View {
     }
 
     private var checks: [Check] {
-        let state = store.state, isStopped = TakeoverStatus.shared.isStopped, isRunning = state.extensionActivation.isRunning
-        // 扩展没跑起来时,后面几项必然不过,只报根因。
-        guard isRunning else {
-            let remedy = TakeoverSummary(state).remedy
-            return [Check(title: "系统扩展已启用", isPassing: false, advice: "扩展没在运行，所有应用都是直连。", remedy: remedy)]
-        }
-        return [
-            Check(title: "系统扩展已启用", isPassing: true, advice: ""),
-            isStopped
-                ? Check(title: "引擎正在接管", isPassing: false, advice: "你手动停止了接管，所有应用都是直连。", remedy: .resume)
-                : Check(title: "引擎正在接管", isPassing: state.isEngineHealthy, advice: "引擎出错，部分应用可能连不上。规则仍然有效，没有改成直连。", remedy: .restart),
-            Check(title: "与扩展的通讯正常", isPassing: !state.isXPCChannelBroken,
-                  advice: "连不上扩展，规则送不进去，活动列表也是空的。常见于刚升级后；重启接管不管用时请重启电脑。", remedy: .restart),
-            Check(title: "规则已送达扩展", isPassing: state.configFingerprintMismatchStreak == 0,
-                  advice: "扩展里的规则和这里不一致，正在自动重发。", remedy: .restart),
-            Check(title: "扩展是最新版本", isPassing: !state.extensionNeedsRebind,
+        store.state.healthChecks(isStopped: TakeoverStatus.shared.isStopped).map { text($0.check, isPassing: $0.isPassing) }
+    }
+
+    private func text(_ check: HealthCheck, isPassing: Bool) -> Check {
+        let state = store.state
+        return switch check {
+        case .extensionEnabled:
+            Check(title: "系统扩展已启用", isPassing: isPassing, advice: "扩展没在运行，所有应用都是直连。", remedy: TakeoverSummary(state).remedy)
+        case .takingOver where TakeoverStatus.shared.isStopped:
+            Check(title: "引擎正在接管", isPassing: isPassing, advice: "你手动停止了接管，所有应用都是直连。", remedy: .resume)
+        case .takingOver:
+            Check(title: "引擎正在接管", isPassing: isPassing, advice: "引擎出错，部分应用可能连不上。规则仍然有效，没有改成直连。", remedy: .restart)
+        case .channel:
+            Check(title: "与扩展的通讯正常", isPassing: isPassing,
+                  advice: "连不上扩展，规则送不进去，活动列表也是空的。常见于刚升级后；重启接管不管用时请重启电脑。", remedy: .restart)
+        case .rulesDelivered:
+            Check(title: "规则已送达扩展", isPassing: isPassing, advice: "扩展里的规则和这里不一致，正在自动重发。", remedy: .restart)
+        case .extensionCurrent:
+            Check(title: "扩展是最新版本", isPassing: isPassing,
                   advice: "正在用旧扩展（运行 \(state.runningExtensionVersion ?? "?")、已安装 \(state.bundledExtensionVersion ?? "?")）。重启接管不管用时请重启电脑。",
-                  remedy: .restart),
-            Check(title: "没有其他软件抢占网络", isPassing: state.tunnelConflictInterfaces.isEmpty,
+                  remedy: .restart)
+        case .noOtherTunnel:
+            Check(title: "没有其他软件抢占网络", isPassing: isPassing,
                   advice: "其他软件的虚拟网卡也在接管（\(state.tunnelConflictInterfaces.joined(separator: ", "))）。若来自代理软件，请关掉它的 TUN 模式；普通 VPN 可忽略。")
-        ]
+        }
     }
 
     var body: some View {
@@ -328,13 +332,17 @@ private struct DiagnosticsSettings: View {
                 }
                 recovery("重置", "移除系统里的代理配置，扩展保持安装", "重置", TransparentProxyController.reset)
             }
-            Section {
+            Section("记录") {
+                Toggle(isOn: IncognitoMode.binding(store)) {
+                    SettingLabel("无痕", "连接只显示在屏幕上，不写进磁盘，关闭无痕或退出后就没了。流量只累计总数。规则和代理照常工作。")
+                }
+                recovery("删除以前的记录", "连接、事件、各应用的流量和抓包文件", "删除…") { IncognitoMode.askToClear(store) }
                 Toggle(isOn: Binding(
-                    get: { store.state.isPacketCaptureEnabled }, set: { store.dispatch(.setPacketCaptureEnabled($0)) }
+                    get: { store.state.isPacketCaptureEnabled && !store.state.isIncognito }, set: { store.dispatch(.setPacketCaptureEnabled($0)) }
                 )) {
                     SettingLabel("逐连接抓包（.dmp）", "把每条连接的原始内容存成文件，很占磁盘，也可能包含隐私。查完问题记得关。")
                 }
-                .disabled(!store.state.isLicenseActive)
+                .disabled(!store.state.isLicenseActive || store.state.isIncognito)
             }
         }
     }

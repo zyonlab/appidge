@@ -32,11 +32,16 @@ enum ExtDiag {
     nonisolated(unsafe) private static var lines: [String] = []
     nonisolated(unsafe) private static var restored = false
     nonisolated(unsafe) private static var persistScheduled = false
+    private static let pausedKey = "ExtDiag.paused"
+    /// 无痕:什么都不记。存进设置里,扩展比 app 先启动时也算数。
+    nonisolated(unsafe) private static var paused = UserDefaults(suiteName: appGroup)?.bool(forKey: pausedKey) ?? false
+    static var isPaused: Bool { lock.withLock { paused } }
     private static let queue = DispatchQueue(label: "com.appidge.extdiag.flush", qos: .utility)
 
     static func log(_ message: String) {
         let line = "\(String(format: "%.3f", Date().timeIntervalSince1970)) \(message)"
         let shouldSchedule: Bool = lock.withLock {
+            guard !paused else { return false }
             lines.append(line)
             // 攒一小段再裁,免得满了以后每行都搬一遍数组。
             if lines.count > maxLines + 200 { lines.removeFirst(lines.count - maxLines) }
@@ -44,6 +49,21 @@ enum ExtDiag {
             return !persistScheduled
         }
         if shouldSchedule { queue.asyncAfter(deadline: .now() + persistInterval) { write() } }
+    }
+
+    static func setPaused(_ isPaused: Bool) {
+        guard isPaused != self.isPaused else { return }
+        // 之前的日志先存好,之后的一行不留。
+        if isPaused { persist() }
+        lock.withLock { paused = isPaused }
+        UserDefaults(suiteName: appGroup)?.set(isPaused, forKey: pausedKey)
+    }
+
+    static func clear() {
+        queue.sync {
+            lock.withLock { (lines, restored) = ([], true) }
+            UserDefaults(suiteName: appGroup)?.removeObject(forKey: key)
+        }
     }
 
     /// 立即落盘(停止接管、退出前)。

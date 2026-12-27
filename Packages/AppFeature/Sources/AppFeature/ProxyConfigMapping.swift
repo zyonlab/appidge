@@ -30,6 +30,8 @@ public enum ProxyConfigMapping {
         .setPacketCapture(enabled)
     }
 
+    public static func incognitoMessage(_ isOn: Bool) -> IPCContract.AppToExtensionMessage { .setIncognito(isOn) }
+
     /// 把 UDP 策略翻成 `setUDPPolicy` 消息。
     public static func udpPolicyMessage(_ policy: Core.UDPPolicy) -> IPCContract.AppToExtensionMessage {
         .setUDPPolicy(dtoUDPPolicy(from: policy))

@@ -36,6 +36,8 @@ public enum UsagePeriod: String, CaseIterable, Sendable { case today, month, all
 /// 每个应用用了多少流量,跟着 ``TrafficJournal`` 存盘。
 /// 来源是连接事件(只有它知道这条连接走不走代理),按连接去重,只加增量。
 struct UsageLedger: Sendable, Codable {
+    /// 不记名的总数放在这个键下。
+    static let unnamed = ""
     private static let connectionCap = 5000
     private static let closedCap = 512
 
@@ -54,7 +56,9 @@ struct UsageLedger: Sendable, Codable {
 
     init(since: Date) { self.since = since }
 
-    mutating func record(_ entry: ConnectionLogEntry, day newDay: Date, month newMonth: Date) {
+    mutating func record(_ entry: ConnectionLogEntry, day newDay: Date, month newMonth: Date, isNamed: Bool = true) {
+        // 没经 appidge 转发的没有字节数,编号里还带着目标地址,不进账本。
+        guard entry.rule != .observe else { return }
         if newDay != day { (day, today) = (newDay, [:]) }
         if newMonth != month { (month, thisMonth) = (newMonth, [:]) }
         guard !closed.contains(entry.id), !closedEarlier.contains(entry.id) else { return }
@@ -73,10 +77,17 @@ struct UsageLedger: Sendable, Codable {
         var usage = TrafficUsage()
         usage.all = added
         if entry.rule == .proxied { usage.proxied = added }
-        let app = entry.processID.value
+        let app = isNamed ? entry.processID.value : Self.unnamed
         today[app, default: TrafficUsage()] += usage
         thisMonth[app, default: TrafficUsage()] += usage
         all[app, default: TrafficUsage()] += usage
+    }
+
+    mutating func forgetNames() {
+        func merged(_ apps: [String: TrafficUsage]) -> [String: TrafficUsage] {
+            [Self.unnamed: apps.values.reduce(into: TrafficUsage()) { $0 += $1 }]
+        }
+        (today, thisMonth, all) = (merged(today), merged(thisMonth), merged(all))
     }
 
     /// 过了零点 / 月初但还没有新流量时,旧数不能当成今天 / 本月的。

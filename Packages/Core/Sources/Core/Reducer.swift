@@ -1,5 +1,10 @@
 public enum Reducer {
     public static func reduce(_ state: AppState, _ action: Action) -> (AppState, [Effect]) {
+        let (next, effects) = dispatch(state, action)
+        return (trackUnsaved(from: state, to: next, action), effects)
+    }
+
+    private static func dispatch(_ state: AppState, _ action: Action) -> (AppState, [Effect]) {
         // reduce 是纯粹的分派表，按领域拆成几组 switch，让每个 switch 的分支数保持在
         // cyclomatic_complexity 阈值内——不是真有分支逻辑，只是 Action 的 case 多。
         // 前两组不匹配就返回 nil 交给下一组，最后一组兜底非可选。
@@ -11,6 +16,7 @@ public enum Reducer {
             ?? reduceSettings(state, action)
             ?? reduceConnectionLog(state, action)
             ?? reduceAppCheck(state, action)
+            ?? reduceIncognito(state, action)
             ?? reduceLicenseFlow(state, action)
             ?? reduceLicenseValidation(state, action)
             ?? reduceTrial(state, action)
@@ -234,9 +240,10 @@ public enum Reducer {
         guard state.isConfigurationReplayComplete else { return (state, []) }
         return (state, [
             state.originExclusionsPush,
+            .applyIncognito(state.isIncognito),
             proxyConfigPush(state),
             .applyRoutingMode(state.proxyRoutingMode),
-            .applyPacketCapture(state.isPacketCaptureEnabled),
+            .applyPacketCapture(state.capturesPackets),
             .applyUDPPolicy(state.udpPolicy),
             ruleSetPush(state)
         ])

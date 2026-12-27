@@ -21,6 +21,8 @@ struct MenuBarView: View {
             line
             proxyRow
             line
+            incognitoRow
+            line
             LiveScope(store: store) { traffic }
             line
             footer
@@ -76,6 +78,22 @@ struct MenuBarView: View {
         .disabled(!store.state.isLicenseActive)
     }
 
+    // MARK: 无痕
+
+    private var incognitoRow: some View {
+        Toggle(isOn: IncognitoMode.binding(store)) {
+            HStack(spacing: 6) {
+                Image(systemName: "eye.slash").foregroundStyle(.theme(store.state.isIncognito ? Theme.accent : Theme.muted))
+                Text("无痕").foregroundStyle(.theme(store.state.isIncognito ? Theme.ink : Theme.muted))
+                Spacer(minLength: 8)
+            }
+        }
+        .toggleStyle(.switch).controlSize(.mini).tint(.theme(Theme.accentFill))
+        .padding(.horizontal, 14)
+        .frame(height: 34)
+        .help("连接只显示在屏幕上，不写进磁盘")
+    }
+
     // MARK: 流量
 
     /// 数字逐位滚到新值。
@@ -107,7 +125,7 @@ struct MenuBarView: View {
             .padding(.horizontal, 14)
             .frame(height: 36)
             UsageGrid(store.journal.totalUsage(in: .today), title: UsageText.title(.today)).padding(.horizontal, 14).padding(.bottom, 12)
-            Text("今天发送最多的应用")
+            Text(store.state.isIncognito ? "今天发送最多的应用（无痕前）" : "今天发送最多的应用")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.theme(Theme.muted))
                 .padding(.horizontal, 14).padding(.bottom, 4)
             if top.isEmpty {

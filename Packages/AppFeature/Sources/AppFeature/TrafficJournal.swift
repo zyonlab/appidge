@@ -92,7 +92,9 @@ public struct TrafficJournal: Sendable {
     }
 
     public func usageByApp(in period: UsagePeriod, now: Date = Date()) -> [ProcessID: TrafficUsage] {
-        Dictionary(uniqueKeysWithValues: apps(in: period, now: now).map { (ProcessID($0.key), $0.value) })
+        Dictionary(uniqueKeysWithValues: apps(in: period, now: now).compactMap {
+            $0.key == UsageLedger.unnamed ? nil : (ProcessID($0.key), $0.value)
+        })
     }
 
     public func totalUsage(in period: UsagePeriod, now: Date = Date()) -> TrafficUsage {
@@ -126,6 +128,26 @@ public struct TrafficJournal: Sendable {
             saved.usage?.record(entry, day: saved.day, month: month)
             record(entry, rules: rules, now: now)
         }
+    }
+
+    /// 无痕:只累加总数,不记是哪个应用、连了哪里。
+    public mutating func recordTotals(_ entries: [ConnectionLogEntry], now: Date) {
+        startDayIfNeeded(now)
+        let month = startOfMonth(now)
+        for entry in entries where !Self.isLoopback(entry.host) {
+            saved.usage?.record(entry, day: saved.day, month: month, isNamed: false)
+        }
+    }
+
+    /// 清掉应用、目标和事件,只留总数;重新开始认识应用。
+    public mutating func forgetDetails() {
+        var fresh = TrafficJournal(calendar: calendar)
+        fresh.saved.day = saved.day
+        fresh.saved.sentByHalfHour = saved.sentByHalfHour
+        fresh.saved.nextID = saved.nextID
+        fresh.saved.usage = saved.usage
+        fresh.saved.usage?.forgetNames()
+        self = fresh
     }
 
     private mutating func record(_ entry: ConnectionLogEntry, rules: [ProxyMatchRule], now: Date) {

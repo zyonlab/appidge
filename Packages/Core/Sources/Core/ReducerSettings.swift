@@ -27,11 +27,12 @@ extension Reducer {
             fresh.trial = state.trial
             // 落定标记跟随相位带过——切档案不该让授权门在会话中途再闪一次。
             fresh.isLicensePhaseResolved = state.isLicensePhaseResolved
+            fresh.incognitoSince = state.incognitoSince
             return (fresh, [])
         case .setPacketCaptureEnabled(let enabled):
             var state = state
             state.isPacketCaptureEnabled = enabled
-            return (state, [.applyPacketCapture(enabled)])
+            return (state, [.applyPacketCapture(state.capturesPackets)])
         case .setUDPPolicy(let policy):
             var state = state
             state.udpPolicy = policy

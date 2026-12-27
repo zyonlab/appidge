@@ -25,6 +25,9 @@ struct AppDetail: View {
             }
             .padding(.trailing, 30)
             UsageGrid(store.journal.usage(of: processID, in: period), title: UsageText.title(period))
+            if store.state.isIncognito {
+                Text("无痕中，新的流量只计入总数，不计到应用").font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
+            }
             if check == nil {
                 ForEach(AppDestination.problemGroups(destinations), id: \.first?.id) { problem($0) }
             }

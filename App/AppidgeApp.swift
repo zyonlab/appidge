@@ -235,6 +235,7 @@ struct AppidgeApp: App {
                 if let bundled = Self.bundledExtensionVersion() {
                     store.dispatch(.bundledExtensionVersionSet(bundled))
                 }
+                IncognitoMode.restore(in: store)
                 await ipcReceiver.start()
                 await restorePersistedConfiguration()
                 await restoreRecentConnectionLog()
@@ -269,6 +270,10 @@ struct AppidgeApp: App {
                         for: action, isActive: store.state.isLicenseActive
                     ) {
                         synchronizeLicenseCapability()
+                    }
+                    switch action {
+                    case .setIncognito, .clearHistory: store.journal.save()
+                    default: break
                     }
                     guard Self.isPersistenceRelevant(action) else { return }
                     // 立即同步落盘(去掉 400ms 防抖):每次改动一发生就在磁盘上,crash / 强杀也不丢。
@@ -531,7 +536,7 @@ struct AppidgeApp: App {
         switch action {
         case .assignRule, .addMatchRule, .removeMatchRule, .reorderMatchRules, .setMatchRuleEnabled,
              .directoryScanned, .addProxyServer, .updateProxyServer, .removeProxyServer,
-             .setActiveProxyServer, .setProxyRoutingMode, .onboardingCompleted,
+             .setActiveProxyServer, .setProxyRoutingMode, .onboardingCompleted, .setIncognito, .clearHistory,
              // 环自愈学到新排除也立即落盘:切语言是重启生效的,不落盘等于每次切语言都把
              // 学到的硬旁路清零、xray 类本地代理落回「走代理」真环重开。
              .loopWarningRaised:
@@ -623,7 +628,7 @@ struct AppidgeApp: App {
         case .applyRuleSet(let assignments, let matchRules):
             await transport.send(RuleSetMapping.ruleSetMessage(assignments: assignments, matchRules: matchRules))
             return nil // 纯下发，扩展据此更新每进程规则 + 细粒度规则表
-        case .applyRoutingMode, .applyPacketCapture, .applyUDPPolicy, .applyProcessOriginExclusions,
+        case .applyRoutingMode, .applyPacketCapture, .applyIncognito, .clearExtensionHistory, .applyUDPPolicy, .applyProcessOriginExclusions,
              .checkRoutes:
             for message in Self.signalMessages(for: effect) { await transport.send(message) }
             return nil // 纯下发信号：路由模式 / 抓包 / UDP / 来源排除 / 对比走法（结果异步回灌）
@@ -640,6 +645,10 @@ struct AppidgeApp: App {
             return [ProxyConfigMapping.routingModeMessage(mode)]
         case .applyPacketCapture(let enabled):
             return [ProxyConfigMapping.packetCaptureMessage(enabled)]
+        case .applyIncognito(let isOn):
+            return [ProxyConfigMapping.incognitoMessage(isOn)]
+        case .clearExtensionHistory:
+            return [.clearHistory]
         case .applyUDPPolicy(let policy):
             return [ProxyConfigMapping.udpPolicyMessage(policy)]
         case .applyProcessOriginExclusions(let direct, let hardBypass):

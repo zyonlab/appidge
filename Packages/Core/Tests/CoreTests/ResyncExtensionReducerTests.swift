@@ -45,7 +45,7 @@ struct ResyncExtensionReducerTests {
         #expect(next == state)
     }
 
-    @Test("resyncExtension 产出全部六类推送 effect,顺序确定")
+    @Test("resyncExtension 产出全部七类推送 effect,顺序确定")
     func resyncEmitsAllPushEffectsInOrder() {
         let processID = ProcessID("com.x")
         var state = AppState(isConfigurationReplayComplete: true)
@@ -73,6 +73,7 @@ struct ResyncExtensionReducerTests {
         // 缺席时先撞上通配「走代理」规则(那是秒级真环窗口,真机实锤)。
         #expect(effects == [
             .applyProcessOriginExclusions(direct: state.dynamicOriginExclusion, hardBypass: OriginExclusionDiscovery()),
+            .applyIncognito(false),
             .applyProxyConfig(servers: [server], activeID: server.id),
             .applyRoutingMode(.single),
             .applyPacketCapture(true),
@@ -84,10 +85,10 @@ struct ResyncExtensionReducerTests {
         ])
     }
 
-    @Test("门开后配置真为空(用户确实没配置),resync 照样推六条——真空配置也是要同步的期望态")
+    @Test("门开后配置真为空(用户确实没配置),resync 照样全推——真空配置也是要同步的期望态")
     func resyncOnEmptyStateStillPushesEverything() {
         let (_, effects) = Reducer.reduce(AppState(isConfigurationReplayComplete: true), .resyncExtension)
-        #expect(effects.count == 6)
+        #expect(effects.count == 7)
         // 第一条一定是排除名单(空发现)——防环信号先行。
         #expect(effects.first == .applyProcessOriginExclusions(
             direct: OriginExclusionDiscovery(), hardBypass: OriginExclusionDiscovery()))

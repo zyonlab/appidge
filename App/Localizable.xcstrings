@@ -5921,6 +5921,166 @@
           }
         }
       }
+    },
+    "开启无痕？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Incognito?"
+          }
+        }
+      }
+    },
+    "开启后，连接只显示在屏幕上，不写进磁盘，关闭无痕或退出后就没了。规则和代理照常工作。\n要不要顺便删掉以前的记录？包括连接、事件、各应用的流量和抓包文件，删除后不能恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections are shown on screen only and never written to disk. They're gone when you turn Incognito off or quit. Rules and proxies keep working.\nDelete earlier records too? This covers connections, events, per-app traffic and packet captures, and can't be undone."
+          }
+        }
+      }
+    },
+    "只开启": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn On"
+          }
+        }
+      }
+    },
+    "开启并删除以前的记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn On and Delete Earlier Records"
+          }
+        }
+      }
+    },
+    "删除以前的记录？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete earlier records?"
+          }
+        }
+      }
+    },
+    "连接、事件、各应用的流量和抓包文件都会删除，不能恢复。规则、代理和流量总数保留。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections, events, per-app traffic and packet captures will be deleted. This can't be undone. Rules, proxies and traffic totals are kept."
+          }
+        }
+      }
+    },
+    "连接只显示在屏幕上，不写进磁盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections are shown on screen only, never written to disk"
+          }
+        }
+      }
+    },
+    "无痕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito"
+          }
+        }
+      }
+    },
+    "关闭无痕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Off Incognito"
+          }
+        }
+      }
+    },
+    "今天发送最多的应用（无痕前）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top senders today (before Incognito)"
+          }
+        }
+      }
+    },
+    "无痕中，新的流量只计入总数，不计到应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito is on. New traffic counts toward the total only, not this app."
+          }
+        }
+      }
+    },
+    "无痕中，不记录新事件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito is on. New events aren't recorded."
+          }
+        }
+      }
+    },
+    "记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records"
+          }
+        }
+      }
+    },
+    "连接只显示在屏幕上，不写进磁盘，关闭无痕或退出后就没了。流量只累计总数。规则和代理照常工作。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections are shown on screen only, never written to disk, and are gone when you turn this off or quit. Only traffic totals are counted. Rules and proxies keep working."
+          }
+        }
+      }
+    },
+    "删除以前的记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Earlier Records"
+          }
+        }
+      }
+    },
+    "连接、事件、各应用的流量和抓包文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections, events, per-app traffic and packet captures"
+          }
+        }
+      }
     }
   }
 }

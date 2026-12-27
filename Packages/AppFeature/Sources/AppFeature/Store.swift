@@ -62,6 +62,10 @@ public final class Store {
             storage = nextState
             record(action)
             traffic.noteChange()
+        } else if action == .clearHistory {
+            journal.forgetDetails()
+            withMutation(keyPath: \.state) { storage = nextState }
+            traffic.noteChange()
         } else if nextState != storage { // 没变就不惊动任何界面(周期性探测多数时候是无变化的)
             withMutation(keyPath: \.state) { storage = nextState }
             traffic.noteChange()
@@ -79,7 +83,11 @@ public final class Store {
         switch action {
         case .connectionEventsReceived(let entries):
             rates.record(entries, now: clock())
-            journal.record(entries, rules: storage.rules, now: Date())
+            if storage.isIncognito {
+                journal.recordTotals(entries, now: Date())
+            } else {
+                journal.record(entries, rules: storage.rules, now: Date())
+            }
         case .connectionEventReceived(let entry): journal.remember(entry.processID)
         case .flowStatsDeltaReceived(let deltas, let interval):
             rates.record(deltas, interval: interval, now: clock())

@@ -71,7 +71,8 @@ struct EventLogPane: View {
                 Spacer()
             } else {
                 LiveLine(store: store) { store in
-                    store.journal.events.first.map { EventText.line($0, store.state, showsTime: true) }
+                    if store.state.isIncognito { return LiveCellContent(String(localized: "无痕中，不记录新事件"), color: Theme.muted) }
+                    return store.journal.events.first.map { EventText.line($0, store.state, showsTime: true) }
                         ?? LiveCellContent(EventText.empty(store.journal), color: Theme.muted)
                 }
                 .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)

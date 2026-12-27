@@ -66,6 +66,27 @@ func checkDirect() async -> Bool {
     return passed
 }
 
+/// 「排查」用的试连:真的等到对方回话。要能上网才测得出来。
+/// 本机装着的 appidge 也会接管这里的流量,所以 80 端口只看有没有状态码,不看是几。
+func checkTrials() async -> Bool {
+    func trial(_ host: String, _ port: UInt16) async -> RouteTrialDTO {
+        await RouteTrialRunner.run(host: host, port: port, serverName: nil) {
+            let stream = NWConnectionByteStream(host: host, port: port)
+            try await ProxyTunnel.connectDirect(stream, limit: .seconds(5))
+            return stream
+        }
+    }
+    async let tls = trial("example.com", 443), http = trial("example.com", 80), dead = trial("127.0.0.1", 9)
+    let (secure, plain, refused) = await (tls, http, dead)
+    guard secure.replied || plain.replied else {
+        print("skip route trial → no internet access")
+        return true
+    }
+    let passed = secure.replied && plain.httpStatus != nil && refused.failure?.cause == .refused
+    print(passed ? "ok  " : "FAIL", "route trial waits for a real reply → 443 \(secure.replied), 80 \(plain.httpStatus ?? 0), closed port \(refused.failure?.cause.rawValue ?? "none")")
+    return passed
+}
+
 /// 监听 `port`,每条连接转发到 `target`。
 func relay(port: UInt16, to target: UInt16) throws -> NWListener {
     let transport = XPCFlowTransport(machServiceName: "bench.unused", upstreamHost: "127.0.0.1", upstreamPort: 1)
@@ -101,7 +122,8 @@ guard arguments.count == 3 || arguments.count == 4, let port = UInt16(arguments[
 }
 if arguments[1] == "dial" {
     let dialing = await checkDialing(portBase: port)
-    exit(await checkDirect() && dialing ? 0 : 1)
+    let trials = await checkTrials()
+    exit(await checkDirect() && dialing && trials ? 0 : 1)
 }
 let listener = try relay(port: port, to: UInt16(arguments[3])!)
 withExtendedLifetime(listener) { RunLoop.main.run() }

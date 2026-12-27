@@ -1,0 +1,84 @@
+import EngineKit
+import Foundation
+import IPCContract
+import Network
+
+// 由 run.sh / bench.py 驱动。用的就是扩展里拨号、转发、计量的那份代码,只把系统给的 flow 换成普通 TCP 连接。
+setvbuf(stdout, nil, _IONBF, 0)
+
+/// 每种坏法各拨一次,核对断在哪一步、多久返回。端口含义见 bench.py。
+func checkDialing(portBase: UInt16) async -> Bool {
+    func server(_ offset: UInt16) -> ProxyServerDTO {
+        ProxyServerDTO(id: "\(offset)", host: "127.0.0.1", port: portBase + offset, kind: .socks5)
+    }
+    let limits = ProxyTunnel.Limits(connect: .seconds(2), handshake: .seconds(2))
+    @Sendable func dial(_ server: ProxyServerDTO) async throws -> UInt16 {
+        let stream = NWConnectionByteStream(proxyServer: server)
+        try await ProxyTunnel.establish(through: server, toHost: "example.com", port: 443, over: stream, limits: limits)
+        stream.close()
+        return server.port
+    }
+    func check(_ name: String, _ expected: String, _ body: () async throws -> String) async -> Bool {
+        let start = Date()
+        let result: String
+        do { result = try await body() } catch {
+            let failure = FailureClassifier.classify(error, step: .proxyConnect)
+            result = "\(failure.step)/\(failure.cause)"
+        }
+        let passed = result == expected
+        print(passed ? "ok  " : "FAIL", name, "→", result, String(format: "(%.2f s)", Date().timeIntervalSince(start)),
+              passed ? "" : "expected \(expected)")
+        return passed
+    }
+    var passed = await check("proxy not running", "proxyConnect/refused") { "\(try await dial(server(1)))" }
+    passed = await check("proxy silent", "proxyHandshake/timeout") { "\(try await dial(server(2)))" } && passed
+    for _ in 0..<5 {
+        passed = await check("target refused by proxy", "proxyTarget/refused") { "\(try await dial(server(3)))" } && passed
+    }
+    for broken: UInt16 in [1, 2] {
+        passed = await check("failover past proxy \(broken)", "used second") {
+            let used = try await FailoverConnector.connect(proxies: [server(broken), server(4)], attempt: dial)
+            return used == portBase + 4 ? "used second" : "used \(used)"
+        } && passed
+    }
+    return passed
+}
+
+/// 监听 `port`,每条连接转发到 `target`。
+func relay(port: UInt16, to target: UInt16) throws -> NWListener {
+    let transport = XPCFlowTransport(machServiceName: "bench.unused", upstreamHost: "127.0.0.1", upstreamPort: 1)
+    let router = FlowRouter(transport: transport, now: Date())
+    let meter = TrafficMeter()
+    let app = ProcessIdentifierDTO("com.bench.app")
+    let listener = try NWListener(using: .tcp, on: .init(integerLiteral: port))
+    listener.newConnectionHandler = { client in
+        client.start(queue: .global(qos: .utility))
+        let remote = NWConnectionByteStream(connection: NWConnection(host: "127.0.0.1", port: .init(integerLiteral: target), using: .tcp))
+        Task {
+            try await ProxyTunnel.connectDirect(remote)
+            TCPRelay(
+                app: NWConnectionEndpoint(client), remote: NWConnectionEndpoint(remote.tunnelConnection),
+                onData: { side, data in
+                    let count = Int64(data.count)
+                    guard let batch = meter.add(app, up: side == .app ? count : 0, down: side == .app ? 0 : count,
+                                                now: ProcessInfo.processInfo.systemUptime) else { return }
+                    Task { await router.record(batch, now: Date()) }
+                },
+                onEnd: { _ in }
+            ).start()
+        }
+    }
+    listener.start(queue: .global())
+    return listener
+}
+
+let arguments = CommandLine.arguments
+guard arguments.count == 3 || arguments.count == 4, let port = UInt16(arguments[2]) else {
+    print("usage: forward-bench dial <port base> | relay <port> <target port>")
+    exit(2)
+}
+if arguments[1] == "dial" {
+    exit(await checkDialing(portBase: port) ? 0 : 1)
+}
+let listener = try relay(port: port, to: UInt16(arguments[3])!)
+withExtendedLifetime(listener) { RunLoop.main.run() }

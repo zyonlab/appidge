@@ -51,6 +51,14 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
                 return false
             }
         }
+        if refusesUDPWhileWaiting(source: sourceID, host: hostPort?.0, port: hostPort?.1) {
+            ExtDiag.log("blockOrAllowUDPFlow src=\(sourceID) decision=refused:awaiting-configuration")
+            flow.open(withLocalFlowEndpoint: nil) { error in
+                flow.closeReadWithError(error)
+                flow.closeWriteWithError(error)
+            }
+            return true
+        }
         let active = proxyConfig?.activeServer
         let disposition = UDPFlowPolicy.disposition(
             sourceIdentifier: sourceID,

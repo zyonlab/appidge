@@ -2,6 +2,7 @@ import SwiftUI
 import Core
 import IPCContract
 import AppFeature
+import NetworkExtension
 import Sparkle
 
 /// 只为一件事存在:app 退出时同步停掉透明代理会话(SwiftUI 生命周期没有等价钩子)。
@@ -184,6 +185,10 @@ struct AppidgeApp: App {
                 NSLog("appidge: XPC connected — dispatching resyncExtension (gated on replay-complete)")
                 store?.dispatch(.resyncExtension)
             }
+        }
+        NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: nil) { note in
+            guard (note.object as? NEVPNConnection)?.status == .connected else { return }
+            transport.reconnectNow()
         }
         // XPC 通道可达性翻转沿回灌 store(连续掉线过阈值 → 不可达;收到扩展消息 → 恢复)。
         // 不可达 = 扩展监听器很可能注册失败(升级换血竞态,bootstrap "No such process")——

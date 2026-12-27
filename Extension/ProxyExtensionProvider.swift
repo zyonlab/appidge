@@ -148,6 +148,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     // 指纹直接对它们计算——与 app 侧期望指纹同一份 ConfigFingerprint 代码、同一套 DTO 字节。
     // 锁保护;非 private——上报编排在 ConnectionStatsRefreshDriver.swift(跨文件 extension 先例)。
     var storedExclusionsMessage: ProcessOriginExclusionMessage?
+    // 配置到齐之前扣住新连接(见 ProxyExtensionProviderStartup.swift)。锁保护。
+    var storedStartupGate = StartupGate()
     var storedRuleSetMessage: RuleSetMessage?
     // 指纹上报防抖(1s 合并一批 apply)与心跳计数(挂在 2s 统计回填 tick 上,30 tick ≈ 60s)。锁保护。
     var storedFingerprintReportScheduled = false
@@ -250,7 +252,10 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 会话从此算活跃(退出重生的安全闸),随后自检监听器是否真的注册成功——升级换血竞态下
         // NSXPCListener 会静默失败,app 永远连不上(bootstrap "No such process"),扩展却带着
         // 空排除名单接管流量。自检失败先重建 listener 重试;判死后等 stopProxy(sessionless)退出重生。
-        configLock.withLock { storedSessionActive = true }
+        configLock.withLock {
+            storedSessionActive = true
+            storedStartupGate.reset()
+        }
         startListenerSelfCheck(transport: transport)
         // 活跃连接字节回填:每 2s 对字节有变化的连接重发 .opened 事件(见 ConnectionStatsRefreshDriver)。
         startConnectionStatsRefresh()
@@ -258,6 +263,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 透明代理网络设置:拦截所有出站 TCP + UDP。此前完全没设置——拦截从未真正生效(也是
         // 「待人工回填」里 flow metadata 观测被卡住的一环)。UDP 纳入拦截是 A1「拦截 QUIC/UDP
         // 止漏」的前提。⚠️ 只能在真机 + 系统扩展获批后验证,见 PROGRESS.md 人工自测。
+        nonisolated(unsafe) let completionHandler = completionHandler // 系统保证只回调一次
         setTunnelNetworkSettings(TransparentProxySettings.make()) { error in
             ExtDiag.log("setTunnelNetworkSettings done error=\(error.map { "\($0)" } ?? "nil")")
             completionHandler(error)
@@ -291,6 +297,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             return await answerQuery(message, transport: transport) // 不是配置,不触发指纹上报。
         case .applyProxyConfig(let config):
             configLock.withLock { storedProxyConfig = config }
+            receiveConfiguration(.proxies)
             // active 上游变了，让 upstreamReachable 诊断跟着探新的上游地址。
             if let active = config.activeServer {
                 diagnosticsRunner = makeDiagnosticsRunner(upstreamHost: active.host, upstreamPort: active.port)
@@ -322,6 +329,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             storedMatchRules = matchRulesSnapshot
             storedRuleSetMessage = ruleSet // 原样留存,配置指纹对账用(见 configFingerprintLocked)
         }
+        receiveConfiguration(.rules)
         // 定位「配置到底有没有下发到扩展」的关键日志:这次收到的规则表长什么样。
         let matchRulesSummary = matchRulesSnapshot.map { rule -> String in
             let port = rule.portRange.map(String.init(describing:)) ?? "any"
@@ -343,6 +351,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             storedHostAppBundlePath = message.hostAppBundlePath
             storedExclusionsMessage = message // 原样留存,配置指纹对账用(见 configFingerprintLocked)
         }
+        receiveConfiguration(.exclusions)
         ExtDiag.log(
             "applyProcessOriginExclusions received: direct=\(message.identifiers.joined(separator: ","))"
             + "/\(message.executablePaths.joined(separator: ",")) "
@@ -356,7 +365,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     /// `ConfigFingerprint`——指纹相等 ⟺ 两侧配置一致。nil 消息按「从未收到」的空形态计算
     /// (与 app 侧空配置指纹相等,首推前不误报)。非 private:上报编排在 Routing 文件。
     func configFingerprintLocked() -> String {
-        ConfigFingerprint.compute(ConfigFingerprint.Input(
+        guard storedStartupGate.isOpen else { return Self.awaitingFingerprint }
+        return ConfigFingerprint.compute(ConfigFingerprint.Input(
             exclusions: storedExclusionsMessage ?? ProcessOriginExclusionMessage(identifiers: []),
             proxyConfig: storedProxyConfig,
             routingMode: storedRoutingMode,
@@ -368,7 +378,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
 
     override func handleNewFlow(_ flow: NEAppProxyFlow) -> Bool {
         if let tcpFlow = flow as? NEAppProxyTCPFlow {
-            return handleNewTCPFlow(tcpFlow)
+            return routeNewTCPFlow(tcpFlow)
         }
         if let udpFlow = flow as? NEAppProxyUDPFlow {
             return blockOrAllowUDPFlow(udpFlow)
@@ -376,8 +386,11 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         return false
     }
 
-    private func handleNewTCPFlow(_ tcpFlow: NEAppProxyTCPFlow) -> Bool {
+    /// 非 private:扣住的连接等到配置后由 ProxyExtensionProviderStartup.swift 再走一遍。
+    func routeNewTCPFlow(_ tcpFlow: NEAppProxyTCPFlow) -> Bool {
         guard router != nil else { return false }
+        // 先读闸门再判定:读到「已打开」时规则必然已落地。
+        let isConfigured = isConfigured
 
         let sourceID = tcpFlow.metaData.sourceAppSigningIdentifier
         let sourcePath = ProcessPathResolver.executablePath(from: tcpFlow.metaData.sourceAppAuditToken)
@@ -407,6 +420,9 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
                 insight: verdict.insight
             )
             return false
+        case .handle where !isConfigured:
+            holdUntilConfigured(tcpFlow)
+            return true
         case .handle(let rule, let proxyServerID):
             flowLogger.log("""
             handleNewTCPFlow INTERCEPT src=\(sourceID, privacy: .private) \

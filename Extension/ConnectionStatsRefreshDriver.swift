@@ -115,6 +115,8 @@ extension ProxyExtensionProvider {
     func tickConfigFingerprintHeartbeat() {
         let due = configLock.withLock {
             storedFingerprintHeartbeatTicks += 1
+            // 还在等配置时每 2 秒催一次,不等到 60 秒。
+            guard storedStartupGate.isOpen else { return true }
             guard storedFingerprintHeartbeatTicks >= 30 else { return false }
             storedFingerprintHeartbeatTicks = 0
             return true

@@ -50,6 +50,7 @@
 		9D9A505955A978B0E3041B3E /* ProxyExtensionProviderUDP.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD55E37B6D821CA63EB00B0A /* ProxyExtensionProviderUDP.swift */; };
 		9F54C91FFDFC5A879DB123C2 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C072164E984611B213D4543 /* Theme.swift */; };
 		A1BFC8183A9812765C542CA4 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18363FB8EE534DB7AC0827E6 /* Motion.swift */; };
+		A52E11EFE46380E1164B42E1 /* ProxyExtensionProviderStartup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E69F4544C7848AE87BF7AE /* ProxyExtensionProviderStartup.swift */; };
 		A71E7D135BA4033F065483C1 /* RateBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D348B16B8A0BBD4B17765A81 /* RateBar.swift */; };
 		AB6CB382A5B383A530062CCA /* PacketCaptureWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A9AAC7350E301EB78C0187 /* PacketCaptureWriter.swift */; };
 		ACCB5C6E582D4F27B5BA349D /* WarningBanners.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC12C2776E6DEEBA823B7B92 /* WarningBanners.swift */; };
@@ -111,6 +112,7 @@
 		01E505B1AD4A14B7A4175D72 /* ProxyExtensionProviderQueries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyExtensionProviderQueries.swift; sourceTree = "<group>"; };
 		03AFBBC5E5B89F62C5C3A297 /* ProxyHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyHealth.swift; sourceTree = "<group>"; };
 		03C0EE99538DE5CC1BCAC6CC /* ProxyExtensionProviderXPCHealth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyExtensionProviderXPCHealth.swift; sourceTree = "<group>"; };
+		07E69F4544C7848AE87BF7AE /* ProxyExtensionProviderStartup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyExtensionProviderStartup.swift; sourceTree = "<group>"; };
 		163B07BB0DEAE3E528ECBC13 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		18363FB8EE534DB7AC0827E6 /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		199BAC5919441EDC3576E476 /* StatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBar.swift; sourceTree = "<group>"; };
@@ -244,6 +246,7 @@
 				A939873201BCD22128098DF5 /* ProxyExtensionProvider.swift */,
 				01E505B1AD4A14B7A4175D72 /* ProxyExtensionProviderQueries.swift */,
 				A2AD25102F3D99F433F9C446 /* ProxyExtensionProviderRouting.swift */,
+				07E69F4544C7848AE87BF7AE /* ProxyExtensionProviderStartup.swift */,
 				BD55E37B6D821CA63EB00B0A /* ProxyExtensionProviderUDP.swift */,
 				03C0EE99538DE5CC1BCAC6CC /* ProxyExtensionProviderXPCHealth.swift */,
 				5760DDA63F6D5AB07BEF302C /* ProxyFlowSupport.swift */,
@@ -458,6 +461,7 @@
 				9BC7BA6ED15CB67313DA620F /* ProxyExtensionProvider.swift in Sources */,
 				E27A6EE1F230F3719EDAD52C /* ProxyExtensionProviderQueries.swift in Sources */,
 				401C973E6AB7C68211194E7D /* ProxyExtensionProviderRouting.swift in Sources */,
+				A52E11EFE46380E1164B42E1 /* ProxyExtensionProviderStartup.swift in Sources */,
 				9D9A505955A978B0E3041B3E /* ProxyExtensionProviderUDP.swift in Sources */,
 				6369AE69868E28E903F02CE3 /* ProxyExtensionProviderXPCHealth.swift in Sources */,
 				6E548D025B438A87B3650958 /* ProxyFlowSupport.swift in Sources */,
@@ -537,8 +541,8 @@
 		4AB0DF2E8F4BBDB3424B6242 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPIDGE_EXT_BUILD_NUMBER = 88;
-				APPIDGE_EXT_MARKETING_VERSION = 0.2.38;
+				APPIDGE_EXT_BUILD_NUMBER = 89;
+				APPIDGE_EXT_MARKETING_VERSION = 0.2.39;
 				CODE_SIGN_ENTITLEMENTS = Extension/Extension.entitlements;
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;
@@ -652,8 +656,8 @@
 		8FF94AED94FB3A3E8AC22C4F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPIDGE_EXT_BUILD_NUMBER = 88;
-				APPIDGE_EXT_MARKETING_VERSION = 0.2.38;
+				APPIDGE_EXT_BUILD_NUMBER = 89;
+				APPIDGE_EXT_MARKETING_VERSION = 0.2.39;
 				CODE_SIGN_ENTITLEMENTS = Extension/Extension.entitlements;
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				CODE_SIGN_STYLE = Manual;

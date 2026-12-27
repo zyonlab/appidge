@@ -71,6 +71,17 @@ public final class XPCAppSideTransport: NSObject, AppSideTransport, AppXPCProtoc
         lock.withLock { self.onReachabilityChange = handler }
     }
 
+    /// 会话刚连上 = 扩展的监听器一定已经在了:不等退避,立刻重连。
+    /// 退避是给「扩展不在」准备的;启动时先失败几次再干等几秒,就是规则迟到的原因。
+    public func reconnectNow() {
+        lock.withLock {
+            guard connection == nil else { return }
+            backoff.reset()
+            cooldownUntil = 0
+        }
+        _ = currentConnection()
+    }
+
     // MARK: - AppSideTransport
 
     /// 静默丢弃必须留痕:2026-07-28 的配置分叉考古时,「哪次推送丢了」完全无迹可查——

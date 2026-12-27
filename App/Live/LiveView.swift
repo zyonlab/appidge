@@ -163,32 +163,32 @@ final class LiveLineView: LiveView {
 struct LiveScope<Content: View>: View {
     let store: Store
     @ViewBuilder let content: () -> Content
-    @State private var ticker = Ticker()
+    @State private var ticker = LiveTicker()
 
     var body: some View {
         _ = ticker.revision
-        return content().background(Probe(store: store, ticker: ticker))
+        return content().background(LiveProbe(store: store, ticker: ticker))
     }
+}
 
-    @MainActor @Observable final class Ticker { var revision = 0 }
+@MainActor @Observable private final class LiveTicker { var revision = 0 }
 
-    private struct Probe: NSViewRepresentable {
-        let store: Store
-        let ticker: Ticker
-        func makeNSView(context: Context) -> ProbeView { ProbeView(store: store, ticker: ticker) }
-        func updateNSView(_ view: ProbeView, context: Context) {}
+private struct LiveProbe: NSViewRepresentable {
+    let store: Store
+    let ticker: LiveTicker
+    func makeNSView(context: Context) -> LiveProbeView { LiveProbeView(store: store, ticker: ticker) }
+    func updateNSView(_ view: LiveProbeView, context: Context) {}
+}
+
+private final class LiveProbeView: LiveView {
+    private let ticker: LiveTicker
+    init(store: Store, ticker: LiveTicker) {
+        self.ticker = ticker
+        super.init(store: store)
     }
-
-    private final class ProbeView: LiveView {
-        private let ticker: Ticker
-        init(store: Store, ticker: Ticker) {
-            self.ticker = ticker
-            super.init(store: store)
-        }
-        /// 推迟到下一拍:`refresh` 可能在 SwiftUI 更新过程中被调用,不能当场改 @Observable。
-        override func refresh() {
-            let ticker = ticker
-            Task { @MainActor in ticker.revision &+= 1 }
-        }
+    /// 推迟到下一拍:`refresh` 可能在 SwiftUI 更新过程中被调用,不能当场改 @Observable。
+    override func refresh() {
+        let ticker = ticker
+        Task { @MainActor in ticker.revision &+= 1 }
     }
 }

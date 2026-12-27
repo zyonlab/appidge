@@ -6,6 +6,7 @@ import AppFeature
 /// 「活动」是连接表 + 底部事件日志,选中一条时右侧滑出详情、可就地建规则。档案与设置在右上角。
 struct MainWindow: View {
     var store: Store
+    var agent: AgentCenter
     var profiles: ProfilesModel
     /// 选中的顶层分段提升为跨窗口共享状态(见 MainTabSelection):菜单栏「打开入口」也改它,
     /// 所以主窗口在(可能已开着的)时也会跟着切 tab。`@Bindable` 让 Picker 能双向绑定其属性。
@@ -71,6 +72,8 @@ struct MainWindow: View {
             XPCChannelBrokenBanner {
                 TakeoverActions.restart()
             }
+        } else if let proposal = agent.pending {
+            AgentProposalBanner(proposal: proposal, state: store.state) { agent.resolve(proposal, accept: $0) }
         } else if !store.state.tunnelConflictInterfaces.isEmpty {
             // 第三方 TUN 与 appidge 双接管并存的断网预警(fake-ip DNS 黑洞)。
             // 排在环/通道故障之后:那两个是已发生的故障,这个是风险提示。

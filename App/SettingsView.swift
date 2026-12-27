@@ -6,7 +6,7 @@ import Sparkle
 
 /// 设置窗口的分页;其它界面用 `select()` 指定下次打开时停在哪一页。
 enum SettingsPage: String {
-    case general, network, diagnostics, license
+    case general, network, diagnostics, agent, license
 
     static let storageKey = "settingsPage"
     @MainActor func select() { UserDefaults.standard.set(rawValue, forKey: Self.storageKey) }
@@ -15,6 +15,7 @@ enum SettingsPage: String {
 /// 全局设置(⌘, 打开):通用 / 网络 / 诊断 / 许可证。都是「少改」的项,不占主窗口。
 struct SettingsView: View {
     var store: Store
+    var agent: AgentCenter
     var updater: SPUUpdater
     @AppStorage(SettingsPage.storageKey) private var page = SettingsPage.general.rawValue
 
@@ -26,6 +27,9 @@ struct SettingsView: View {
             Tab("网络", systemImage: "network", value: SettingsPage.network.rawValue) { NetworkSettings(store: store).modifier(SettingsForm()) }
             Tab("诊断", systemImage: "waveform.path.ecg", value: SettingsPage.diagnostics.rawValue) {
                 DiagnosticsSettings(store: store).modifier(SettingsForm())
+            }
+            Tab("AI 助手", systemImage: "sparkles", value: SettingsPage.agent.rawValue) {
+                AgentSettings(store: store, agent: agent).modifier(SettingsForm())
             }
             Tab("许可证", systemImage: "key", value: SettingsPage.license.rawValue) {
                 Form { LicenseSettingsView(store: store) }.modifier(SettingsForm())

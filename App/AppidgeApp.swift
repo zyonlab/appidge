@@ -89,13 +89,14 @@ final class MainTabSelection {
 /// 读失败也回灌空数组），不会卡在占位页（见 ``Core/AppState/isLicensePhaseResolved``）。
 private struct RootContentView: View {
     var store: Store
+    var agent: AgentCenter
     var profiles: ProfilesModel
     var tabSelection: MainTabSelection
 
     var body: some View {
         if store.state.isLicenseActive {
             if store.state.hasCompletedOnboarding {
-                MainWindow(store: store, profiles: profiles, tabSelection: tabSelection)
+                MainWindow(store: store, agent: agent, profiles: profiles, tabSelection: tabSelection)
             } else {
                 OnboardingView(store: store)
             }
@@ -112,6 +113,7 @@ struct AppidgeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store: Store
     @State private var ipcReceiver: IPCReceiver
+    @State private var agent: AgentCenter
     @State private var profilesModel: ProfilesModel
     /// 主窗口分段选中态,菜单栏「打开入口」与主窗口 Picker 共享同一份(见 MainTabSelection)。
     @State private var tabSelection = MainTabSelection()
@@ -197,6 +199,9 @@ struct AppidgeApp: App {
             Task { @MainActor in store?.dispatch(.xpcChannelReachabilityChanged(reachable)) }
         }
         _store = State(initialValue: store)
+        let agent = AgentCenter(store: store) { TakeoverStatus.shared.isStopped }
+        agent.onProposal = { NSApp.requestUserAttention(.informationalRequest) }
+        _agent = State(initialValue: agent)
         _ipcReceiver = State(initialValue: IPCReceiver(
             store: store, transport: transport, connectionLogFileStore: connectionLogFileStore,
             // 期望指纹必须与 effectHandler 下发排除名单时的 hostAppBundlePath **同一表达式**
@@ -210,10 +215,11 @@ struct AppidgeApp: App {
 
     var body: some Scene {
         WindowGroup(id: "main") {
-            RootContentView(store: store, profiles: profilesModel, tabSelection: tabSelection)
+            RootContentView(store: store, agent: agent, profiles: profilesModel, tabSelection: tabSelection)
             .task {
                 // 退出强制存盘钩子:捕获 store,同步落地最新配置(见 AppTermination / applicationWillTerminate)。
-                AppTermination.persist = { [store] in
+                AppTermination.persist = { [store, agent] in
+                    agent.stop()
                     FilePersistenceStore().saveSynchronously(PersistedConfiguration(from: store.state))
                     store.journal.save()
                 }
@@ -290,6 +296,7 @@ struct AppidgeApp: App {
                 // 这里开门后的这次 resync 才是第一笔全量,内容必然是恢复后的完整配置。
                 store.dispatch(.configurationReplayCompleted)
                 store.dispatch(.resyncExtension)
+                agent.restore()
                 // 授权：从 Keychain 恢复上次的授权记录（onAction 里据此决定是否需要联网校验）。
                 // 授权服务不可用绝不影响上面的网络接管——两条路径完全独立。
                 store.dispatch(.licenseLoadRequested)
@@ -370,11 +377,11 @@ struct AppidgeApp: App {
         .windowResizability(.contentSize)
 
         Settings {
-            SettingsView(store: store, updater: updaterController.updater)
+            SettingsView(store: store, agent: agent, updater: updaterController.updater)
         }
 
         MenuBarExtra {
-            MenuBarView(store: store, tabSelection: tabSelection, updater: updaterController.updater)
+            MenuBarView(store: store, tabSelection: tabSelection, updater: updaterController.updater, agent: agent)
         } label: {
             MenuBarIcon(store: store)
         }

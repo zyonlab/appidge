@@ -11,6 +11,7 @@ struct MenuBarView: View {
     var tabSelection: MainTabSelection
     /// 「检查更新…」手动触发一次;自动检查由 Sparkle 按计划进行。
     var updater: SPUUpdater
+    var agent: AgentCenter
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -23,6 +24,13 @@ struct MenuBarView: View {
             line
             incognitoRow
             line
+            if agent.pending != nil {
+                Button { show(tabSelection.section) } label: {
+                    Label("AI 助手建议加一条规则，点这里查看", systemImage: "sparkles").frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(PanelRowStyle()).foregroundStyle(.theme(Theme.accent)).padding(.vertical, 3)
+                line
+            }
             LiveScope(store: store) { traffic }
             line
             footer

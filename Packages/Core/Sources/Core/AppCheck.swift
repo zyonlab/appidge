@@ -69,6 +69,14 @@ public enum RouteConclusion: Sendable, Equatable {
     case noAnswer
 }
 
+extension AppCheck {
+    mutating func record(_ id: String, _ direct: RouteTrial, _ proxied: RouteTrial?) {
+        guard let index = checks.firstIndex(where: { $0.id == id }) else { return }
+        (checks[index].direct, checks[index].proxied) = (direct, proxied)
+        if checks.allSatisfy({ $0.direct != nil }) { phase = .done }
+    }
+}
+
 public extension AppCheck {
     var conclusion: RouteConclusion {
         let answered = checks.compactMap { check in check.direct.map { ($0.rank, check.proxied?.rank ?? 0) } }
@@ -91,11 +99,18 @@ extension Reducer {
             state.appCheck = AppCheck(processID: processID, startedAt: now)
         case .finishAppCheck:
             return finishAppCheck(state)
+        case .agentCheckRequested(let check):
+            state.agentChecks[check.id] = check
+            return (state, [.checkRoutes([check])])
+        case .agentCheckFinished(let id):
+            state.agentChecks[id] = nil
         case .routeCheckReceived(let id, let direct, let proxied):
-            guard let index = state.appCheck?.checks.firstIndex(where: { $0.id == id }) else { return (state, []) }
-            state.appCheck?.checks[index].direct = direct
-            state.appCheck?.checks[index].proxied = proxied
-            if state.appCheck?.checks.allSatisfy({ $0.direct != nil }) == true { state.appCheck?.phase = .done }
+            if state.agentChecks[id] != nil {
+                state.agentChecks[id]?.direct = direct
+                state.agentChecks[id]?.proxied = proxied
+                return (state, [])
+            }
+            state.appCheck?.record(id, direct, proxied)
         case .appCheckTimedOut(let startedAt):
             guard state.appCheck?.startedAt == startedAt, state.appCheck?.phase == .comparing else { return (state, []) }
             state.appCheck?.phase = .done

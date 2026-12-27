@@ -31,5 +31,6 @@ import Testing
         #expect(failing(state { $0.isXPCChannelReachable = false }) == [.channel])
         #expect(failing(state { $0.configFingerprintMismatchStreak = 1 }) == [.rulesDelivered])
         #expect(failing(state { ($0.runningExtensionVersion, $0.bundledExtensionVersion) = ("88", "89") }) == [.extensionCurrent])
+        #expect(failing(state { $0.proxyEnvironment = ProxyEnvironment(routedTunnelInterfaces: ["utun6"]) }) == [.noOtherTunnel])
     }
 }

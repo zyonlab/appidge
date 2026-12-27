@@ -6081,6 +6081,346 @@
           }
         }
       }
+    },
+    "AI 助手": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Assistant"
+          }
+        }
+      }
+    },
+    "允许 AI 助手排查网络问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let AI assistants troubleshoot network problems"
+          }
+        }
+      }
+    },
+    "Codex、Claude Code 等可以在 appidge 打开时查看哪些应用没连上、断在哪一步，再告诉你怎么处理。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While appidge is open, Codex, Claude Code and others can see which apps can't connect and at which step, then tell you how to fix it."
+          }
+        }
+      }
+    },
+    "没能开启：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't turn on: %@"
+          }
+        }
+      }
+    },
+    "它看不到：连接日志、流量、连接正常的目标、代理地址和密码。它不能：改或删你的规则、换代理、停止接管。它看到的内容会发给对应的 AI 服务。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can't see your connection log, traffic, destinations that work, or proxy addresses and passwords. It can't edit or delete your rules, change proxies or stop appidge. What it does see is sent to that AI service."
+          }
+        }
+      }
+    },
+    "权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissions"
+          }
+        }
+      }
+    },
+    "只能看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View only"
+          }
+        }
+      }
+    },
+    "可以建议规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can suggest rules"
+          }
+        }
+      }
+    },
+    "能做什么": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it can do"
+          }
+        }
+      }
+    },
+    "建议的规则会显示在主窗口顶部，你点「添加」才生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested rules appear at the top of the main window and take effect only when you click Add."
+          }
+        }
+      }
+    },
+    "让它看到完整的目标地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show it full destination addresses"
+          }
+        }
+      }
+    },
+    "无痕中，始终只给主域名。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito is on, so it only ever gets the main domain."
+          }
+        }
+      }
+    },
+    "关闭时只给主域名，例如 *.example.com；IP 只说是 IPv4 还是 IPv6。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When off, it only gets the main domain, such as *.example.com. For IPs it's only told IPv4 or IPv6."
+          }
+        }
+      }
+    },
+    "接入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        }
+      }
+    },
+    "复制命令": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Command"
+          }
+        }
+      }
+    },
+    "已复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "在终端里运行一次，然后重开它": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run it once in Terminal, then reopen the assistant"
+          }
+        }
+      }
+    },
+    "最近问过什么": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent requests"
+          }
+        }
+      }
+    },
+    "还没有 AI 助手接进来": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No AI assistant has connected yet"
+          }
+        }
+      }
+    },
+    "已接入：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected: %@"
+          }
+        }
+      }
+    },
+    "没成功": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      }
+    },
+    "看了运行状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked status"
+          }
+        }
+      }
+    },
+    "看了哪些应用没连上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listed apps that can't connect"
+          }
+        }
+      }
+    },
+    "查了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looked into"
+          }
+        }
+      }
+    },
+    "看了规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viewed rules"
+          }
+        }
+      }
+    },
+    "试了直连和走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tested direct and proxy"
+          }
+        }
+      }
+    },
+    "建议了一条规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested a rule"
+          }
+        }
+      }
+    },
+    "看了建议的结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked a suggestion's result"
+          }
+        }
+      }
+    },
+    "想用没有的功能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tried an unavailable feature"
+          }
+        }
+      }
+    },
+    "%@ 连 %@ 直连": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ to %2$@: direct"
+          }
+        }
+      }
+    },
+    "%@ 连 %@ 走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ to %2$@: via proxy"
+          }
+        }
+      }
+    },
+    "%@ 建议加规则：%@\n它的理由：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ suggests a rule: %2$@\nIts reason: %3$@"
+          }
+        }
+      }
+    },
+    "拒绝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decline"
+          }
+        }
+      }
+    },
+    "AI 助手建议加一条规则，点这里查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An AI assistant suggests a rule. Click to review."
+          }
+        }
+      }
     }
   }
 }

@@ -1,4 +1,6 @@
 import SwiftUI
+import Core
+import AppFeature
 
 /// 主窗口顶部横幅的共同外观:淡色底 + 彩色图标,文字保持正文色好读。
 private struct Banner<Actions: View>: View {
@@ -20,6 +22,26 @@ private struct Banner<Actions: View>: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(.theme(fill))
+    }
+}
+
+/// AI 建议加一条规则:真实目标给用户看,理由标明是 AI 说的,点了才生效。
+struct AgentProposalBanner: View {
+    let proposal: AgentProposal
+    let state: AppState
+    let onAnswer: (Bool) -> Void
+
+    var body: some View {
+        // 外来文字一律原样显示,不当格式解析。
+        let client = Text(verbatim: proposal.client), rule = Text(verbatim: AgentText.rule(proposal, state)).fontWeight(.semibold)
+        let reason = Text(verbatim: proposal.reason).foregroundStyle(.theme(Theme.muted))
+        Banner(
+            symbol: "sparkles", color: Theme.accent, fill: Theme.proxyFill,
+            text: "\(client) 建议加规则：\(rule)\n它的理由：\(reason)"
+        ) {
+            Button("拒绝") { onAnswer(false) }
+            Button("添加") { onAnswer(true) }
+        }
     }
 }
 

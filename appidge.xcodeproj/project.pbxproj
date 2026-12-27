@@ -14,6 +14,7 @@
 		0C817732AC7E779AEE018475 /* SkyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B79FC78F30CE2DD23319839 /* SkyHeader.swift */; };
 		0EACB721A74385FF9C5E9404 /* EventLogPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7211DFC8DDDD1053424E95FE /* EventLogPane.swift */; };
 		13292EF7F746994DDBF9B5FE /* TrafficFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCF5FB636E2A7088A1D6CDF /* TrafficFormat.swift */; };
+		15A6A6124D2BEDB3733229C6 /* AgentSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C502E5CAA43F383DD5F72A /* AgentSettings.swift */; };
 		15D73A23468FD91F05399114 /* AppMenuCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = D691CAC126FD68DFD5F6FB1C /* AppMenuCommands.swift */; };
 		1C633C2681666F15F4C8B805 /* TransparentProxyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 299CCCC8304EDC13E69F6A38 /* TransparentProxyController.swift */; };
 		224DD19B5F1BEECF25BC14E6 /* LicenseClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BEBC8B1D2F12F3CFAD7E6A /* LicenseClock.swift */; };
@@ -145,6 +146,7 @@
 		706775126AB10E42358FB400 /* EnvironmentSignals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentSignals.swift; sourceTree = "<group>"; };
 		7211DFC8DDDD1053424E95FE /* EventLogPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLogPane.swift; sourceTree = "<group>"; };
 		73ABC1E7988DF83A003AD17D /* ConnectionDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionDetail.swift; sourceTree = "<group>"; };
+		75C502E5CAA43F383DD5F72A /* AgentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettings.swift; sourceTree = "<group>"; };
 		7AADB654447DCB49FB372FAE /* AppidgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppidgeApp.swift; sourceTree = "<group>"; };
 		809242278F25BD53EB570961 /* ProxyEnvironmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyEnvironmentView.swift; sourceTree = "<group>"; };
 		82D18B41BB8F2680C6E5F6B9 /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
@@ -262,6 +264,7 @@
 			isa = PBXGroup;
 			children = (
 				3152883759B12A704DFBD299 /* AboutView.swift */,
+				75C502E5CAA43F383DD5F72A /* AgentSettings.swift */,
 				3DF70C29327CD2B5EA92DC75 /* App.entitlements */,
 				A744256F256827CCBD58DDE0 /* AppDetail.swift */,
 				BEF8C43AA00DC8615A6EF807 /* AppIcon.swift */,
@@ -479,6 +482,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				974D1F9E56C8571306B17972 /* AboutView.swift in Sources */,
+				15A6A6124D2BEDB3733229C6 /* AgentSettings.swift in Sources */,
 				EF94828F6441E6A9F9FEE46F /* AppDetail.swift in Sources */,
 				D8E7DC6893CB84274AEBAC74 /* AppIcon.swift in Sources */,
 				FEDF5CEF2BE2AADFB674A072 /* AppLanguage.swift in Sources */,

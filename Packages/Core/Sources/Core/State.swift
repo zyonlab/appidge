@@ -88,6 +88,8 @@ public struct AppState: Sendable, Equatable {
     public var isIncognito: Bool { incognitoSince != nil }
     /// 无痕期间才认识的应用,不存盘。
     public internal(set) var unsavedProcesses: Set<ProcessID> = []
+    /// AI 助手请求的走法对比,答完就清。
+    public internal(set) var agentChecks: [String: RouteCheck] = [:]
     /// 真正下发给扩展的抓包开关:无痕时一律不抓。
     var capturesPackets: Bool { isPacketCaptureEnabled && !isIncognito }
 

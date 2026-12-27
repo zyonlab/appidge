@@ -82,11 +82,11 @@ const structuredData = jsonld ?? defaultJsonld;
     <meta name="twitter:image" content={new URL('/og.png', SITE_URL).href} />
 
     <link rel="sitemap" href="/sitemap-index.xml" />
-    {/* 品牌图标（白鸽衔标）：ico 兜底 + 32px png + iOS 触摸图标。theme-color 取品牌橙。 */}
+    {/* 品牌图标（白鸽衔标）：ico 兜底 + 32px png + iOS 触摸图标。theme-color 取图标的蓝。 */}
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#FF6B2C" />
+    <meta name="theme-color" content="#2F7FC4" />
 
     <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </head>

@@ -45,6 +45,8 @@ struct AboutView: View {
         }
         .padding(28)
         .frame(width: 360)
+        .foregroundStyle(.theme(Theme.ink))
+        .background(.theme(Theme.ground))
     }
 
     static var shortVersion: String {
@@ -71,7 +73,7 @@ struct ManageLicenseView: View {
         Form {
             LicenseSettingsView(store: store)
         }
-        .formStyle(.grouped)
+        .modifier(SettingsForm())
         .frame(width: 460, height: 400)
         .navigationTitle("管理许可证")
     }

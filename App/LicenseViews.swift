@@ -28,7 +28,7 @@ struct LicenseSettingsView: View {
     @ViewBuilder
     private var trialDetails: some View {
         Text("试用期内可使用全部功能；购买许可证解除限制并支持后续更新。")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
             .fixedSize(horizontal: false, vertical: true)
         activationControls
     }
@@ -37,7 +37,7 @@ struct LicenseSettingsView: View {
         LabeledContent("状态") {
             HStack(spacing: 8) {
                 let display = Self.display(store.state.licensePhase)
-                Text(display.label).foregroundStyle(display.color)
+                Text(display.label).foregroundStyle(.theme(display.color))
                 if store.state.licensePhase == .activating
                     || store.state.licensePhase == .validating
                     || store.state.licensePhase == .deactivating {
@@ -66,63 +66,67 @@ struct LicenseSettingsView: View {
         .controlSize(.small)
         .disabled(store.state.licensePhase == .validating || store.state.licensePhase == .deactivating)
         Text("「本机停用」释放一个激活名额，便于换机后在新机激活。授权信息保存在系统钥匙串。")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
             .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private var activationControls: some View {
         errorHintView
-        TextField("粘贴 license key", text: $keyInput)
-            .textFieldStyle(.roundedBorder)
-            .disabled(store.state.licensePhase == .activating)
+        let trimmed = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isActivating = store.state.licensePhase == .activating
         HStack(spacing: 8) {
-            let trimmed = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+            TextField(text: $keyInput, prompt: Text("粘贴 license key")) { Text("许可证") }.labelsHidden().textFieldStyle(SheetFieldStyle()).disabled(isActivating)
             Button("激活") { store.dispatch(.licenseActivateRequested(licenseKey: trimmed)) }
-                .disabled(trimmed.count < 8 || store.state.licensePhase == .activating)
-            if store.state.licensePhase == .expired, store.state.license != nil {
-                Button("重新校验") { store.dispatch(.licenseValidateRequested(now: Date())) }
-            }
-            if !LicenseBuildConfig.checkoutURL.isEmpty {
-                Button("购买许可证") { store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL)) }
+                .buttonStyle(SkyButtonStyle(prominent: true, height: 30))
+                .disabled(trimmed.count < 8 || isActivating)
+        }
+        let canRevalidate = store.state.licensePhase == .expired && store.state.license != nil
+        if canRevalidate || !LicenseBuildConfig.checkoutURL.isEmpty {
+            HStack(spacing: 8) {
+                if !LicenseBuildConfig.checkoutURL.isEmpty {
+                    Button("购买许可证") { store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL)) }
+                }
+                if canRevalidate {
+                    Button("重新校验") { store.dispatch(.licenseValidateRequested(now: Date())) }
+                }
             }
         }
-        .controlSize(.small)
         // 文案不写死支付商名字：Polar→Creem 迁移时这里漏改，界面上留了半年错的商户名。
         // 「确认邮件 / 客户门户」对任何 MoR 都成立，换商户不必再改 UI 与译文。
         Text("购买后从确认邮件或客户门户复制 license key，粘贴到上方激活。")
-            .font(.caption).foregroundStyle(.secondary)
+            .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
             .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private var errorHintView: some View {
         if case .recoverableError(let code) = store.state.licensePhase {
-            Text(Self.errorHint(code)).font(.caption).foregroundStyle(.red)
+            Text(Self.errorHint(code)).font(.system(size: 12)).foregroundStyle(.theme(Theme.block))
                 .fixedSize(horizontal: false, vertical: true)
         } else if store.state.licensePhase == .revoked {
             Text("此许可证已被吊销（退款/拒付）。如有疑问请通过退款政策页的联系入口联系我们。")
-                .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(.theme(Theme.block)).fixedSize(horizontal: false, vertical: true)
         } else if store.state.licensePhase == .expired {
             Text("此许可证已过期。续订后可重新激活。")
-                .font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(.theme(Theme.block)).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private static func display(_ phase: LicensePhase) -> (label: LocalizedStringKey, color: Color) {
+    private static func display(_ phase: LicensePhase) -> (label: LocalizedStringKey, color: NSColor) {
         switch phase {
-        case .licensed: ("已授权", .green)
-        case .validating: ("校验中…", .secondary)
-        case .gracePeriod: ("离线宽限中（暂时联系不上授权服务，仍可使用）", .orange)
-        case .deactivating: ("停用中…", .secondary)
-        case .activating: ("激活中…", .secondary)
-        case .unlicensed: ("未激活", .secondary)
-        case .revoked: ("已吊销", .red)
-        case .expired: ("已过期", .red)
-        case .recoverableError: ("激活未完成", .orange)
+        case .licensed: ("已授权", Theme.ok)
+        case .validating: ("校验中…", Theme.muted)
+        case .gracePeriod: ("离线宽限中（暂时联系不上授权服务，仍可使用）", Theme.observe)
+        case .deactivating: ("停用中…", Theme.muted)
+        case .activating: ("激活中…", Theme.muted)
+        case .unlicensed: ("未激活", Theme.muted)
+        case .revoked: ("已吊销", Theme.block)
+        case .expired: ("已过期", Theme.block)
+        case .recoverableError: ("激活未完成", Theme.observe)
         // Core 新增试用相位（待集成后编译）：试用中显示剩余天数，到期显示已结束。
-        case .trial(let days): ("试用 · 剩 \(days) 天", .blue)
-        case .trialExpired: ("试用已结束", .red)
+        case .trial(let days): ("试用 · 剩 \(days) 天", Theme.accent)
+        case .trialExpired: ("试用已结束", Theme.block)
         }
     }
 
@@ -152,12 +156,12 @@ struct LicenseGateView: View {
             BrandIcon(size: 88)
             Text("激活 Appidge").font(.title2).bold()
             Text(statusText)
-                .foregroundStyle(statusColor)
+                .foregroundStyle(.theme(statusColor))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 460)
 
             TextField("粘贴 license key", text: $keyInput)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(SheetFieldStyle())
                 .frame(maxWidth: 420)
                 .disabled(store.state.licensePhase == .activating)
 
@@ -166,7 +170,7 @@ struct LicenseGateView: View {
                 Button("激活") {
                     store.dispatch(.licenseActivateRequested(licenseKey: trimmed))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SkyButtonStyle(prominent: true, height: 30))
                 .disabled(trimmed.count < 8 || store.state.licensePhase == .activating)
 
                 if store.state.licensePhase == .expired, store.state.license != nil {
@@ -190,8 +194,11 @@ struct LicenseGateView: View {
             Button("打开设置与恢复工具") { openSettings() }
                 .buttonStyle(.link)
         }
+        .buttonStyle(SkyButtonStyle(height: 30))
         .padding(40)
-        .frame(minWidth: 560, minHeight: 460)
+        .frame(minWidth: 640, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
+        .foregroundStyle(.theme(Theme.ink))
+        .background(.theme(Theme.ground))
     }
 
     private var statusText: LocalizedStringKey {
@@ -210,11 +217,11 @@ struct LicenseGateView: View {
         }
     }
 
-    private var statusColor: Color {
+    private var statusColor: NSColor {
         switch store.state.licensePhase {
-        case .revoked, .expired, .trialExpired: .red
-        case .recoverableError: .orange
-        default: .secondary
+        case .revoked, .expired, .trialExpired: Theme.block
+        case .recoverableError: Theme.observe
+        default: Theme.muted
         }
     }
 }
@@ -226,7 +233,8 @@ struct LicenseGateView: View {
 struct LicensePhaseResolvingView: View {
     var body: some View {
         BrandIcon(size: 88)
-            .frame(minWidth: 560, minHeight: 460)
+            .frame(minWidth: 640, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
+            .background(.theme(Theme.ground))
             .accessibilityHidden(true)
     }
 }

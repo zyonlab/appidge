@@ -1,15 +1,8 @@
 import SwiftUI
 import Core
 import AppFeature
-
-/// 直达「系统设置 → 通用 → 登录项与扩展」——系统扩展批准/重新启用都在这个面板。
-/// 对齐 Proxifier 的引导顺滑度:告诉用户去哪不如直接带过去。
-enum SystemSettingsOpener {
-    static func openExtensionsPane() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") else { return }
-        NSWorkspace.shared.open(url)
-    }
-}
+import ServiceManagement
+import Sparkle
 
 /// 设置窗口的分页;其它界面用 `select()` 指定下次打开时停在哪一页。
 enum SettingsPage: String {
@@ -22,11 +15,14 @@ enum SettingsPage: String {
 /// 全局设置(⌘, 打开):通用 / 网络 / 诊断 / 许可证。都是「少改」的项,不占主窗口。
 struct SettingsView: View {
     var store: Store
+    var updater: SPUUpdater
     @AppStorage(SettingsPage.storageKey) private var page = SettingsPage.general.rawValue
 
     var body: some View {
         TabView(selection: $page) {
-            Tab("通用", systemImage: "gearshape", value: SettingsPage.general.rawValue) { GeneralSettings().modifier(SettingsForm()) }
+            Tab("通用", systemImage: "gearshape", value: SettingsPage.general.rawValue) {
+                GeneralSettings(updater: updater).modifier(SettingsForm())
+            }
             Tab("网络", systemImage: "network", value: SettingsPage.network.rawValue) { NetworkSettings(store: store).modifier(SettingsForm()) }
             Tab("诊断", systemImage: "waveform.path.ecg", value: SettingsPage.diagnostics.rawValue) {
                 DiagnosticsSettings(store: store).modifier(SettingsForm())
@@ -35,34 +31,48 @@ struct SettingsView: View {
                 Form { LicenseSettingsView(store: store) }.modifier(SettingsForm())
             }
         }
-        .frame(width: 540, height: 470)
+        .frame(width: 560, height: 500)
         .tint(.theme(Theme.accentFill))
+        .toolbarBackground(.theme(Theme.header), for: .windowToolbar)
+        .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
     }
 }
 
 /// 设置页共用外观:分组表单铺在天色底上。
-private struct SettingsForm: ViewModifier {
+struct SettingsForm: ViewModifier {
     func body(content: Content) -> some View {
         content
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .foregroundStyle(.theme(Theme.ink))
             .background(.theme(Theme.ground))
     }
 }
 
-/// 一段说明文字。
-private struct Hint: View {
-    let text: LocalizedStringKey
-    init(_ text: LocalizedStringKey) { self.text = text }
+/// 选项名 + 一句说明,作为一行的左半边。
+struct SettingLabel: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+    init(_ title: LocalizedStringKey, _ detail: LocalizedStringKey) {
+        self.title = title
+        self.detail = detail
+    }
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(.theme(Theme.muted)).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(detail).font(.system(size: 12)).foregroundStyle(.theme(Theme.muted)).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
 private struct GeneralSettings: View {
+    let updater: SPUUpdater
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
     /// 首次默认与 `LanguageBootstrap` 同源跟随系统;改动写入 AppleLanguages 并重启。
     @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = AppLanguage.defaultLanguage
+    @State private var loginItem = SMAppService.mainApp.status
+    @State private var loginItemError: String?
+    @State private var checksForUpdates = false
 
     var body: some View {
         Form {
@@ -72,13 +82,56 @@ private struct GeneralSettings: View {
                 }
             }
             Section {
-                Picker("语言", selection: $appLanguage) {
+                Toggle(isOn: Binding(get: { loginItem == .enabled }, set: setLoginItem)) {
+                    SettingLabel("登录时自动打开", "appidge 没在运行时不会接管流量，规则也不起作用。")
+                }
+                if loginItem == .requiresApproval {
+                    LabeledContent {
+                        Button("打开系统设置") { SMAppService.openSystemSettingsLoginItems() }
+                    } label: {
+                        Text("还要在系统设置的「登录项」里允许").foregroundStyle(.theme(Theme.observe))
+                    }
+                }
+                if let loginItemError {
+                    Text(verbatim: loginItemError).font(.system(size: 12)).foregroundStyle(.theme(Theme.block))
+                }
+                Picker(selection: $appLanguage) {
                     ForEach(AppLanguage.allCases) { language in Text(language.labelKey).tag(language) }
+                } label: {
+                    SettingLabel("语言", "切换语言会重启 app 后生效。")
                 }
                 .onChange(of: appLanguage) { _, newValue in LanguageBootstrap.switchTo(newValue) }
-                Hint("切换语言会重启 app 后生效。")
+            }
+            Section {
+                Toggle("自动检查更新", isOn: Binding(get: { checksForUpdates }, set: {
+                    checksForUpdates = $0
+                    updater.automaticallyChecksForUpdates = $0
+                }))
+                LabeledContent {
+                    Button("检查更新…") { updater.checkForUpdates() }
+                } label: {
+                    Text("版本 \(AboutView.shortVersion)（构建 \(AboutView.buildVersion)）")
+                }
             }
         }
+        .onAppear(perform: reload)
+        // 用户可能刚在系统设置里改过登录项。
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reload() }
+    }
+
+    private func reload() {
+        loginItem = SMAppService.mainApp.status
+        checksForUpdates = updater.automaticallyChecksForUpdates
+    }
+
+    private func setLoginItem(_ isOn: Bool) {
+        do {
+            if isOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginItemError = nil
+        } catch {
+            loginItemError = error.localizedDescription
+        }
+        loginItem = SMAppService.mainApp.status
     }
 
     private func swatch(_ option: AppAppearance) -> some View {
@@ -118,129 +171,180 @@ private struct NetworkSettings: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("系统扩展") {
+                LabeledContent {
                     HStack(spacing: 8) {
-                        let activation = Self.activation(store.state.extensionActivation)
                         Text(activation.label).foregroundStyle(.theme(activation.color))
                         if !store.state.extensionActivation.isRunning {
-                            Button("启用") { SystemExtensionActivator.shared.activate() }.disabled(!store.state.isLicenseActive)
-                            Button("打开系统设置") { SystemSettingsOpener.openExtensionsPane() }
+                            if store.state.extensionActivation == .inactive || isFailed {
+                                RemedyButton(remedy: .enableExtension).disabled(!store.state.isLicenseActive)
+                            } else {
+                                RemedyButton(remedy: .openSystemSettings)
+                            }
                         }
                     }
+                } label: {
+                    SettingLabel("系统扩展", "接管流量靠它，首次要在系统设置里允许一次。")
                 }
                 if case .failed(let reason) = store.state.extensionActivation {
                     Text("扩展加载失败：\(reason)").foregroundStyle(.theme(Theme.block)).fixedSize(horizontal: false, vertical: true)
-                } else if !store.state.extensionActivation.isRunning {
-                    Hint("流量只有在系统扩展被批准并运行后才会真正被接管——点「启用」，再去「系统设置 → 隐私与安全性」允许。")
                 }
             }
-            Section("UDP / QUIC") {
-                Picker("代理进程的 UDP", selection: Binding(
-                    get: { store.state.udpPolicy }, set: { store.dispatch(.setUDPPolicy($0)) }
-                )) {
-                    Text("拦截止漏").tag(UDPPolicy.block)
-                    Text("直连放行").tag(UDPPolicy.direct)
-                    Text("SOCKS5 代理").tag(UDPPolicy.proxySOCKS5)
+            Section {
+                ForEach([UDPPolicy.block, .direct, .proxySOCKS5], id: \.self) { policy in udpRow(policy) }
+            } header: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("UDP / QUIC")
+                    Text("走代理的应用发 UDP 时怎么办").font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
                 }
-                .disabled(!store.state.isLicenseActive)
-                Hint(Self.udpHint(store.state.udpPolicy))
             }
+            .disabled(!store.state.isLicenseActive)
             // 自动旁路不是黑盒:端口发现和环自愈两个来源都如实列出。
             Section("内置规则") {
-                LabeledContent("本机地址") { Text("始终直连").foregroundStyle(.theme(Theme.muted)) }
-                Hint("本地 / 回环地址（127.0.0.1、::1、localhost）始终直连，不经代理（不可关闭）")
-                bypass("识别到的本地代理进程（接管并强制直连，绝不代理回它自己）：", store.state.dynamicOriginExclusion)
-                bypass("环检测自愈加入的完全旁路（数据通路彻底不接管，本次运行内有效）：", store.state.loopAutoExclusions)
+                LabeledContent {
+                    Text("始终直连").foregroundStyle(.theme(Theme.muted))
+                } label: {
+                    SettingLabel("本机地址", "127.0.0.1、::1、localhost，不可关闭。")
+                }
+                bypass("本地代理程序", "自动识别，始终直连，免得代理又绕回它自己。", store.state.dynamicOriginExclusion)
+                bypass("检测到转发环的程序", "已自动不再接管，本次运行内有效。", store.state.loopAutoExclusions)
             }
         }
     }
 
-    @ViewBuilder private func bypass(_ title: LocalizedStringKey, _ found: OriginExclusionDiscovery) -> some View {
+    private func udpRow(_ policy: UDPPolicy) -> some View {
+        let isSelected = store.state.udpPolicy == policy, text = Self.udpText(policy)
+        return Button { store.dispatch(.setUDPPolicy(policy)) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 16)).foregroundStyle(.theme(isSelected ? Theme.accent : Theme.muted))
+                SettingLabel(text.title, text.detail)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private static func udpText(_ policy: UDPPolicy) -> (title: LocalizedStringKey, detail: LocalizedStringKey) {
+        switch policy {
+        case .block: ("拦截止漏", "推荐。应用会自动改用 TCP 走代理，不会泄漏访问目标。")
+        case .direct: ("直连放行", "游戏、语音通话需要 UDP 时用。会绕过代理，可能暴露访问目标。")
+        case .proxySOCKS5: ("SOCKS5 代理", "上游是 SOCKS5 且支持 UDP 时走代理，否则仍然拦截。")
+        }
+    }
+
+    @ViewBuilder private func bypass(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ found: OriginExclusionDiscovery) -> some View {
         let entries = found.identifiers.sorted() + found.executablePaths.sorted()
         if !entries.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                Hint(title)
-                Text(verbatim: entries.joined(separator: "\n")).font(.callout.monospaced()).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 6) {
+                SettingLabel(title, detail)
+                Text(verbatim: entries.joined(separator: "\n")).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
             }
         }
     }
 
-    /// 待批准用橙色(需用户行动),失败 / 异常用红,其余次要灰。
-    private static func activation(_ state: ExtensionActivation) -> (label: LocalizedStringKey, color: NSColor) {
-        switch state {
-        case .active: ("已接管", Theme.ok)
+    private var isFailed: Bool { if case .failed = store.state.extensionActivation { true } else { false } }
+
+    /// 待批准用橙色(需用户行动),失败用红,其余次要灰。
+    private var activation: (label: LocalizedStringKey, color: NSColor) {
+        switch store.state.extensionActivation {
+        case .active: ("已启用", Theme.ok)
         case .activePendingReboot: ("已接管（新版本待重启电脑生效）", Theme.observe)
         case .inactive: ("未接入", Theme.muted)
         case .activating: ("安装中…", Theme.observe)
-        case .needsApproval: ("待批准（去系统设置允许）", Theme.observe)
-        case .disabled: ("已停用（系统设置 → 登录项与扩展 里开启）", Theme.observe)
+        case .needsApproval: ("等你允许", Theme.observe)
+        case .disabled: ("已停用", Theme.observe)
         case .failed: ("未安装", Theme.block)
-        }
-    }
-
-    private static func udpHint(_ policy: UDPPolicy) -> LocalizedStringKey {
-        switch policy {
-        case .block: "默认：代理进程的 UDP/QUIC 一律拦截，逼 QUIC 回落 TCP 走代理，不泄漏。"
-        case .direct: "放行直连：UDP 可用，但绕过代理、可能暴露访问目标（游戏 / VoIP 需要 UDP 时用）。"
-        case .proxySOCKS5: "上游是 SOCKS5 时经 UDP ASSOCIATE 真正代理；上游非 SOCKS5 则退回拦截。"
         }
     }
 }
 
-/// 「诊断」:一眼看出哪一环断了,旁边就是对应的恢复按钮。检查项全部来自已有状态,不额外探测。
+/// 「诊断」:一眼看出哪一环断了,没过的那项直接给原因和按钮。检查项全部来自已有状态,不额外探测。
 private struct DiagnosticsSettings: View {
     let store: Store
 
-    private var checks: [(title: LocalizedStringKey, isPassing: Bool)] {
-        let state = store.state
+    private struct Check {
+        let title: LocalizedStringKey
+        let isPassing: Bool
+        let advice: LocalizedStringKey
+        var remedy: TakeoverSummary.Remedy?
+    }
+
+    private var checks: [Check] {
+        let state = store.state, isStopped = TakeoverStatus.shared.isStopped, isRunning = state.extensionActivation.isRunning
+        // 扩展没跑起来时,后面几项必然不过,只报根因。
+        guard isRunning else {
+            let remedy = TakeoverSummary(state).remedy
+            return [Check(title: "系统扩展已启用", isPassing: false, advice: "扩展没在运行，所有应用都是直连。", remedy: remedy)]
+        }
         return [
-            ("系统扩展已启用", state.extensionActivation.isRunning),
-            ("引擎正在接管", state.isEngineHealthy && state.extensionActivation.isRunning && !TakeoverStatus.shared.isStopped),
-            ("与扩展的通讯正常", !state.isXPCChannelBroken),
-            ("规则已送达扩展", state.configFingerprintMismatchStreak == 0),
-            ("扩展是最新版本", !state.extensionNeedsRebind),
-            ("没有其他软件抢占网络", state.tunnelConflictInterfaces.isEmpty)
+            Check(title: "系统扩展已启用", isPassing: true, advice: ""),
+            isStopped
+                ? Check(title: "引擎正在接管", isPassing: false, advice: "你手动停止了接管，所有应用都是直连。", remedy: .resume)
+                : Check(title: "引擎正在接管", isPassing: state.isEngineHealthy, advice: "引擎出错，已自动改为直连。", remedy: .restart),
+            Check(title: "与扩展的通讯正常", isPassing: !state.isXPCChannelBroken,
+                  advice: "连不上扩展，规则送不进去，活动列表也是空的。常见于刚升级后；重启接管不管用时请重启电脑。", remedy: .restart),
+            Check(title: "规则已送达扩展", isPassing: state.configFingerprintMismatchStreak == 0,
+                  advice: "扩展里的规则和这里不一致，正在自动重发。", remedy: .restart),
+            Check(title: "扩展是最新版本", isPassing: !state.extensionNeedsRebind,
+                  advice: "正在用旧扩展（运行 \(state.runningExtensionVersion ?? "?")、已安装 \(state.bundledExtensionVersion ?? "?")）。重启接管不管用时请重启电脑。",
+                  remedy: .restart),
+            Check(title: "没有其他软件抢占网络", isPassing: state.tunnelConflictInterfaces.isEmpty,
+                  advice: "其他软件的虚拟网卡也在接管（\(state.tunnelConflictInterfaces.joined(separator: ", "))）。若来自代理软件，请关掉它的 TUN 模式；普通 VPN 可忽略。")
         ]
     }
 
     var body: some View {
+        let checks = checks
+        let failing = checks.filter { !$0.isPassing }
         Form {
             Section {
-                let failing = checks.count { !$0.isPassing }
-                Label(failing == 0 ? "一切正常" : "有 \(failing) 项需要处理",
-                      systemImage: failing == 0 ? "checkmark.circle" : "exclamationmark.triangle")
+                Label(failing.isEmpty ? "一切正常" : "有 \(failing.count) 项需要处理",
+                      systemImage: failing.isEmpty ? "checkmark.circle" : "exclamationmark.triangle")
                     .font(.headline)
-                    .foregroundStyle(.theme(failing == 0 ? Theme.ok : Theme.observe))
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 8) {
-                    ForEach(checks.indices, id: \.self) { index in
-                        let check = checks[index]
-                        Label {
-                            Text(check.title)
-                        } icon: {
-                            Image(systemName: check.isPassing ? "checkmark.circle" : "exclamationmark.triangle")
-                                .foregroundStyle(.theme(check.isPassing ? Theme.ok : Theme.observe))
+                    .foregroundStyle(.theme(failing.isEmpty ? Theme.ok : Theme.observe))
+                ForEach(failing.indices, id: \.self) { index in
+                    LabeledContent {
+                        if let remedy = failing[index].remedy {
+                            RemedyButton(remedy: remedy).disabled(!store.state.isLicenseActive && remedy != .manageLicense)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("未通过：\(Text(failing[index].title))")
+                            Text(failing[index].advice).font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
-                if store.state.isXPCChannelBroken {
-                    Hint("与扩展的通讯通道中断——扩展在运行，但 app 连不上它（常见于刚升级后的注册竞态）。规则推送不到扩展、活动列表收不到连接。点下方「重启接管」修复；若反复出现，请重启电脑。")
-                }
-                if store.state.extensionNeedsRebind {
-                    // swiftlint:disable:next line_length
-                    Hint("接管会话绑在旧扩展实例上（运行 \(store.state.runningExtensionVersion ?? "?")、已安装 \(store.state.bundledExtensionVersion ?? "?")）——流量可能被交给僵尸扩展。已自动尝试重绑；若仍异常，点「重启接管」，或重启电脑清理旧扩展。")
-                }
+                passing(checks.filter(\.isPassing))
             }
             Section("网络出问题时") {
                 recovery("重启接管", "升级后不转发流量时用", "重启", TakeoverActions.restart).disabled(!store.state.isLicenseActive)
-                recovery("停止接管", "所有应用立刻恢复直连", "停止", TransparentProxyController.stop)
+                if TakeoverStatus.shared.isStopped {
+                    recovery("恢复接管", "重新按规则转发流量", "恢复", TransparentProxyController.start).disabled(!store.state.isLicenseActive)
+                } else {
+                    recovery("停止接管", "所有应用立刻恢复直连", "停止", TransparentProxyController.stop)
+                }
                 recovery("重置", "移除系统里的代理配置，扩展保持安装", "重置", TransparentProxyController.reset)
             }
             Section {
-                Toggle("逐连接抓包（.dmp）", isOn: Binding(
+                Toggle(isOn: Binding(
                     get: { store.state.isPacketCaptureEnabled }, set: { store.dispatch(.setPacketCaptureEnabled($0)) }
-                ))
+                )) {
+                    SettingLabel("逐连接抓包（.dmp）", "把每条连接的原始内容存成文件，很占磁盘，也可能包含隐私。查完问题记得关。")
+                }
                 .disabled(!store.state.isLicenseActive)
-                Hint("开启后逐连接把原始字节写进 App Group 容器的 captures/*.dmp（占磁盘、涉隐私）。")
+            }
+        }
+    }
+
+    @ViewBuilder private func passing(_ checks: [Check]) -> some View {
+        if !checks.isEmpty {
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], spacing: 8) {
+                ForEach(checks.indices, id: \.self) { index in
+                    Label { Text(checks[index].title) } icon: { Image(systemName: "checkmark.circle").foregroundStyle(.theme(Theme.ok)) }
+                }
             }
         }
     }
@@ -248,11 +352,6 @@ private struct DiagnosticsSettings: View {
     private func recovery(
         _ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ button: LocalizedStringKey, _ action: @escaping @MainActor () -> Void
     ) -> some View {
-        LabeledContent {
-            Button(button) { action() }
-        } label: {
-            Text(title)
-            Text(detail)
-        }
+        LabeledContent { Button(button) { action() } } label: { SettingLabel(title, detail) }
     }
 }

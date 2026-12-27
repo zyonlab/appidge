@@ -77,6 +77,8 @@ enum AppTermination {
 @Observable
 final class MainTabSelection {
     var section: MainWindow.MainTab = .activity
+    /// 活动页的过滤词。菜单栏面板点一个应用时也会改它。
+    var filter = ""
 }
 
 /// 主窗口根内容三档切换：已激活（licensed/grace/试用中）→ 主界面或引导；未激活**且相位已
@@ -208,7 +210,7 @@ struct AppidgeApp: App {
                 // 退出强制存盘钩子:捕获 store,同步落地最新配置(见 AppTermination / applicationWillTerminate)。
                 AppTermination.persist = { [store] in
                     FilePersistenceStore().saveSynchronously(PersistedConfiguration(from: store.state))
-        store.journal.save()
+                    store.journal.save()
                 }
                 // 扩展激活状态经 activator 的 delegate 回调回灌 store（状态栏据此如实显示）。
                 SystemExtensionActivator.shared.onStateChange = { activation in
@@ -331,6 +333,7 @@ struct AppidgeApp: App {
                 // 简单的持久化触发点：场景失焦/进后台时落盘一次（覆盖"规则/目录被改过、
                 // app 被关闭或切到后台"的常见路径）。
                 persistCurrentConfiguration()
+                store.journal.save()
             }
         }
         .commands {
@@ -351,13 +354,13 @@ struct AppidgeApp: App {
         .windowResizability(.contentSize)
 
         Settings {
-            SettingsView(store: store)
+            SettingsView(store: store, updater: updaterController.updater)
         }
 
-        // 菜单栏用 SF Symbol 鸟形字形:菜单栏图标必须是单色模板,完整彩色鸽子图标(app/程序坞用)
-        // 当模板会被填成实心方块。彩色鸽子仍是 AppIcon;这里用干净的 bird.fill 剪影,随明暗自适应。
-        MenuBarExtra("appidge", systemImage: "bird.fill") {
+        MenuBarExtra {
             MenuBarView(store: store, tabSelection: tabSelection, updater: updaterController.updater)
+        } label: {
+            MenuBarIcon(store: store)
         }
         // .window 而非默认 .menu：内容是「仪表盘」(状态行 + Top-5 列表 + 开关),
         // 需要完整 SwiftUI 排版(语义色 / caption / 对齐),菜单渲染器会把这些收着。
@@ -463,6 +466,8 @@ struct AppidgeApp: App {
     /// 故此方法既在装配尾部评估一次、又挂在 `onChange` 上捕获后续落定。授权 UI 绝不阻塞主功能。
     @MainActor
     private func maybePresentTrialPrompt(_ state: TrialState) {
+        // 第一次进来先走引导,别让购买弹窗盖在上面;从下次启动开始再提示。
+        if case .trial = state, !store.state.hasCompletedOnboarding { trialPromptEvaluated = true }
         guard !trialPromptEvaluated else {
             // 已评估过：若已离开试用（激活/吊销等），收起可能仍开着的弹窗。
             if state == .notInTrial { showTrialPrompt = false }

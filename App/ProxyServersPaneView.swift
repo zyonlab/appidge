@@ -286,7 +286,7 @@ extension RoutingModeKind {
 }
 
 /// 添加代理:粘贴一行地址自动填好,也可以逐项填。
-private struct AddProxyServerSheet: View {
+struct AddProxyServerSheet: View {
     var store: Store
     let onAdd: (ProxyServer) -> Void
     @Environment(\.dismiss) private var dismiss

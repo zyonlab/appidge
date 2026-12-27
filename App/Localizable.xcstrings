@@ -332,32 +332,12 @@
         }
       }
     },
-    "流量只有在系统扩展被批准并运行后才会真正被接管——点「启用」，再去「系统设置 → 隐私与安全性」允许。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Traffic is only handled once the system extension is approved and running. Click Enable, then allow it in System Settings › Privacy & Security."
-          }
-        }
-      }
-    },
     "网络接管": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Network Handling"
-          }
-        }
-      }
-    },
-    "接管会话绑在旧扩展实例上（运行 %@、已安装 %@）——流量可能被交给僵尸扩展。已自动尝试重绑；若仍异常，点「重启接管」，或重启电脑清理旧扩展。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The handling session is bound to an old extension instance (running %@, installed %@). Traffic may be going to a stale extension. A rebind was attempted automatically; if problems persist, click Restart Handling, or restart your Mac to clear the old extension."
           }
         }
       }
@@ -412,16 +392,6 @@
         }
       }
     },
-    "代理进程的 UDP": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "UDP for Proxied Apps"
-          }
-        }
-      }
-    },
     "拦截止漏": {
       "localizations": {
         "en": {
@@ -452,36 +422,6 @@
         }
       }
     },
-    "默认：代理进程的 UDP/QUIC 一律拦截，逼 QUIC 回落 TCP 走代理，不泄漏。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default: all UDP/QUIC from proxied apps is blocked, forcing QUIC to fall back to TCP through the proxy, with no leaks."
-          }
-        }
-      }
-    },
-    "放行直连：UDP 可用，但绕过代理、可能暴露访问目标（游戏 / VoIP 需要 UDP 时用）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow direct: UDP works but bypasses the proxy and may expose your destinations (use when games or VoIP need UDP)."
-          }
-        }
-      }
-    },
-    "上游是 SOCKS5 时经 UDP ASSOCIATE 真正代理；上游非 SOCKS5 则退回拦截。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When the upstream is SOCKS5, UDP is truly proxied via UDP ASSOCIATE; otherwise it falls back to blocking."
-          }
-        }
-      }
-    },
     "诊断与抓包": {
       "localizations": {
         "en": {
@@ -502,62 +442,12 @@
         }
       }
     },
-    "开启后逐连接把原始字节写进 App Group 容器的 captures/*.dmp（占磁盘、涉隐私）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When on, raw bytes for each connection are written to captures/*.dmp in the App Group container (uses disk, affects privacy)."
-          }
-        }
-      }
-    },
     "内置规则": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Built-in Rules"
-          }
-        }
-      }
-    },
-    "本地 / 回环地址（127.0.0.1、::1、localhost）始终直连，不经代理（不可关闭）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local / loopback addresses (127.0.0.1, ::1, localhost) always connect directly, never through the proxy (cannot be disabled)"
-          }
-        }
-      }
-    },
-    "识别到的本地代理进程（接管并强制直连，绝不代理回它自己）：": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detected local proxy processes (handled and forced to direct, never proxied back to themselves):"
-          }
-        }
-      }
-    },
-    "环检测自愈加入的完全旁路（数据通路彻底不接管，本次运行内有效）：": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full bypasses added by loop-detection self-healing (data path left entirely untouched, effective this run):"
-          }
-        }
-      }
-    },
-    "已接管": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handling"
           }
         }
       }
@@ -578,26 +468,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installing…"
-          }
-        }
-      }
-    },
-    "待批准（去系统设置允许）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Awaiting approval (allow in System Settings)"
-          }
-        }
-      }
-    },
-    "已停用（系统设置 → 登录项与扩展 里开启）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled (enable in System Settings › Login Items & Extensions)"
           }
         }
       }
@@ -642,62 +512,12 @@
         }
       }
     },
-    "系统扩展还没装上/批准——去设置里点「启用」并在系统设置里允许后,才会接管流量。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The system extension isn't installed or approved yet. Click Enable in Settings and allow it in System Settings before traffic is handled."
-          }
-        }
-      }
-    },
     "扩展安装中…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Installing extension…"
-          }
-        }
-      }
-    },
-    "扩展待批准 · 系统设置里点允许": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extension awaiting approval · allow it in System Settings"
-          }
-        }
-      }
-    },
-    "打开「系统设置 → 隐私与安全性」,点「允许」加载 appidge 的系统扩展。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open System Settings › Privacy & Security and click Allow to load appidge's system extension."
-          }
-        }
-      }
-    },
-    "扩展已停用 · 系统设置里开启": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extension disabled · enable it in System Settings"
-          }
-        }
-      }
-    },
-    "appidge 的网络扩展在「系统设置 → 通用 → 登录项与扩展」里被停用了,重新打开后即恢复接管(最多 30 秒自动重连,无需重启 app)。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "appidge's network extension was disabled in System Settings › General › Login Items & Extensions. Turn it back on to resume handling (auto-reconnects within 30 seconds, no app restart needed)."
           }
         }
       }
@@ -722,72 +542,12 @@
         }
       }
     },
-    "待批准 · 系统设置里点允许": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Awaiting approval · allow it in System Settings"
-          }
-        }
-      }
-    },
-    "「系统设置 → 通用 → 登录项与扩展」里重新打开 appidge 的网络扩展,最多 30 秒自动恢复接管。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reopen appidge's network extension in System Settings › General › Login Items & Extensions; handling resumes automatically within 30 seconds."
-          }
-        }
-      }
-    },
-    "总流量": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total Traffic"
-          }
-        }
-      }
-    },
-    "活动连接": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active Connections"
-          }
-        }
-      }
-    },
-    "流量占用 Top 5": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top 5 by Traffic"
-          }
-        }
-      }
-    },
     "暂无流量": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No traffic yet"
-          }
-        }
-      }
-    },
-    "打开": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open"
           }
         }
       }
@@ -802,16 +562,6 @@
         }
       }
     },
-    "停止接管并移除系统里的代理配置——浏览器等应用断网时的恢复出口，无需重启电脑。重启 app 可重新开启接管。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stops handling and removes the proxy config from the system — a recovery exit when apps like your browser lose connectivity, no Mac restart needed. Restart the app to re-enable handling."
-          }
-        }
-      }
-    },
     "设置…": {
       "localizations": {
         "en": {
@@ -822,32 +572,12 @@
         }
       }
     },
-    "退出": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quit"
-          }
-        }
-      }
-    },
     "检测到其他软件的 TUN 虚拟网卡（%@）正在接管路由。若来自代理软件的 TUN／增强模式，与 appidge 同开可能导致断网——请在该软件中关闭 TUN，仅保留其本地端口作上游；普通 VPN 可忽略。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Another app's TUN virtual interface (%@) is actively routing traffic. If it comes from a proxy app's TUN/enhanced mode, running it alongside appidge may cut off networking — turn off TUN in that app and keep only its local port as the upstream. A regular VPN can be ignored."
-          }
-        }
-      }
-    },
-    "检测到疑似转发环：%@ 被反复捕获，已自动将来源进程旁路直连（见 设置 → 内置规则）。若仍反复出现，请检查上游 / 规则是否形成回路。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suspected forwarding loop detected: %@ is being captured repeatedly, so its source process was bypassed to direct automatically (see Settings › Built-in Rules). If it keeps happening, check whether the upstream or rules form a loop."
           }
         }
       }
@@ -1932,26 +1662,6 @@
         }
       }
     },
-    "用户名（可选）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Username (optional)"
-          }
-        }
-      }
-    },
-    "密码（可选）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Password (optional)"
-          }
-        }
-      }
-    },
     "还没有扫描到应用": {
       "localizations": {
         "en": {
@@ -2522,172 +2232,12 @@
         }
       }
     },
-    "为每个应用单独指定走代理或直连,还能让不同应用走不同代理。代理异常时自动回退直连。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route each app through a proxy or direct, and even send different apps through different proxies. Falls back to direct automatically if a proxy fails."
-          }
-        }
-      }
-    },
-    "下面几步带你启用扩展、配好代理与规则,大概一分钟。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The next few steps get the extension enabled and your proxies and rules set up — about a minute."
-          }
-        }
-      }
-    },
-    "启用网络扩展": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable Network Extension"
-          }
-        }
-      }
-    },
-    "appidge 靠一个系统网络扩展接管流量。macOS 要求你**首次批准一次**——这是苹果的安全机制,任何同类工具都免不了。批准后永久生效,不用每次开都点。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "appidge relies on a system network extension to handle traffic. macOS requires you to **approve it once** the first time — that's Apple's security model, unavoidable for any tool like this. Approval is permanent; you won't be asked every launch."
-          }
-        }
-      }
-    },
     "启用扩展": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Enable Extension"
-          }
-        }
-      }
-    },
-    "点「启用扩展」后,在弹出的系统提示或「系统设置 → 隐私与安全性 / 登录项与扩展 → 网络扩展」里允许 appidge。状态会在上面实时更新;显示「已启用」即可继续(没批准也能先往下走,回头再允许)。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After clicking Enable Extension, allow appidge in the system prompt or under System Settings › Privacy & Security / Login Items & Extensions › Network Extensions. The status above updates live; once it shows Enabled you can continue (you can also proceed without approving and allow it later)."
-          }
-        }
-      }
-    },
-    "设置规则": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set Up Rules"
-          }
-        }
-      }
-    },
-    "默认规则已经是「任意应用 → 走代理」,装好就能用。想更精细再调:": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The default rule is already “any app → proxy”, so it works out of the box. To refine it:"
-          }
-        }
-      }
-    },
-    "让某些应用直连": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send some apps direct"
-          }
-        }
-      }
-    },
-    "在「应用」或「规则」页把它设为「直连」(比如公司内网、下载工具)。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set them to “Direct” on the Apps or Rules page (e.g. corporate intranet, download tools)."
-          }
-        }
-      }
-    },
-    "不同应用走不同代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Different apps, different proxies"
-          }
-        }
-      }
-    },
-    "规则动作选「代理」时可指定走哪台上游——进程 X 走代理 A、进程 Y 走代理 B。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When a rule's action is “Proxy”, pick which upstream it uses — process X via proxy A, process Y via proxy B."
-          }
-        }
-      }
-    },
-    "按主机/端口细分": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Split by host / port"
-          }
-        }
-      }
-    },
-    "「规则」页可加「进程 × 主机 × 端口 → 动作」的细粒度规则,从上到下首个命中生效。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Rules page lets you add fine-grained “process × host × port → action” rules, evaluated top-down with the first match winning."
-          }
-        }
-      }
-    },
-    "这些都能在主界面随时改,现在跳过也没关系。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can change all of this anytime from the main window — skipping now is fine."
-          }
-        }
-      }
-    },
-    "准备就绪": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're all set"
-          }
-        }
-      }
-    },
-    "扩展批准并有流量后,「活动」页会实时列出每条连接。状态栏显示「引擎正常」即在接管。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Once the extension is approved and traffic flows, the Activity page lists every connection in real time. “Engine OK” in the status bar means it's handling traffic."
           }
         }
       }
@@ -2702,16 +2252,6 @@
         }
       }
     },
-    "下一步": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next"
-          }
-        }
-      }
-    },
     "继续": {
       "localizations": {
         "en": {
@@ -2722,72 +2262,12 @@
         }
       }
     },
-    "已启用,可以继续": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enabled — you can continue"
-          }
-        }
-      }
-    },
-    "未接入——点「启用扩展」": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not connected — click Enable Extension"
-          }
-        }
-      }
-    },
-    "待批准——去系统设置点「允许」": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Awaiting approval — allow it in System Settings"
-          }
-        }
-      }
-    },
-    "已停用——去系统设置重新开启": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled — re-enable it in System Settings"
-          }
-        }
-      }
-    },
     "安装失败:%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Install failed: %@"
-          }
-        }
-      }
-    },
-    "填一台你的上游代理(SOCKS5 / HTTP)。可以加多台,之后规则里能指定谁走哪台。没有也能跳过,以后在「代理」页补。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add one of your upstream proxies (SOCKS5 / HTTP). You can add several and later choose which app uses which in Rules. No proxy? Skip this and add one later on the Proxy page."
-          }
-        }
-      }
-    },
-    "添加这台": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add this one"
           }
         }
       }
@@ -3362,52 +2842,12 @@
         }
       }
     },
-    "新版本待重启生效": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New version pending restart"
-          }
-        }
-      }
-    },
-    "当前仍由旧版本扩展接管，功能不受影响。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Traffic is still handled by the previous extension version — functionality is unaffected."
-          }
-        }
-      }
-    },
-    "已启用（新版本待重启生效）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enabled (new version pending restart)"
-          }
-        }
-      }
-    },
     "与扩展的通讯通道中断（常见于刚升级后）——规则推送不到扩展，活动列表也收不到连接。点「重启接管」自动修复；若反复出现，请重启电脑。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Communication with the extension is down (common right after an upgrade) — rules can't reach the extension and the activity list receives no connections. Click “Restart Handling” to fix it automatically; if it keeps happening, restart your Mac."
-          }
-        }
-      }
-    },
-    "与扩展的通讯通道中断——扩展在运行，但 app 连不上它（常见于刚升级后的注册竞态）。规则推送不到扩展、活动列表收不到连接。点下方「重启接管」修复；若反复出现，请重启电脑。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Communication with the extension is down — the extension is running, but the app can't reach it (a registration race common right after an upgrade). Rules can't reach the extension and the activity list receives no connections. Click “Restart Handling” below to fix it; if it keeps happening, restart your Mac."
           }
         }
       }
@@ -3537,7 +2977,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld need attention"
+            "value": "Needs attention: %lld"
           }
         }
       }
@@ -4528,6 +3968,876 @@
           "stringUnit": {
             "state": "translated",
             "value": "Right-click an app to proxy, connect directly or block"
+          }
+        }
+      }
+    },
+    "登录时自动打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        }
+      }
+    },
+    "appidge 没在运行时不会接管流量，规则也不起作用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When appidge isn't running, it doesn't handle traffic and your rules don't apply."
+          }
+        }
+      }
+    },
+    "还要在系统设置的「登录项」里允许": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also needs to be allowed in System Settings under Login Items"
+          }
+        }
+      }
+    },
+    "自动检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates automatically"
+          }
+        }
+      }
+    },
+    "接管流量靠它，首次要在系统设置里允许一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handles your traffic. You need to allow it once in System Settings."
+          }
+        }
+      }
+    },
+    "走代理的应用发 UDP 时怎么办": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to do when a proxied app sends UDP"
+          }
+        }
+      }
+    },
+    "127.0.0.1、::1、localhost，不可关闭。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "127.0.0.1, ::1 and localhost. Can't be turned off."
+          }
+        }
+      }
+    },
+    "本地代理程序": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local proxy apps"
+          }
+        }
+      }
+    },
+    "自动识别，始终直连，免得代理又绕回它自己。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected automatically and always direct, so a proxy never loops back to itself."
+          }
+        }
+      }
+    },
+    "检测到转发环的程序": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps caught in a forwarding loop"
+          }
+        }
+      }
+    },
+    "已自动不再接管，本次运行内有效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer handled, until appidge restarts."
+          }
+        }
+      }
+    },
+    "推荐。应用会自动改用 TCP 走代理，不会泄漏访问目标。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended. Apps fall back to TCP through the proxy, so destinations don't leak."
+          }
+        }
+      }
+    },
+    "游戏、语音通话需要 UDP 时用。会绕过代理，可能暴露访问目标。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For games and calls that need UDP. Bypasses the proxy and may reveal destinations."
+          }
+        }
+      }
+    },
+    "上游是 SOCKS5 且支持 UDP 时走代理，否则仍然拦截。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the proxy if it is SOCKS5 with UDP support. Otherwise still blocked."
+          }
+        }
+      }
+    },
+    "已启用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        }
+      }
+    },
+    "等你允许": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for approval"
+          }
+        }
+      }
+    },
+    "扩展没在运行，所有应用都是直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The extension isn't running, so every app connects directly."
+          }
+        }
+      }
+    },
+    "你手动停止了接管，所有应用都是直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You stopped appidge, so every app connects directly."
+          }
+        }
+      }
+    },
+    "引擎出错，已自动改为直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The engine failed and switched to direct connections."
+          }
+        }
+      }
+    },
+    "连不上扩展，规则送不进去，活动列表也是空的。常见于刚升级后；重启接管不管用时请重启电脑。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach the extension, so rules don't get through and Activity stays empty. Common right after an update. If Restart Handling doesn't help, restart your Mac."
+          }
+        }
+      }
+    },
+    "扩展里的规则和这里不一致，正在自动重发。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The extension has different rules. Sending them again."
+          }
+        }
+      }
+    },
+    "正在用旧扩展（运行 %@、已安装 %@）。重启接管不管用时请重启电脑。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An old extension is running (running %@, installed %@). If Restart Handling doesn't help, restart your Mac."
+          }
+        }
+      }
+    },
+    "其他软件的虚拟网卡也在接管（%@）。若来自代理软件，请关掉它的 TUN 模式；普通 VPN 可忽略。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app's virtual interface is also routing traffic (%@). If it's a proxy app, turn off its TUN mode. You can ignore a regular VPN."
+          }
+        }
+      }
+    },
+    "未通过：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed: %@"
+          }
+        }
+      }
+    },
+    "重新按规则转发流量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route traffic by your rules again"
+          }
+        }
+      }
+    },
+    "恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        }
+      }
+    },
+    "把每条连接的原始内容存成文件，很占磁盘，也可能包含隐私。查完问题记得关。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves the raw contents of every connection. Uses a lot of disk space and may include private data. Turn it off when you're done."
+          }
+        }
+      }
+    },
+    "添加代理…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Proxy…"
+          }
+        }
+      }
+    },
+    "发送最多的应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top senders"
+          }
+        }
+      }
+    },
+    "在活动里只看它的连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show only its connections in Activity"
+          }
+        }
+      }
+    },
+    "打开主窗口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Appidge"
+          }
+        }
+      }
+    },
+    "退出 Appidge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Appidge"
+          }
+        }
+      }
+    },
+    "更多": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "检测到疑似转发环：%@ 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查上游 / 规则是否形成回路。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible forwarding loop: %@ keeps being captured. Its source app now connects directly (see Settings → Network). If this continues, check your proxy and rules for a loop."
+          }
+        }
+      }
+    },
+    "重新校验": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        }
+      }
+    },
+    "激活 Appidge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate Appidge"
+          }
+        }
+      }
+    },
+    "打开设置与恢复工具": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings and Recovery Tools"
+          }
+        }
+      }
+    },
+    "输入购买后获得的许可证密钥，激活后才能启动网络接管与编辑规则。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the license key you received after purchase. Activation is required to handle traffic and edit rules."
+          }
+        }
+      }
+    },
+    "正在激活许可证…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activating license…"
+          }
+        }
+      }
+    },
+    "此许可证已被吊销。你可以输入新的许可证密钥，或联系支持。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This license was revoked. Enter a new key or contact support."
+          }
+        }
+      }
+    },
+    "许可证已过期或离线宽限已耗尽。联网后可重新校验，续订后会恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The license expired or the offline grace period ended. Go online to check again, or renew to restore access."
+          }
+        }
+      }
+    },
+    "激活未完成，请检查密钥或网络后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activation didn't finish. Check the key or your network and try again."
+          }
+        }
+      }
+    },
+    "正在重新校验许可证…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking license…"
+          }
+        }
+      }
+    },
+    "许可证已激活。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License activated."
+          }
+        }
+      }
+    },
+    "未授权 · 接管已停止": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No license · Stopped"
+          }
+        }
+      }
+    },
+    "激活许可证后才会启动网络接管与开放规则编辑。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate a license to handle traffic and edit rules."
+          }
+        }
+      }
+    },
+    "连不上网络扩展": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach the extension"
+          }
+        }
+      }
+    },
+    "规则送不到扩展，活动列表也收不到连接。重启接管通常能修好。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules don't get through and Activity stays empty. Restart Handling usually fixes it."
+          }
+        }
+      }
+    },
+    "启用网络扩展后才会接管流量。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable the network extension to handle traffic."
+          }
+        }
+      }
+    },
+    "扩展待批准": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension needs approval"
+          }
+        }
+      }
+    },
+    "在「登录项与扩展 → 网络扩展」里打开 appidge，就会开始接管。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on appidge in Login Items & Extensions → Network Extensions to start."
+          }
+        }
+      }
+    },
+    "扩展已停用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension turned off"
+          }
+        }
+      }
+    },
+    "在「登录项与扩展 → 网络扩展」里重新打开 appidge，最多 30 秒后自动恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn appidge back on in Login Items & Extensions → Network Extensions. It resumes within 30 seconds."
+          }
+        }
+      }
+    },
+    "第 %lld 步，共 %lld 步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %lld of %lld"
+          }
+        }
+      }
+    },
+    "开始": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        }
+      }
+    },
+    "以后再说": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
+    "先不用代理，开始使用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Without a Proxy"
+          }
+        }
+      }
+    },
+    "看清每个应用在往哪里发": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See where every app sends data"
+          }
+        }
+      }
+    },
+    "appidge 按应用管理这台 Mac 的网络，不改动应用本身。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appidge manages this Mac's network app by app, without changing the apps."
+          }
+        }
+      }
+    },
+    "谁在联网，一目了然": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Know who's online"
+          }
+        }
+      }
+    },
+    "每个应用连了哪里、发了多少，都会列出来。新应用第一次联网、突然发出很多数据，会单独记下来。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See where each app connects and how much it sends. First-time connections and large uploads are logged separately."
+          }
+        }
+      }
+    },
+    "每个应用单独决定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide app by app"
+          }
+        }
+      }
+    },
+    "走代理、直连，或者直接拦截。点一条连接就能建规则，马上生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a proxy, connect directly, or block. Click a connection to make a rule. It applies right away."
+          }
+        }
+      }
+    },
+    "不会悄悄出岔子": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No silent failures"
+          }
+        }
+      }
+    },
+    "appidge 自己出错时自动改为直连，也能随时从菜单栏停止接管。代理连不上时，走代理的连接会断开，不会偷偷改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If appidge itself fails, apps connect directly. You can also stop it from the menu bar. If a proxy is down, its connections drop and never quietly go direct."
+          }
+        }
+      }
+    },
+    "连接记录只留在这台 Mac 上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection history stays on this Mac."
+          }
+        }
+      }
+    },
+    "允许网络扩展": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow the network extension"
+          }
+        }
+      }
+    },
+    "接管流量要靠一个系统扩展。macOS 要求你亲自允许一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appidge handles traffic with a system extension. macOS needs you to allow it once."
+          }
+        }
+      }
+    },
+    "点「启用扩展」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click Enable Extension"
+          }
+        }
+      }
+    },
+    "系统会弹出提示，选「打开系统设置」。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When macOS asks, choose Open System Settings."
+          }
+        }
+      }
+    },
+    "在系统设置里打开 appidge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on appidge in System Settings"
+          }
+        }
+      }
+    },
+    "位置：登录项与扩展 → 网络扩展。需要输入开机密码或用触控 ID。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Login Items & Extensions → Network Extensions. You'll need your password or Touch ID."
+          }
+        }
+      }
+    },
+    "回到这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come back here"
+          }
+        }
+      }
+    },
+    "允许后会自动进入下一步。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next step opens by itself once it's allowed."
+          }
+        }
+      }
+    },
+    "用哪台代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a proxy"
+          }
+        }
+      }
+    },
+    "没有代理也能用：照样能看到谁在联网，也能拦截。以后在「代理」页随时可加。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A proxy is optional. You can still see who's online and block apps. Add one later in Proxies."
+          }
+        }
+      }
+    },
+    "正在找这台 Mac 上的代理…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for proxies on this Mac…"
+          }
+        }
+      }
+    },
+    "在这台 Mac 上找到的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found on this Mac"
+          }
+        }
+      }
+    },
+    "系统代理设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System proxy settings"
+          }
+        }
+      }
+    },
+    "使用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use"
+          }
+        }
+      }
+    },
+    "或者粘贴一个地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or paste an address"
+          }
+        }
+      }
+    },
+    "粘贴代理地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a proxy address"
+          }
+        }
+      }
+    },
+    "逐项填写…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter Details…"
+          }
+        }
+      }
+    },
+    "没单独设置的应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps without their own rule"
+          }
+        }
+      }
+    },
+    "默认走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the proxy"
+          }
+        }
+      }
+    },
+    "再把个别应用设成直连": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then set a few apps to direct"
+          }
+        }
+      }
+    },
+    "只让你选的应用走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the apps you pick use the proxy"
           }
         }
       }

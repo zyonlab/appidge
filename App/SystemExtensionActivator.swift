@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import SystemExtensions
 import os.log
 import Core
@@ -188,4 +188,13 @@ private final class ExtensionStatusProbe: NSObject, OSSystemExtensionRequestDele
     func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {}
 
     func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {}
+}
+
+/// 直达「系统设置 → 通用 → 登录项与扩展」——系统扩展批准/重新启用都在这个面板。
+/// 对齐 Proxifier 的引导顺滑度:告诉用户去哪不如直接带过去。
+enum SystemSettingsOpener {
+    static func openExtensionsPane() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") else { return }
+        NSWorkspace.shared.open(url)
+    }
 }

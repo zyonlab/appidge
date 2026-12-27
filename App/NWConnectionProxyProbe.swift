@@ -55,3 +55,28 @@ private final class ProbeResumeBox: @unchecked Sendable {
         continuation.resume(returning: value)
     }
 }
+
+/// `LocalProxyProbing` 的真实现:连 127.0.0.1、发问候、收一小段应答。只碰本机,半秒没回就放弃。
+struct NWLocalProxyProbe: LocalProxyProbing {
+    var timeout: Duration = .milliseconds(500)
+
+    func reply(to greeting: [UInt8], port: UInt16) async -> [UInt8]? {
+        guard let port = NWEndpoint.Port(rawValue: port) else { return nil }
+        let connection = NWConnection(to: .hostPort(host: "127.0.0.1", port: port), using: .tcp)
+        connection.start(queue: .global(qos: .utility))
+        let timeoutTask = Task {
+            try? await Task.sleep(for: timeout)
+            connection.cancel() // 未完成的收发会带错误回调,下面因此一定返回
+        }
+        defer {
+            timeoutTask.cancel()
+            connection.cancel()
+        }
+        return await withCheckedContinuation { continuation in
+            connection.send(content: Data(greeting), completion: .contentProcessed { _ in })
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 16) { data, _, _, _ in
+                continuation.resume(returning: data.map(Array.init))
+            }
+        }
+    }
+}

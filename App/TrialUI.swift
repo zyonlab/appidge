@@ -60,8 +60,11 @@ struct TrialPromptView: View {
                 Button("继续") { close() }.keyboardShortcut(.defaultAction)
             }
         }
+        .foregroundStyle(.theme(Theme.ink))
         .padding(28)
         .frame(width: 380)
+        .background(.theme(Theme.drawer))
+        .tint(.theme(Theme.accentFill))
     }
 
     @ViewBuilder

@@ -14,7 +14,6 @@ struct MainWindow: View {
     /// 试用细横幅点按时打开「管理许可证」窗口。
     @Environment(\.openWindow) private var openWindow
 
-    @State private var filter = ""
     @State private var selection: Set<ConnectionLogEntry.ID> = []
     /// 详情抽屉默认收起——它是覆盖式的,盖住表右侧;需要时用工具栏「详情」或选中连接后打开。
     @State private var showInspector = false
@@ -106,9 +105,9 @@ struct MainWindow: View {
         ZStack(alignment: .trailing) {
             VStack(spacing: 0) {
                 activityFilterBar
-                ConnectionsTable(store: store, filter: filter, showActiveOnly: showActiveOnly, selection: $selection)
+                ConnectionsTable(store: store, filter: tabSelection.filter, showActiveOnly: showActiveOnly, selection: $selection)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                EventLogPane(store: store) { filter = $0 }
+                EventLogPane(store: store) { tabSelection.filter = $0 }
             }
             if showInspector {
                 detailDrawer
@@ -144,9 +143,9 @@ struct MainWindow: View {
     private var activityFilterBar: some View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass").foregroundStyle(.theme(Theme.muted))
-            TextField("过滤连接（进程 / 主机）", text: $filter).textFieldStyle(.plain)
-            if !filter.isEmpty {
-                Button { filter = "" } label: { Label("清空过滤", systemImage: "xmark.circle.fill") }
+            TextField("过滤连接（进程 / 主机）", text: $tabSelection.filter).textFieldStyle(.plain)
+            if !tabSelection.filter.isEmpty {
+                Button { tabSelection.filter = "" } label: { Label("清空过滤", systemImage: "xmark.circle.fill") }
                     .buttonStyle(SkyIconButtonStyle())
                     .foregroundStyle(.theme(Theme.muted))
                     .help("清空过滤")

@@ -8,8 +8,14 @@ import AppFeature
 struct SkyHeader: NSViewRepresentable {
     static let height: CGFloat = 104
     let store: Store
+    /// 菜单栏面板与引导里的矮版本:不负责拖动窗口。
+    var isCompact = false
 
-    func makeNSView(context: Context) -> SkyView { SkyView(store: store) }
+    func makeNSView(context: Context) -> SkyView {
+        let view = SkyView(store: store)
+        view.isCompact = isCompact
+        return view
+    }
     func updateNSView(_ view: SkyView, context: Context) {}
 }
 
@@ -33,6 +39,9 @@ final class SkyView: LiveView {
     private var sent: [Int64] = Array(repeating: 0, count: 48)
     private var minute = 0
     private var hoveredSlot: Int?
+    var isCompact = false
+    /// 太阳与读数条的顶:离底边固定,矮版本也不会出界。
+    private var sunTop: CGFloat { bounds.height - 46 }
     override var isFlipped: Bool { true }
 
     // MARK: 数据
@@ -67,14 +76,15 @@ final class SkyView: LiveView {
         let stops = Theme.sky(isNight: isNight)
         NSGradient(colors: stops.map(\.color), atLocations: stops.map(\.at), colorSpace: .sRGB)?.draw(in: bounds, angle: 0)
         if isNight {
-            for star in Self.stars {
+            // 矮版本放不下靠下的星星,不然会画到外面。
+            for star in Self.stars where star.y < bounds.height - 8 {
                 NSColor.white.withAlphaComponent(star.alpha).setFill()
                 NSBezierPath(ovalIn: NSRect(x: star.x * bounds.width, y: star.y, width: star.size, height: star.size)).fill()
             }
         }
         NSColor(srgbRed: 1, green: 0.953, blue: 0.812, alpha: 1).setFill()
         let sunX = CGFloat(minute) / 1440 * bounds.width
-        NSBezierPath(ovalIn: NSRect(x: sunX - 13, y: 58, width: 26, height: 26)).fill()
+        NSBezierPath(ovalIn: NSRect(x: sunX - 13, y: sunTop, width: 26, height: 26)).fill()
         Theme.ground.setFill()
         ridge().fill()
         if let slot = hoveredSlot { drawReadout(slot) }
@@ -104,10 +114,10 @@ final class SkyView: LiveView {
     private func drawReadout(_ slot: Int) {
         let x = slotX(slot)
         Theme.ink.setFill()
-        NSRect(x: x, y: 52, width: 1, height: bounds.height - 52).fill()
+        NSRect(x: x, y: sunTop - 6, width: 1, height: bounds.height - sunTop + 6).fill()
         let text = NSAttributedString(string: describe(slot), attributes: [.font: Self.readoutFont, .foregroundColor: Theme.ink])
         let size = text.size()
-        let box = NSRect(x: slot > 30 ? x - size.width - 25 : x + 7, y: 52, width: size.width + 18, height: 22)
+        let box = NSRect(x: slot > 30 ? x - size.width - 25 : x + 7, y: sunTop - 6, width: size.width + 18, height: 22)
         Theme.drawer.setFill()
         NSBezierPath(roundedRect: box, xRadius: 8, yRadius: 8).fill()
         text.draw(at: NSPoint(x: box.minX + 9, y: box.midY - size.height / 2))
@@ -129,7 +139,7 @@ final class SkyView: LiveView {
     override func mouseMoved(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         let slot = Int(point.x / max(bounds.width, 1) * 48)
-        setHovered(point.y >= 50 && (0...currentSlot).contains(slot) ? slot : nil)
+        setHovered(point.y >= sunTop - 8 && (0...currentSlot).contains(slot) ? slot : nil)
     }
 
     override func mouseExited(with event: NSEvent) { setHovered(nil) }
@@ -141,6 +151,7 @@ final class SkyView: LiveView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        guard !isCompact else { return super.mouseDown(with: event) }
         if event.clickCount == 2 { window?.performZoom(nil) } else { window?.performDrag(with: event) }
     }
 

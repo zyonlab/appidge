@@ -15,6 +15,8 @@ struct MainWindow: View {
     @Environment(\.openWindow) private var openWindow
 
     @State private var selection: Set<ConnectionLogEntry.ID> = []
+    /// 「应用」页选中的应用,决定右侧抽屉。
+    @State private var selectedApp: ProcessID?
     /// 详情抽屉默认收起——它是覆盖式的,盖住表右侧;需要时用工具栏「详情」或选中连接后打开。
     @State private var showInspector = false
     @State private var health = ProxyHealth()
@@ -28,7 +30,10 @@ struct MainWindow: View {
             SkyHeader(store: store).frame(height: SkyHeader.height)
             banner
             detail.frame(maxWidth: .infinity, maxHeight: .infinity)
-            StatusBar(store: store, health: health) { tabSelection.section = .proxies }
+            StatusBar(store: store, health: health, onManageProxies: showProxies) { processID in
+                selectedApp = processID
+                tabSelection.section = .apps
+            }
         }
         .font(.system(size: 13))
         .foregroundStyle(.theme(Theme.ink))
@@ -79,10 +84,21 @@ struct MainWindow: View {
     @ViewBuilder private var detail: some View {
         switch tabSelection.section {
         case .activity: activity
-        case .apps: AppsPaneView(store: store)
+        case .apps: AppsPaneView(store: store, selection: $selectedApp, onShowConnection: showConnection, onManageProxies: showProxies)
         case .rules: RulesEditorPaneView(store: store)
         case .proxies: ProxyServersPaneView(store: store, health: health)
         }
+    }
+
+    private func showProxies() { tabSelection.section = .proxies }
+
+    /// 从应用详情跳到活动页里的那一条连接。
+    private func showConnection(_ entry: ConnectionLogEntry) {
+        tabSelection.filter = ""
+        showActiveOnly = false
+        selection = [entry.id]
+        showInspector = true
+        tabSelection.section = .activity
     }
 
     /// 「档案」sheet:标题栏 + 完成按钮 + ProfilesPaneView。
@@ -110,13 +126,13 @@ struct MainWindow: View {
                 EventLogPane(store: store) { tabSelection.filter = $0 }
             }
             if showInspector {
-                detailDrawer
-                    .transition(.move(edge: .trailing))
-                    .zIndex(1)
-                // Esc 收起抽屉;隐藏按钮只借它的键位。
-                Button("关闭详情") { selection.removeAll() }
-                    .keyboardShortcut(.cancelAction)
-                    .hidden()
+                SideDrawer { selection.removeAll() } content: {
+                    LiveScope(store: store) {
+                        if let entry = selectedConnection {
+                            ConnectionDetail(store: store, entry: entry, onManageProxies: showProxies)
+                        }
+                    }
+                }
             }
         }
         .clipped()
@@ -124,19 +140,6 @@ struct MainWindow: View {
         .onChange(of: selection) { _, newSelection in
             showInspector = newSelection.count == 1
         }
-    }
-
-    private var detailDrawer: some View {
-        LiveScope(store: store) {
-            if let entry = selectedConnection {
-                ConnectionDetail(store: store, entry: entry) { selection.removeAll() }
-            }
-        }
-        .frame(width: 320)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(.theme(Theme.drawer))
-        .overlay(alignment: .leading) { Rectangle().fill(.theme(Theme.line)).frame(width: 1) }
-        .shadow(color: .black.opacity(0.2), radius: 10, x: -4)
     }
 
     /// 活动专属的过滤条:搜索 + 仅活动 + 清除记录。

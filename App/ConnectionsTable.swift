@@ -35,7 +35,7 @@ struct ConnectionsTable: View {
     }
 
     private static let columns: [LiveColumn<ConnectionLogEntry>] = [
-        LiveColumn(id: "app", title: String(localized: "应用"), width: 250, minWidth: 150, sortKey: "app") { entry, store in
+        LiveColumn(id: "app", title: String(localized: "应用"), width: 246, minWidth: 150, sortKey: "app") { entry, store in
             let name = entry.appName(in: store.state.catalog)
             let color = textColor(entry)
             var segments = [LiveCellContent.Segment(text: name, color: color)]
@@ -50,10 +50,10 @@ struct ConnectionsTable: View {
             LiveCellContent("\(entry.displayHost):\(entry.port)", color: textColor(entry), monospaced: true,
                             tooltip: entry.insight?.serverName == nil ? nil : "\(entry.host):\(entry.port)")
         },
-        LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 112, minWidth: 96,
+        LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 108, minWidth: 96,
                    sortKey: "openedAt", isVolatile: true) { entry, _ in status(entry) },
         LiveColumn(id: "route", title: String(localized: "规则 · 代理"), width: 160, minWidth: 110) { entry, _ in
-            RouteText.cell(rule: entry.rule, kind: entry.proxyKind)
+            RouteText.cell(rule: entry.rule, kind: entry.proxyKind, isBypassed: entry.insight?.detour != nil)
         },
         // 观测行不接管数据通路,字节数本来就测不到——显示「—」,不显示误导性的 0。
         LiveColumn(id: "sent", title: String(localized: "发送"), width: 84, minWidth: 72, sortKey: "sent") { entry, _ in
@@ -172,8 +172,18 @@ enum RouteText {
         }
     }
 
+    /// 实际经过了别的代理,标着的走法没有生效。
+    static let bypassedSymbol = "exclamationmark.triangle"
+    static func bypassed(_ rule: ProxyRule) -> String {
+        rule == .direct ? String(localized: "直连未生效") : String(localized: "走错代理")
+    }
+
     /// 表格里的走法胶囊。
-    @MainActor static func cell(rule: ProxyRule, kind: ProxyKind?) -> LiveCellContent {
+    @MainActor static func cell(rule: ProxyRule, kind: ProxyKind?, isBypassed: Bool = false) -> LiveCellContent {
+        if isBypassed {
+            return LiveCellContent(bypassed(rule), color: Theme.block, icon: SymbolCache.image(bypassedSymbol),
+                                   iconTint: Theme.block, pill: Theme.blockFill)
+        }
         let color = Theme.color(rule)
         return LiveCellContent(text(rule: rule, kind: kind), color: color, icon: SymbolCache.image(symbol(rule)),
                                iconTint: color, pill: Theme.fill(rule))

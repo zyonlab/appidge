@@ -22,6 +22,8 @@ public enum Effect: Sendable, Equatable {
     /// 用户手动清空了连接日志,app 侧 effectHandler 据此把磁盘上的 `connections.log.jsonl`
     /// 也清空——不然下次启动 `restoreRecentConnectionLog` 又把刚清掉的记录读回来。
     case clearConnectionLogFile
+    /// 请扩展把这些目标按直连和走代理各试一次。
+    case checkRoutes([RouteCheck])
 
     // MARK: - 授权（License）副作用
 

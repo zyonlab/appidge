@@ -1,0 +1,206 @@
+import SwiftUI
+import Core
+import AppFeature
+
+/// 「应用」右侧抽屉:哪里没连成、为什么,连过哪些目标,以及「排查这个应用」。
+struct AppDetail: View {
+    var store: Store
+    let processID: ProcessID
+    let onShowConnection: (ConnectionLogEntry) -> Void
+    let onManageProxies: () -> Void
+
+    private var process: MonitoredProcess? { store.state.processes[processID] }
+    private var name: String { process?.displayName ?? store.state.catalog[processID]?.displayName ?? processID.value }
+
+    var body: some View {
+        let destinations = AppDestination.list(for: processID, in: store.state.connectionLog, since: AppsPaneView.problemWindowStart)
+        let check = store.state.appCheck.flatMap { $0.processID == processID ? $0 : nil }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 9) {
+                AppIconView(path: process?.executablePath, side: 24)
+                Text(verbatim: name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+            }
+            .padding(.trailing, 30)
+            if check == nil {
+                ForEach(AppDestination.problemGroups(destinations), id: \.first?.id) { problem($0) }
+            }
+            AppCheckPanel(store: store, processID: processID, appName: name, check: check)
+            VStack(alignment: .leading, spacing: 5) {
+                Text("连过的目标").fontWeight(.semibold).foregroundStyle(.theme(Theme.muted))
+                if destinations.isEmpty {
+                    Text("最近 24 小时没有记录到连接").foregroundStyle(.theme(Theme.muted))
+                }
+                LazyVStack(spacing: 0) {
+                    ForEach(destinations) { DestinationRow(destination: $0, onOpen: onShowConnection) }
+                }
+            }
+        }
+    }
+
+    /// 原因相同的失败合成一条。
+    private func problem(_ group: [AppDestination]) -> some View {
+        let entry = group[0].latest, outcome = ConnectionOutcome(entry)
+        let reason = outcome.explanation ?? outcome.title
+        // 走错路的连接多半照样能用,不能说没连成。
+        let text = entry.insight?.detour == nil
+            ? String(localized: "\(group.count) 个目标没连成。\(reason)") : String(localized: "\(group.count) 个目标没按规则走。\(reason)")
+        return Verdict(text: text, color: Theme.blockFill) {
+            if entry.insight?.detour != nil, entry.rule == .direct {
+                RouteFixButton(
+                    store: store, processID: processID, appName: name, targets: group.map { ($0.latest.host, $0.latest.port) }, action: .proxied
+                )
+            } else if entry.insight?.failure?.step == .proxyConnect || entry.insight?.failure?.step == .proxyHandshake {
+                Button("查看代理", action: onManageProxies).buttonStyle(SkyButtonStyle(height: 28))
+            }
+        }
+    }
+}
+
+private struct DestinationRow: View {
+    let destination: AppDestination
+    let onOpen: (ConnectionLogEntry) -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        let entry = destination.latest
+        Button { onOpen(entry) } label: {
+            VStack(spacing: 3) {
+                HStack(spacing: 10) {
+                    Text(verbatim: "\(entry.displayHost):\(entry.port)")
+                        .font(.system(size: 12, design: .monospaced)).truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    RouteChip(rule: entry.rule, kind: entry.proxyKind, isBypassed: entry.insight?.detour != nil)
+                }
+                HStack(spacing: 10) {
+                    Text(verbatim: traffic(entry)).foregroundStyle(.theme(Theme.muted)).monospacedDigit()
+                    Spacer(minLength: 0)
+                    if entry.problem != nil {
+                        Text(verbatim: ConnectionOutcome(entry).title).foregroundStyle(.theme(Theme.block))
+                    } else {
+                        Text("\(destination.count) 次").foregroundStyle(.theme(Theme.muted))
+                    }
+                }
+            }
+            .lineLimit(1)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 6)
+            .background(isHovering ? .theme(Theme.hover) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help("查看最近一次的流量过程")
+        .overlay(alignment: .bottom) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
+    }
+
+    private func traffic(_ entry: ConnectionLogEntry) -> String {
+        entry.rule == .observe ? String(localized: "不统计流量")
+            : "↑ \(TrafficFormat.bytes(destination.bytesUp))   ↓ \(TrafficFormat.bytes(destination.bytesDown))"
+    }
+}
+
+/// 「排查这个应用」:开始记录 → 重做出错的操作 → 看两种走法的对比和结论。
+private struct AppCheckPanel: View {
+    var store: Store
+    let processID: ProcessID
+    let appName: String
+    let check: AppCheck?
+
+    var body: some View {
+        switch check?.phase {
+        case nil:
+            startButton("排查这个应用")
+                .help("记录你重做一遍出错操作时的连接，再对比直连和走代理")
+        case .recording:
+            Verdict(text: String(localized: "正在记录。现在回到 \(appName)，把出问题的操作再做一遍。"), color: Theme.field) {
+                Button("做完了，看结果") { store.dispatch(.finishAppCheck) }.buttonStyle(SkyButtonStyle(prominent: true, height: 28))
+            }
+        case .comparing:
+            Verdict(text: String(localized: "正在用两种走法各试一次…"), color: Theme.field)
+        case .done:
+            if let check { result(check) }
+        }
+    }
+
+    private func startButton(_ title: LocalizedStringKey) -> some View {
+        Button(title) { store.dispatch(.startAppCheck(processID, now: Date())) }
+            .buttonStyle(SkyButtonStyle(height: 28))
+            .disabled(store.state.appCheck.map { $0.phase != .done && $0.processID != processID } ?? false)
+    }
+
+    @ViewBuilder private func result(_ check: AppCheck) -> some View {
+        if check.checks.isEmpty {
+            Verdict(text: emptyText(check), color: Theme.field) { startButton("再记录一次") }
+        } else {
+            let conclusion = check.conclusion
+            Verdict(text: Self.text(conclusion), color: conclusion == .bothWork || conclusion == .noAnswer ? Theme.field : Theme.blockFill) {
+                if conclusion != .noAnswer { comparison(check) }
+                HStack(spacing: 8) {
+                    if conclusion == .proxyIsBetter || conclusion == .directIsBetter {
+                        RouteFixButton(
+                            store: store, processID: processID, appName: appName, targets: check.checks.map { ($0.host, $0.port) },
+                            action: conclusion == .proxyIsBetter ? .proxied : .direct
+                        )
+                    }
+                    startButton("再记录一次")
+                }
+            }
+        }
+        if !check.blockedHosts.isEmpty {
+            Verdict(
+                text: String(localized: "另有 \(check.blockedHosts.count) 个目标被规则拦截，也可能是原因：\(check.blockedHosts.prefix(3).joined(separator: "、"))"),
+                color: Theme.observeFill
+            )
+        }
+    }
+
+    private func emptyText(_ check: AppCheck) -> String {
+        check.destinationCount == 0
+            ? String(localized: "没有记录到它的连接。出错的可能是它的辅助程序，看看「活动」里同一时间还有谁在联网。")
+            : String(localized: "记录期间 \(check.destinationCount) 个目标都连通了。如果仍然报错，问题多半不在走法上。")
+    }
+
+    private static func text(_ conclusion: RouteConclusion) -> String {
+        switch conclusion {
+        case .proxyIsBetter: String(localized: "走代理能通，直连不行。")
+        case .directIsBetter: String(localized: "直连能通，走代理不行。")
+        case .bothWork: String(localized: "两种走法现在都能通，刚才的失败可能是暂时的，或出在对方。")
+        case .neitherWorks: String(localized: "两种走法都不通，问题在对方或你的网络，换走法没有用。")
+        case .mixed: String(localized: "有的目标直连能通，有的要走代理。点下面的目标，分别建规则。")
+        case .noAnswer: String(localized: "扩展没有回应，没能对比。扩展可能还是旧版本，重启接管后再试。")
+        }
+    }
+
+    private func comparison(_ check: AppCheck) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 7) {
+            GridRow {
+                Text("目标").frame(maxWidth: .infinity, alignment: .leading)
+                Text("直连")
+                Text("走代理")
+            }
+            .foregroundStyle(.theme(Theme.muted))
+            ForEach(check.checks) { item in
+                GridRow {
+                    Text(verbatim: item.displayHost).truncationMode(.middle).help("\(item.host):\(String(item.port))")
+                    trial(item.direct, missing: String(localized: "没有回应"))
+                    trial(item.proxied, missing: item.direct == nil ? String(localized: "没有回应") : String(localized: "没配代理"))
+                }
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private func trial(_ trial: RouteTrial?, missing: String) -> some View {
+        let isBad = trial?.failure != nil || (trial?.httpStatus ?? 0) >= 400
+        return Text(verbatim: trial.map(Self.text) ?? missing)
+            .foregroundStyle(.theme(trial == nil ? Theme.muted : isBad ? Theme.block : Theme.ok))
+            .help(trial?.failure.map(FailureText.explanation) ?? "")
+            .fixedSize()
+    }
+
+    private static func text(_ trial: RouteTrial) -> String {
+        if trial.failure != nil { return String(localized: "不通") }
+        if let status = trial.httpStatus, status >= 400 { return String(localized: "回了 \(String(status))") }
+        return trial.replied ? String(localized: "通，\(trial.millis) 毫秒") : String(localized: "能连上")
+    }
+}

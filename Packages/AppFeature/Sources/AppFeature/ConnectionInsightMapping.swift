@@ -11,11 +11,29 @@ extension Core.ConnectionInsight {
         detour = dto.detour
         httpStatus = dto.httpStatus
         endedBy = dto.endedBy.flatMap { .init(rawValue: $0.rawValue) }
-        failure = dto.failure.map {
-            Core.ConnectionFailure(
-                step: .init(rawValue: $0.step.rawValue) ?? .transfer, cause: .init(rawValue: $0.cause.rawValue) ?? .other,
-                at: $0.at, detail: $0.detail
-            )
-        }
+        failure = dto.failure.map(Core.ConnectionFailure.init)
+    }
+}
+
+extension Core.ConnectionFailure {
+    init(_ dto: IPCContract.ConnectionFailureDTO) {
+        self.init(
+            step: .init(rawValue: dto.step.rawValue) ?? .transfer, cause: .init(rawValue: dto.cause.rawValue) ?? .other,
+            at: dto.at, detail: dto.detail
+        )
+    }
+}
+
+extension Core.RouteTrial {
+    init(_ dto: IPCContract.RouteTrialDTO) {
+        self.init(
+            failure: dto.failure.map(Core.ConnectionFailure.init), replied: dto.replied, httpStatus: dto.httpStatus, millis: dto.millis
+        )
+    }
+}
+
+public extension Core.RouteCheck {
+    var requestMessage: IPCContract.AppToExtensionMessage {
+        .checkRoute(.init(id: id, host: host, port: port, serverName: serverName))
     }
 }

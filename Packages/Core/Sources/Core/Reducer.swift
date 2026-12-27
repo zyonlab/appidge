@@ -10,6 +10,7 @@ public enum Reducer {
             ?? reduceConfigSync(state, action)
             ?? reduceSettings(state, action)
             ?? reduceConnectionLog(state, action)
+            ?? reduceAppCheck(state, action)
             ?? reduceLicenseFlow(state, action)
             ?? reduceLicenseValidation(state, action)
             ?? reduceTrial(state, action)

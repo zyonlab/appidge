@@ -14,6 +14,8 @@ public struct AppState: Sendable, Equatable {
     public var rules: [ProxyMatchRule]
     /// 每连接日志(按连接 id 去重更新),环形缓冲上限 ``connectionLogCap``。
     public var connectionLog: [ConnectionLogEntry]
+    /// 正在进行或刚做完的「排查这个应用」。不存盘。
+    public var appCheck: AppCheck?
     /// 主动环检测的当前告警(命中的目标标识);nil = 无告警。UI 据此弹提示,用户可 dismiss。
     public var loopWarning: String?
     /// 用户已「忽略」过的环告警 signature——同一 signature 不再重复弹(运行时状态,不持久化;

@@ -9,6 +9,8 @@ public enum AppToExtensionMessage: Sendable, Equatable, Codable {
     case setUDPPolicy(UDPPolicyDTO)
     /// 动态发现的本地代理进程签名标识集合(转发环硬化的「来源进程自动排除」)。
     case applyProcessOriginExclusions(ProcessOriginExclusionMessage)
+    /// 旧扩展解不出这个 case,会忽略;app 侧有超时。
+    case checkRoute(RouteCheckRequestDTO)
 }
 
 public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
@@ -30,4 +32,5 @@ public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
     /// ⟹ 全量 resync 自愈——推送是 fire-and-forget,这条对账闭环把「静默分叉」压缩到最多
     /// 一个上报周期。旧版 app 解不出这个 case 会整体丢弃该消息,安全降级。
     case configFingerprintReported(String)
+    case routeChecked(RouteCheckResultDTO)
 }

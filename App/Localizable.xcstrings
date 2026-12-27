@@ -647,7 +647,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proxy Servers"
+            "value": "Proxy server"
           }
         }
       }
@@ -802,16 +802,6 @@
         }
       }
     },
-    "进程": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Process"
-          }
-        }
-      }
-    },
     "标识": {
       "localizations": {
         "en": {
@@ -832,42 +822,12 @@
         }
       }
     },
-    "主机": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Host"
-          }
-        }
-      }
-    },
     "端口": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Port"
-          }
-        }
-      }
-    },
-    "路由": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Route"
-          }
-        }
-      }
-    },
-    "决策": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decision"
           }
         }
       }
@@ -888,16 +848,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Allowed"
-          }
-        }
-      }
-    },
-    "建立": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opened"
           }
         }
       }
@@ -1802,26 +1752,6 @@
         }
       }
     },
-    "命中规则 %@ · %@ · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Matched %@ · %@ · %@"
-          }
-        }
-      }
-    },
-    "命中规则 %@ · %@ · 任意端口": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Matched %@ · %@ · Any port"
-          }
-        }
-      }
-    },
     "默认直连": {
       "localizations": {
         "en": {
@@ -2178,16 +2108,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings"
-          }
-        }
-      }
-    },
-    "上游": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Upstream"
           }
         }
       }
@@ -3122,16 +3042,6 @@
         }
       }
     },
-    "原因": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reason"
-          }
-        }
-      }
-    },
     "连不上": {
       "localizations": {
         "en": {
@@ -3918,16 +3828,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Data sent per half hour today, peak: %@"
-          }
-        }
-      }
-    },
-    "右键应用，设走代理、直连或拦截": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right-click an app to proxy, connect directly or block"
           }
         }
       }
@@ -5062,16 +4962,6 @@
         }
       }
     },
-    "域名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Domain"
-          }
-        }
-      }
-    },
     "先断开的一边": {
       "localizations": {
         "en": {
@@ -5088,36 +4978,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other side"
-          }
-        }
-      }
-    },
-    "耗时": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timing"
-          }
-        }
-      }
-    },
-    "连接 %lld 毫秒": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected in %lld ms"
-          }
-        }
-      }
-    },
-    "连接 %lld 毫秒，首个回复 %lld 毫秒": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connected in %lld ms, first reply after %lld ms"
           }
         }
       }
@@ -5238,6 +5098,646 @@
           "stringUnit": {
             "state": "translated",
             "value": "The connection works, but the other side didn't return the content (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "流量过程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic path"
+          }
+        }
+      }
+    },
+    "%lld 毫秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ms"
+          }
+        }
+      }
+    },
+    "%@ 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ s"
+          }
+        }
+      }
+    },
+    "连上用的时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time to connect"
+          }
+        }
+      }
+    },
+    "按规则拦截": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked by rule"
+          }
+        }
+      }
+    },
+    "发起连接，%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened the connection, %@"
+          }
+        }
+      }
+    },
+    "依据没有记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reason not recorded"
+          }
+        }
+      }
+    },
+    "系统代理，不该经过这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System proxy, shouldn't be here"
+          }
+        }
+      }
+    },
+    "%@ 代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ proxy"
+          }
+        }
+      }
+    },
+    "由系统直接连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected directly by the system"
+          }
+        }
+      }
+    },
+    "回复用了 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replied in %@"
+          }
+        }
+      }
+    },
+    "已收到回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply received"
+          }
+        }
+      }
+    },
+    "连上了，还没有回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, no reply yet"
+          }
+        }
+      }
+    },
+    "没有连上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        }
+      }
+    },
+    "没有收到回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reply received"
+          }
+        }
+      }
+    },
+    "不确定有没有到达": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sure it got there"
+          }
+        }
+      }
+    },
+    "正在连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting"
+          }
+        }
+      }
+    },
+    "没有发出任何数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was sent"
+          }
+        }
+      }
+    },
+    "没有到达": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not reached"
+          }
+        }
+      }
+    },
+    "现在会走代理，回应用里再试一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It now uses the proxy. Go back to the app and try again"
+          }
+        }
+      }
+    },
+    "现在会直连，回应用里再试一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It now connects directly. Go back to the app and try again"
+          }
+        }
+      }
+    },
+    "让 %@ 走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use proxy for %@"
+          }
+        }
+      }
+    },
+    "让 %@ 直连": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect %@ directly"
+          }
+        }
+      }
+    },
+    "加一条置顶规则，立即生效；可以在「规则」页改回来": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a rule at the top, effective right away. You can change it back in Rules"
+          }
+        }
+      }
+    },
+    "查看代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show proxies"
+          }
+        }
+      }
+    },
+    "连接只用了 %lld 毫秒，回复却等了 %@：慢在对方，或代理到对方这一段。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting took only %lld ms, but the reply took %@. The other side is slow, or the stretch from the proxy to it."
+          }
+        }
+      }
+    },
+    "连接只用了 %lld 毫秒，回复却等了 %@：慢在对方。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting took only %lld ms, but the reply took %@. The other side is slow."
+          }
+        }
+      }
+    },
+    "实际地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual address"
+          }
+        }
+      }
+    },
+    "应用标识": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App ID"
+          }
+        }
+      }
+    },
+    "所有应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All apps"
+          }
+        }
+      }
+    },
+    "规则：%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule: %@ · %@"
+          }
+        }
+      }
+    },
+    "规则：%@ · %@ · %@ 端口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule: %@ · %@ · port %@"
+          }
+        }
+      }
+    },
+    "连过的目标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destinations"
+          }
+        }
+      }
+    },
+    "最近 24 小时没有记录到连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connections in the last 24 hours"
+          }
+        }
+      }
+    },
+    "%lld 个目标没连成。%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld destinations didn't connect. %@"
+          }
+        }
+      }
+    },
+    "查看最近一次的流量过程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the latest traffic path"
+          }
+        }
+      }
+    },
+    "不统计流量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic not measured"
+          }
+        }
+      }
+    },
+    "排查这个应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troubleshoot this app"
+          }
+        }
+      }
+    },
+    "记录你重做一遍出错操作时的连接，再对比直连和走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records connections while you repeat what failed, then compares direct and proxy"
+          }
+        }
+      }
+    },
+    "正在记录。现在回到 %@，把出问题的操作再做一遍。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording. Go back to %@ and repeat what failed."
+          }
+        }
+      }
+    },
+    "做完了，看结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done, show result"
+          }
+        }
+      }
+    },
+    "正在用两种走法各试一次…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trying both routes…"
+          }
+        }
+      }
+    },
+    "再记录一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record again"
+          }
+        }
+      }
+    },
+    "另有 %lld 个目标被规则拦截，也可能是原因：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more destinations are blocked by rules, which may also be the cause: %@"
+          }
+        }
+      }
+    },
+    "没有记录到它的连接。出错的可能是它的辅助程序，看看「活动」里同一时间还有谁在联网。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connections from it were recorded. A helper program may be the one failing. Check Activity for what else was online at that time."
+          }
+        }
+      }
+    },
+    "记录期间 %lld 个目标都连通了。如果仍然报错，问题多半不在走法上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %lld destinations connected while recording. If it still fails, the route is probably not the cause."
+          }
+        }
+      }
+    },
+    "走代理能通，直连不行。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy works, direct doesn't."
+          }
+        }
+      }
+    },
+    "直连能通，走代理不行。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct works, the proxy doesn't."
+          }
+        }
+      }
+    },
+    "两种走法现在都能通，刚才的失败可能是暂时的，或出在对方。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both routes work now. The failure may have been temporary, or on the other side."
+          }
+        }
+      }
+    },
+    "两种走法都不通，问题在对方或你的网络，换走法没有用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neither route works. The problem is the other side or your network, so changing the route won't help."
+          }
+        }
+      }
+    },
+    "有的目标直连能通，有的要走代理。点下面的目标，分别建规则。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some destinations work directly, others need the proxy. Click them below to add separate rules."
+          }
+        }
+      }
+    },
+    "扩展没有回应，没能对比。扩展可能还是旧版本，重启接管后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The extension didn't answer, so nothing was compared. It may still be the old version. Restart takeover and try again."
+          }
+        }
+      }
+    },
+    "没有回应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No answer"
+          }
+        }
+      }
+    },
+    "没配代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No proxy set"
+          }
+        }
+      }
+    },
+    "不通": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      }
+    },
+    "回了 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replied %@"
+          }
+        }
+      }
+    },
+    "通，%lld 毫秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK, %lld ms"
+          }
+        }
+      }
+    },
+    "能连上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connects"
+          }
+        }
+      }
+    },
+    "点一个应用看它连了哪里，右键改走法": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click an app to see where it connects. Right-click to change its route"
+          }
+        }
+      }
+    },
+    "问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problems"
+          }
+        }
+      }
+    },
+    "正在记录 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording %@"
+          }
+        }
+      }
+    },
+    "结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "%lld 个目标没按规则走。%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld destinations didn't follow the rule. %@"
+          }
+        }
+      }
+    },
+    "%lld 个目标有问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld with problems"
           }
         }
       }

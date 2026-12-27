@@ -9,18 +9,49 @@ import AppFeature
 /// 被自动旁路的进程(回环自愈 / 本地代理发现,如 xray/yunti)显示「放行」——与活动页一致,
 /// 绝不显示「代理」(它们在扩展判定里排在规则表之前,catch-all 对它们不生效);其余进程在
 /// 「规则」页删掉 / 停用对应规则后,这里立刻回落显示下一条命中(或默认直连)——两页永不失联。
-/// 有流量的排前面,其余按名字。
+/// 有目标没连成的排最前,其次按流量,其余按名字。点一个应用,右侧抽屉看它连了哪里、为什么失败。
 ///
 /// 由旧 `TrafficPane` 底部的「应用」子分段提升为顶层 tab(避免与「活动」底部重复)。
 struct AppsPaneView: View {
     var store: Store
+    @Binding var selection: ProcessID?
+    let onShowConnection: (ConnectionLogEntry) -> Void
+    let onManageProxies: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// 只看最近一天,上次启动留下的旧失败不算数。
+    static var problemWindowStart: Date { Date().addingTimeInterval(-24 * 60 * 60) }
+
+    /// 表格的一行。问题数和走法取决于日志与规则,一次算好放进行里,没变就不重绘。
+    struct Row: Identifiable, Equatable {
+        let process: MonitoredProcess
+        let action: ProxyRule
+        let problems: Int
+        var id: ProcessID { process.id }
+    }
 
     var body: some View {
+        ZStack(alignment: .trailing) {
+            content
+            if let selection {
+                SideDrawer { self.selection = nil } content: {
+                    LiveScope(store: store) {
+                        AppDetail(store: store, processID: selection, onShowConnection: onShowConnection, onManageProxies: onManageProxies)
+                            .id(selection)
+                    }
+                }
+            }
+        }
+        .clipped()
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: selection == nil)
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             table
             HStack {
                 Spacer()
-                Text("右键应用，设走代理、直连或拦截").foregroundStyle(.theme(Theme.muted))
+                Text("点一个应用看它连了哪里，右键改走法").foregroundStyle(.theme(Theme.muted))
             }
             .modifier(PaneToolbar())
         }
@@ -29,11 +60,12 @@ struct AppsPaneView: View {
     private var table: some View {
         LiveTable(store: store, configuration: LiveTableConfiguration(
             columns: Self.columns,
-            rows: { store, _, _ in Self.processes(store) },
+            rows: { store, _, _ in Self.rows(store) },
             emptyTitle: String(localized: "还没有扫描到应用"),
             emptyMessage: String(localized: "启动时会扫描已安装的应用；右键某个应用可设它走代理 / 直连 / 拦截。"),
-            menu: { [store] in Self.menu(for: $0, store: store) }
-        ))
+            menu: { [store] in Self.menu(for: $0.map(\.process), store: store) },
+            onSelect: { [$selection] in $selection.wrappedValue = $0.count == 1 ? $0.first : nil }
+        ), selection: selection.map { [$0] } ?? [])
     }
 
     /// 进程的 app 维度有效动作(含自动旁路层:被旁路 → .observe「放行」,同活动页);
@@ -45,40 +77,55 @@ struct AppsPaneView: View {
         ) ?? .direct
     }
 
-    private static func processes(_ store: Store) -> [MonitoredProcess] {
-        store.state.processes.values.sorted {
-            let lhs = $0.stats.bytesUp &+ $0.stats.bytesDown
-            let rhs = $1.stats.bytesUp &+ $1.stats.bytesDown
-            if lhs != rhs { return lhs > rhs }
-            // 名字也相同时按标识定序:次序必须完全确定,否则行会来回跳。
-            let order = $0.displayName.localizedCompare($1.displayName)
-            return order == .orderedSame ? $0.id.value < $1.id.value : order == .orderedAscending
+    private static func rows(_ store: Store) -> [Row] {
+        let state = store.state
+        let problems = AppDestination.problemCounts(in: state.connectionLog, since: problemWindowStart)
+        return state.processes.values.map {
+            Row(process: $0, action: effectiveAction($0, state), problems: problems[$0.id] ?? 0)
+        }
+        .sorted { lhs, rhs in
+            if (lhs.problems > 0) != (rhs.problems > 0) { return lhs.problems > 0 }
+            return isBefore(lhs.process, rhs.process)
         }
     }
 
-    private static let columns: [LiveColumn<MonitoredProcess>] = [
-        LiveColumn(id: "app", title: String(localized: "应用"), width: 380, minWidth: 180) { process, _ in
-            LiveCellContent(process.displayName, icon: AppIconCache.iconOrPlaceholder(process.executablePath))
+    private static func isBefore(_ first: MonitoredProcess, _ second: MonitoredProcess) -> Bool {
+        let lhs = first.stats.bytesUp &+ first.stats.bytesDown
+        let rhs = second.stats.bytesUp &+ second.stats.bytesDown
+        if lhs != rhs { return lhs > rhs }
+        // 名字也相同时按标识定序:次序必须完全确定,否则行会来回跳。
+        let order = first.displayName.localizedCompare(second.displayName)
+        return order == .orderedSame ? first.id.value < second.id.value : order == .orderedAscending
+    }
+
+    private static let columns: [LiveColumn<Row>] = [
+        LiveColumn(id: "app", title: String(localized: "应用"), width: 380, minWidth: 180) { row, _ in
+            LiveCellContent(row.process.displayName, icon: AppIconCache.iconOrPlaceholder(row.process.executablePath))
         },
-        // 走法取决于规则表而不只是这一行,所以标成 volatile。
-        LiveColumn(id: "action", title: String(localized: "走法"), width: 80, minWidth: 64, isVolatile: true) { process, store in
-            let action = effectiveAction(process, store.state)
-            return LiveCellContent(RuleMenuText.title(action), color: Theme.color(action))
+        LiveColumn(id: "problems", title: String(localized: "问题"), width: 140, minWidth: 100) { row, _ in
+            guard row.problems > 0 else { return LiveCellContent("—", color: Theme.muted) }
+            return LiveCellContent(
+                String(localized: "\(row.problems) 个目标有问题"), color: Theme.block,
+                icon: SymbolCache.image("exclamationmark.triangle"), iconTint: Theme.block
+            )
+        },
+        LiveColumn(id: "action", title: String(localized: "走法"), width: 80, minWidth: 64) { row, _ in
+            LiveCellContent(RuleMenuText.title(row.action), color: Theme.color(row.action))
         },
         // 实时速率(本批瞬时,上+下合计),悬停看分向。
-        LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92) { process, _ in
-            let total = process.rateDownPerSec + process.rateUpPerSec
+        LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92) { row, _ in
+            let total = row.process.rateDownPerSec + row.process.rateUpPerSec
             guard total > 0 else { return LiveCellContent("—", color: Theme.muted) }
             return LiveCellContent(
                 TrafficFormat.rate(total),
-                tooltip: "↓ \(TrafficFormat.rate(process.rateDownPerSec))   ↑ \(TrafficFormat.rate(process.rateUpPerSec))"
+                tooltip: "↓ \(TrafficFormat.rate(row.process.rateDownPerSec))   ↑ \(TrafficFormat.rate(row.process.rateUpPerSec))"
             )
         },
-        LiveColumn(id: "up", title: String(localized: "累计 ↑"), width: 90, minWidth: 80) { process, _ in
-            LiveCellContent(TrafficFormat.bytes(process.stats.bytesUp))
+        LiveColumn(id: "up", title: String(localized: "累计 ↑"), width: 90, minWidth: 80) { row, _ in
+            LiveCellContent(TrafficFormat.bytes(row.process.stats.bytesUp))
         },
-        LiveColumn(id: "down", title: String(localized: "累计 ↓"), width: 90, minWidth: 80) { process, _ in
-            LiveCellContent(TrafficFormat.bytes(process.stats.bytesDown))
+        LiveColumn(id: "down", title: String(localized: "累计 ↓"), width: 90, minWidth: 80) { row, _ in
+            LiveCellContent(TrafficFormat.bytes(row.process.stats.bytesDown))
         }
     ]
 

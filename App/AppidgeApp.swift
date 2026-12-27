@@ -584,7 +584,7 @@ struct AppidgeApp: App {
 
     /// `Store` 的 effectHandler 本体。授权 effect 委托给注入了协议的 ``LicenseEffectHandler``
     /// （网络/Keychain/打开链接，与转发路径完全独立）；四类「纯下发信号」合并成一个分支经
-    /// `signalMessage` 映射后下发（压 cyclomatic_complexity）。逻辑与拆分前逐一映射一致。
+    /// `signalMessages` 映射后下发（压 cyclomatic_complexity）。逻辑与拆分前逐一映射一致。
     private static func handleEffect(
         _ effect: Core.Effect, transport: XPCAppSideTransport, connectionLogFileStore: ConnectionLogFileStore,
         processIdentityResolver: any LocalProcessIdentityResolving, licenseHandler: LicenseEffectHandler
@@ -612,33 +612,36 @@ struct AppidgeApp: App {
         case .applyRuleSet(let assignments, let matchRules):
             await transport.send(RuleSetMapping.ruleSetMessage(assignments: assignments, matchRules: matchRules))
             return nil // 纯下发，扩展据此更新每进程规则 + 细粒度规则表
-        case .applyRoutingMode, .applyPacketCapture, .applyUDPPolicy, .applyProcessOriginExclusions:
-            if let message = Self.signalMessage(for: effect) { await transport.send(message) }
-            return nil // 纯下发信号：路由模式 / 抓包 / UDP / 来源排除
+        case .applyRoutingMode, .applyPacketCapture, .applyUDPPolicy, .applyProcessOriginExclusions,
+             .checkRoutes:
+            for message in Self.signalMessages(for: effect) { await transport.send(message) }
+            return nil // 纯下发信号：路由模式 / 抓包 / UDP / 来源排除 / 对比走法（结果异步回灌）
         case .clearConnectionLogFile:
             await connectionLogFileStore.clear()
             return nil // 内存里的 connectionLog 已经在 reducer 里清空了,这里只清磁盘那份
         }
     }
 
-    /// 把「纯下发信号」类 effect 映射成扩展消息（合并分支后复用，非本组 effect 返回 nil）。
-    private static func signalMessage(for effect: Core.Effect) -> IPCContract.AppToExtensionMessage? {
+    /// 把「纯下发信号」类 effect 映射成扩展消息（合并分支后复用，非本组 effect 返回空）。
+    private static func signalMessages(for effect: Core.Effect) -> [IPCContract.AppToExtensionMessage] {
         switch effect {
         case .applyRoutingMode(let mode):
-            return ProxyConfigMapping.routingModeMessage(mode)
+            return [ProxyConfigMapping.routingModeMessage(mode)]
         case .applyPacketCapture(let enabled):
-            return ProxyConfigMapping.packetCaptureMessage(enabled)
+            return [ProxyConfigMapping.packetCaptureMessage(enabled)]
         case .applyUDPPolicy(let policy):
-            return ProxyConfigMapping.udpPolicyMessage(policy)
+            return [ProxyConfigMapping.udpPolicyMessage(policy)]
         case .applyProcessOriginExclusions(let direct, let hardBypass):
             let hostBundle = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
-            return ProxyConfigMapping.processOriginExclusionsMessage(
+            return [ProxyConfigMapping.processOriginExclusionsMessage(
                 direct: direct,
                 hardBypass: hardBypass,
                 hostAppBundlePath: hostBundle
-            )
+            )]
+        case .checkRoutes(let checks):
+            return checks.map(\.requestMessage)
         default:
-            return nil
+            return []
         }
     }
 

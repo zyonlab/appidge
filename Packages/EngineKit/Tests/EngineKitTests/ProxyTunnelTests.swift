@@ -4,7 +4,7 @@ import Testing
 @testable import EngineKit
 
 /// 按脚本应答的上游。`close()` 会让挂起的 open/read 立刻报错,和 `NWConnection.cancel()` 一致。
-private final class ScriptedUpstream: DialableStream, @unchecked Sendable {
+final class ScriptedUpstream: DialableStream, @unchecked Sendable {
     enum Opening { case ready, refused, hangs }
     private let lock = NSLock()
     private let opening: Opening

@@ -287,13 +287,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         switch message {
         case .applyRuleSet(let ruleSet):
             await applyRuleSetMessage(ruleSet)
-        case .requestDiagnostic(let request):
-            guard let diagnosticsRunner else { return }
-            let results = await diagnosticsRunner.run(processID: request.processID, kinds: request.kinds)
-            for result in results {
-                await transport.deliver(.diagnosticResult(result))
-            }
-            return // 诊断不是配置,不触发指纹上报。
+        case .requestDiagnostic, .checkRoute:
+            return await answerQuery(message, transport: transport) // 不是配置,不触发指纹上报。
         case .applyProxyConfig(let config):
             configLock.withLock { storedProxyConfig = config }
             // active 上游变了，让 upstreamReachable 诊断跟着探新的上游地址。

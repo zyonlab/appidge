@@ -10,6 +10,8 @@ struct StatusBar: View {
     var health: ProxyHealth
     /// 切到代理页。
     let onManageProxies: () -> Void
+    /// 结束记录后去看这个应用的结果。
+    let onShowCheck: (ProcessID) -> Void
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -17,6 +19,7 @@ struct StatusBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            checkIndicator
             takeoverMenu
             if TakeoverStatus.shared.isStopped {
                 Button("恢复接管") { TransparentProxyController.start() }.buttonStyle(SkyButtonStyle(prominent: true, height: 24))
@@ -43,6 +46,33 @@ struct StatusBar: View {
         .frame(height: 36)
         .background(.theme(Theme.bar))
         .overlay(alignment: .top) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
+        // 旧扩展不认识对比请求,不会回应:等一会儿就收场。
+        .task(id: comparingSince) {
+            guard let start = comparingSince, (try? await Task.sleep(for: .seconds(60))) != nil else { return }
+            store.dispatch(.appCheckTimedOut(startedAt: start))
+        }
+    }
+
+    private var comparingSince: Date? {
+        store.state.appCheck.flatMap { $0.phase == .comparing ? $0.startedAt : nil }
+    }
+
+    /// 「正在记录 CrossOver 0:12 [结束]」。只在记录时出现。
+    @ViewBuilder private var checkIndicator: some View {
+        if let check = store.state.appCheck, check.phase == .recording {
+            HStack(spacing: 6) {
+                Circle().fill(.theme(Theme.block)).frame(width: 8, height: 8)
+                Text("正在记录 \(store.state.processes[check.processID]?.displayName ?? check.processID.value)").lineLimit(1)
+                Text(check.startedAt, style: .timer).monospacedDigit().foregroundStyle(.theme(Theme.muted))
+            }
+            .padding(.leading, 8)
+            Button("结束") {
+                store.dispatch(.finishAppCheck)
+                onShowCheck(check.processID)
+            }
+            .buttonStyle(SkyButtonStyle(prominent: true, height: 24))
+            separator
+        }
     }
 
     private var separator: some View { Rectangle().fill(.theme(Theme.line)).frame(width: 1, height: 12) }

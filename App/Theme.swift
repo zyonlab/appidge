@@ -185,22 +185,29 @@ struct SkySegments<Value: Hashable>: View {
     }
 }
 
-/// 走法胶囊(SwiftUI 版,与表格里 ``RouteText/cell(rule:kind:)`` 同一外观)。
+/// 走法胶囊(SwiftUI 版,与表格里 ``RouteText/cell(rule:kind:isBypassed:)`` 同一外观)。
 struct RouteChip: View {
     let rule: ProxyRule
     var kind: ProxyKind?
     /// 不带协议的短文案(规则、试算)。
     var isShort = false
+    /// 标着这么走,实际没有生效。
+    var isBypassed = false
 
     var body: some View {
-        Label(isShort ? RuleMenuText.shortTitle(rule) : RouteText.text(rule: rule, kind: kind), systemImage: RouteText.symbol(rule))
+        Label(title, systemImage: isBypassed ? RouteText.bypassedSymbol : RouteText.symbol(rule))
             .font(.system(size: 12))
             .labelStyle(TightLabelStyle())
             .lineLimit(1)
-            .foregroundStyle(.theme(Theme.color(rule)))
+            .foregroundStyle(.theme(isBypassed ? Theme.block : Theme.color(rule)))
             .padding(.horizontal, 8)
             .frame(height: 21)
-            .background(.theme(Theme.fill(rule)), in: Capsule())
+            .background(.theme(isBypassed ? Theme.blockFill : Theme.fill(rule)), in: Capsule())
+    }
+
+    private var title: String {
+        if isBypassed { return RouteText.bypassed(rule) }
+        return isShort ? RuleMenuText.shortTitle(rule) : RouteText.text(rule: rule, kind: kind)
     }
 }
 

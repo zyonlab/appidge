@@ -17,7 +17,7 @@ struct ConnectionOutcome {
         } else if let failure = entry.insight?.failure {
             self.init(FailureText.title(failure), "xmark.octagon", Theme.block, FailureText.explanation(failure))
         } else if let proxy = entry.insight?.detour {
-            self.init(entry.rule == .direct ? String(localized: "直连未生效") : String(localized: "走错代理"), "exclamationmark.triangle", Theme.block,
+            self.init(RouteText.bypassed(entry.rule), "exclamationmark.triangle", Theme.block,
                       String(localized: "实际经过了 \(proxy)，不是 appidge 安排的路线。通常是系统设置里的代理。"))
         } else if let status = entry.insight?.httpStatus, status >= 400 {
             self.init(String(localized: "对方回了 \(status)"), "exclamationmark.circle", Theme.observe,

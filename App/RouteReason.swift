@@ -14,7 +14,7 @@ enum RouteReason {
     /// 新扩展会直接说出依据,那时不用反推。
     static func text(_ entry: ConnectionLogEntry, state: AppState) -> String? {
         if let insight = entry.insight, let decision = insight.decision {
-            return text(decision, rule: state.rules.first { $0.id.value == insight.ruleID })
+            return text(decision, rule: state.rules.first { $0.id.value == insight.ruleID }, state)
         }
         let identifier = entry.processID.value
         let path = state.catalog[entry.processID]?.executablePath
@@ -30,7 +30,7 @@ enum RouteReason {
         // 3) 用户规则表:进程 × 主机 × 端口首个命中的**启用**规则(停用的从不下发,故跳过)。
         // 静态部分(「命中规则」/「任意端口」)走 String Catalog;模式串是动态数据,以插值 %@ 传入。
         if let index = RuleInspection.firstMatch(app: identifier, host: entry.host, port: entry.port, in: state.rules) {
-            return ruleText(state.rules[index])
+            return ruleText(state.rules[index], state)
         }
         // 4) 规则表不命中、实际又走了直连 → 默认直连。
         if entry.rule == .direct {
@@ -40,9 +40,9 @@ enum RouteReason {
         return nil
     }
 
-    private static func text(_ decision: DecisionSource, rule: ProxyMatchRule?) -> String {
+    private static func text(_ decision: DecisionSource, rule: ProxyMatchRule?, _ state: AppState) -> String {
         switch decision {
-        case .matchRule: rule.map(ruleText) ?? String(localized: "命中的规则已删除")
+        case .matchRule: rule.map { ruleText($0, state) } ?? String(localized: "命中的规则已删除")
         case .processRule: String(localized: "这个应用的单独设置")
         case .defaultDirect: String(localized: "默认直连")
         case .udpPolicy: String(localized: "UDP 设置：拦截，让应用改用 TCP 走代理")
@@ -53,11 +53,13 @@ enum RouteReason {
         }
     }
 
-    private static func ruleText(_ rule: ProxyMatchRule) -> String {
-        guard let range = rule.portRange else {
-            return String(localized: "命中规则 \(rule.appPattern) · \(rule.hostPattern) · 任意端口")
-        }
-        return String(localized: "命中规则 \(rule.appPattern) · \(rule.hostPattern) · \(portLabel(range))")
+    /// 「规则：所有应用 · 所有目标 · 80 端口」。
+    private static func ruleText(_ rule: ProxyMatchRule, _ state: AppState) -> String {
+        let app = rule.appPattern == "*" ? String(localized: "所有应用")
+            : state.catalog[ProcessID(rule.appPattern)]?.displayName ?? rule.appPattern
+        let host = rule.hostPattern == "*" ? String(localized: "所有目标") : rule.hostPattern
+        guard let range = rule.portRange else { return String(localized: "规则：\(app) · \(host)") }
+        return String(localized: "规则：\(app) · \(host) · \(portLabel(range)) 端口")
     }
 
     /// 来源进程是否落在某档排除集里:签名标识精确命中(集合建时已滤掉 `a.out` 这类歧义标识),

@@ -60,17 +60,17 @@ extension ProxyExtensionProvider {
     /// IP、或 NE 这次给的是域名,规则就"时灵时不灵";按两路候选匹配后,域名规则和 IP 规则都稳定生效。
     func effectiveRuleSync(
         sourceID: String, sourcePath: String?, host: String?, hostname: String?, port: UInt16?
-    ) -> TCPFlowDecision {
-        let (decision, reason) = resolveDecision(
+    ) -> FlowVerdict {
+        let verdict = resolveDecision(
             sourceID: sourceID, sourcePath: sourcePath, host: host, hostname: hostname, port: port
         )
         // 每条 flow 的判定都记一笔(不只是被接管的)——如果这里连日志都没有,说明 handleNewFlow
         // 根本没被 NE 调用;如果有但全是 bypass,说明拦截到了但规则/排除判定把它放行了。
         ExtDiag.log(
             "handleNewTCPFlow src=\(sourceID) path=\(sourcePath ?? "-") host=\(host ?? "-"):\(port?.description ?? "-") "
-            + "hostname=\(hostname ?? "-") decision=\(reason)"
+            + "hostname=\(hostname ?? "-") decision=\(verdict.log)"
         )
-        return decision
+        return verdict
     }
 
     /// 参与匹配/硬闸的目标主机候选:remoteHostname(域名)优先、endpoint host(常为 IP)在后,
@@ -82,23 +82,23 @@ extension ProxyExtensionProvider {
 
     private func resolveDecision(
         sourceID: String, sourcePath: String?, host: String?, hostname: String?, port: UInt16?
-    ) -> (TCPFlowDecision, String) {
+    ) -> FlowVerdict {
         let candidates = hostCandidates(host: host, hostname: hostname)
         // ① 自身组件硬 bypass(接管自己必然自套死循环)。
         if let reason = selfBypassReason(sourceID: sourceID, sourcePath: sourcePath) {
-            return (.bypass, reason)
+            return FlowVerdict(.bypass, reason)
         }
         // ② 完全旁路档(环检测自愈加入的进程):数据通路彻底不接管——环命中过,说明对它
         //    直连接管也不安全(或识别有漏),降到最保守,当场断环并保持断开。
         if isHardBypassOrigin(sourceID: sourceID, sourcePath: sourcePath) {
-            return (.bypass, "bypass:loop-hard-bypass")
+            return FlowVerdict(.bypass, "bypass:loop-hard-bypass", .loopBypass)
         }
         // ③ Apple 签名/公证基础设施域名硬闸(内置,先于用户规则):codesign 时间戳/OCSP/CRL/
         //    公证 API 走了抖动代理会直接打断 archive/notarize(实证 "A timestamp was expected
         //    but was not found" 复发三次)。与 ①② 同级的「强制直连」——用户写了 *.apple.com
         //    走代理也不影响这几个域名;精确匹配语义与列表见 EngineKit.AppleInfrastructureExclusion。
         if let host = candidates.first(where: { AppleInfrastructureExclusion.isAppleInfrastructure(host: $0) }) {
-            return (.bypass, "bypass:apple-infra(\(host))")
+            return FlowVerdict(.bypass, "bypass:apple-infra(\(host))", .appleInfrastructure)
         }
         // ③b IP 字面量补闸(第四次复发的修复):时间戳 flow 有时只带 IP(实测 17.157.80.35,
         //    Apple 自有 17/8 段)、无 remoteHostname,上面的域名精确匹配必然不命中 → 穿闸进
@@ -106,13 +106,13 @@ extension ProxyExtensionProvider {
         //    Apple 自有段(17/8 + Apple IPv6 /32)且端口 80(RFC3161/OCSP/CRL 都走 HTTP)时
         //    强制直连——带域名的 flow 不进此闸,想代理 www.apple.com 的用户规则不受影响。
         if AppleInfrastructureExclusion.isAppleInfrastructureIPOnlyFlow(hosts: candidates, port: port) {
-            return (.bypass, "bypass:apple-infra-ip(\(candidates.first ?? "?"))")
+            return FlowVerdict(.bypass, "bypass:apple-infra-ip(\(candidates.first ?? "?"))", .appleInfrastructure)
         }
-        // ④ 地址类硬闸(回环/私网/上游)—— 一律 .bypass,不接管、活动栏不可见。
+        // ④ 地址类硬闸(回环/私网/上游)—— 一律 .bypass,不接管;只有私网会登记一条「已放行」。
         //    注:回环流量实测**从不**到达 transparent proxy provider(平台限制,ExtDiag 实证
         //    loopback 判定 0 命中),这里的回环分支只是防御性兜底。
-        if let reason = addressBypassReason(hosts: candidates, port: port) {
-            return (.bypass, reason)
+        if let bypass = addressBypass(hosts: candidates, port: port) {
+            return bypass
         }
         // ⑤ 本地代理(xray/yunti):**观测**——登记连接让活动栏可见(它连了哪里),但**绝不接管
         //    数据通路**。这不是保守,是架构决定的硬约束:本地代理是全系统代理流量的**汇聚点**,
@@ -121,7 +121,7 @@ extension ProxyExtensionProvider {
         //    Proxifier 能显示 xray「Direct」是注入式拦截、Direct 零开销,与我们重写字节的语义不同)。
         //    可见性用零开销的观测通道拿,字节吞吐去「应用」表看聚合统计。
         if isLocalProxyOrigin(sourceID: sourceID, sourcePath: sourcePath) {
-            return (.observe, "observe:local-proxy-origin")
+            return FlowVerdict(.observe, "observe:local-proxy-origin", .localProxy)
         }
         // ⑥ 解出动作:细粒度规则表(首个命中)优先于每进程规则;都没有 → 默认 .direct(策略 A:
         //    默认就接管并直连计量,活动栏能看到每条连接)。
@@ -130,11 +130,11 @@ extension ProxyExtensionProvider {
         let ruleSource = resolved.source
         switch action {
         case .observe:
-            return (.observe, "observe:\(ruleSource)")
+            return FlowVerdict(.observe, "observe:\(ruleSource)", resolved.insight)
         case .direct, .proxied, .block:
             // 规则指定的上游 server 只对 .proxied 有意义;其余动作忽略。
-            return (.handle(action, proxyServerID: action == .proxied ? resolved.serverID : nil),
-                    "handle:\(ruleSource)(\(action))")
+            return FlowVerdict(.handle(action, proxyServerID: action == .proxied ? resolved.serverID : nil),
+                               "handle:\(ruleSource)(\(action))", resolved.insight)
         }
     }
 
@@ -159,13 +159,17 @@ extension ProxyExtensionProvider {
 
     /// 地址类硬边界:回环 / 私网 / 上游——基础设施噪声 + 防环,与来源无关。hostname/endpoint host
     /// 两个候选各判一次(任一命中即 bypass):上游若按域名配置、flow 端点却是 IP(或反之)也兜得住。
-    private func addressBypassReason(hosts: [String], port: UInt16?) -> String? {
+    private func addressBypass(hosts: [String], port: UInt16?) -> FlowVerdict? {
         guard let port, !hosts.isEmpty else { return nil }
         let upstreams = Set((proxyConfig?.servers ?? []).map { UpstreamEndpoint(host: $0.host, port: $0.port) })
         for host in hosts {
-            if LoopbackDetector.isLoopback(host: host) { return "bypass:loopback" }
-            if PrivateNetworkExclusion.isPrivateNetwork(host: host) { return "bypass:private-network" }
-            if UpstreamExclusion.isUpstream(host: host, port: port, upstreams: upstreams) { return "bypass:upstream" }
+            if LoopbackDetector.isLoopback(host: host) { return FlowVerdict(.bypass, "bypass:loopback") }
+            if PrivateNetworkExclusion.isPrivateNetwork(host: host) {
+                // 上游常在局域网里:它自己的连接是基础设施,不登记。
+                let isUpstream = UpstreamExclusion.isUpstream(host: host, port: port, upstreams: upstreams)
+                return FlowVerdict(.bypass, "bypass:private-network", isUpstream ? nil : ConnectionInsightDTO(decision: .privateNetwork))
+            }
+            if UpstreamExclusion.isUpstream(host: host, port: port, upstreams: upstreams) { return FlowVerdict(.bypass, "bypass:upstream") }
         }
         return nil
     }
@@ -175,6 +179,7 @@ extension ProxyExtensionProvider {
         let rule: ProxyRuleDTO
         let serverID: String?
         let source: String
+        let insight: ConnectionInsightDTO
     }
 
     /// 规则表(首个命中,hostname/endpoint host 两候选各试一次)→ 每进程规则 → 默认 `.direct`(策略 A)。
@@ -183,14 +188,15 @@ extension ProxyExtensionProvider {
             for host in hosts {
                 // firstMatchRule(非 firstMatch)拿到整条规则,才能读出它指定的 proxyServerID。
                 if let matched = RuleMatcher.firstMatchRule(matchRules, app: sourceID, host: host, port: port) {
-                    return ResolvedAction(rule: matched.rule, serverID: matched.proxyServerID, source: "matchRule(\(host))")
+                    return ResolvedAction(rule: matched.rule, serverID: matched.proxyServerID, source: "matchRule(\(host))",
+                                          insight: ConnectionInsightDTO(decision: .matchRule, ruleID: matched.id))
                 }
             }
         }
         if let perProcess = perProcessRules[sourceID] {
-            return ResolvedAction(rule: perProcess, serverID: nil, source: "perProcess")
+            return ResolvedAction(rule: perProcess, serverID: nil, source: "perProcess", insight: .init(decision: .processRule))
         }
-        return ResolvedAction(rule: .direct, serverID: nil, source: "default")
+        return ResolvedAction(rule: .direct, serverID: nil, source: "default", insight: .init(decision: .defaultDirect))
     }
 
     /// 来源是不是 app 动态查到的本地代理进程(签名标识或可执行文件路径任一命中,直连档)。
@@ -223,17 +229,22 @@ extension ProxyExtensionProvider {
     /// **合并 + 节流**(见 `ObserveCoalescer`):id 由 (进程×主机×端口) 确定性生成 → app 侧
     /// upsert 同一行(不无限追加);同一目标 2s 内最多投一条 → 事件速率与连接洪流解耦。
     /// 本地代理每秒上百条短连接因此只产生"每目的地每 2s 一次"的表更新,app CPU 不再被重排吃掉。
-    func emitObservedFlow(processID: ProcessIdentifierDTO, displayName: String?, host: String?, port: UInt16?) {
+    ///
+    /// 被拦的 UDP 也走这里(`rule: .block`):应用会不停重试,同样需要合并。
+    func emitObservedFlow(
+        processID: ProcessIdentifierDTO, displayName: String?, host: String?, port: UInt16?,
+        rule: ProxyRuleDTO = .observe, insight: ConnectionInsightDTO?
+    ) {
         guard let host, let port, let transport else { return }
-        let id = ObserveCoalescer.stableID(processID: processID.value, host: host, port: port)
+        let id = (rule == .observe ? "" : "udp-") + ObserveCoalescer.stableID(processID: processID.value, host: host, port: port)
         let shouldEmit = configLock.withLock {
             storedObserveCoalescer.shouldEmit(key: id, now: Date().timeIntervalSince1970)
         }
         guard shouldEmit else { return }
         let event = ConnectionEventDTO(
             id: id, processID: processID, targetHost: host, targetPort: port,
-            rule: .observe, proxyKind: nil, phase: .closed, bytesUp: 0, bytesDown: 0,
-            openedAt: Date(), processDisplayName: displayName
+            rule: rule, proxyKind: nil, phase: .closed, bytesUp: 0, bytesDown: 0,
+            openedAt: Date(), processDisplayName: displayName, insight: insight
         )
         Task { await transport.deliver(.connectionEvent(event)) }
     }
@@ -242,7 +253,7 @@ extension ProxyExtensionProvider {
     /// pump 的连接;`.direct`(含 proxied 但没配上游的 fail-open、以及本地代理被降级的那一路)则
     /// 直连目的地。实际拨号交给无状态的 ``ProxyDialer``。目标地址经 ``ProxyTargetSelector`` 优先取
     /// 原始主机名(DNS-over-proxy,让代理去解析)。
-    /// 返回:已就绪连接 + 本次实际用的那台上游(负载均衡/单台带出;直连/故障转移/链为 nil)。
+    /// 返回:已就绪连接 + 本次实际用的那台上游(直连/链为 nil)。
     func openRemote(
         to endpoint: Network.NWEndpoint, remoteHostname: String?, rule: ProxyRuleDTO,
         proxyServerID: String? = nil
@@ -261,27 +272,23 @@ extension ProxyExtensionProvider {
 
     /// 拨号后把连接事件的上游/协议回填成**实际用的那台**——负载均衡时每条连接落到不同上游,活动栏
     /// 因此如实显示轮询(而不是永远显示第一台的协议)。规则指定单台 / 单台模式只显示 host:port;
-    /// 负载均衡带「负载均衡 · 」前缀,让模式与实际那台都可见。故障转移/链的 usedServer 为 nil,保留原标签。
+    /// 负载均衡带「负载均衡 · 」前缀,让模式与实际那台都可见。故障转移显示赢家;链的 usedServer 为 nil,保留原标签。
     func applyActualUpstream(_ context: ConnectionContext, used: ProxyServerDTO?, ruleServer: String?) {
         guard let used else { return }
-        context.proxyKind = used.kind
-        context.upstreamLabel = "\(used.host):\(used.port)"   // 内容部分,模式前缀由 app 本地化
         // 规则指定了单台 → 单台(无前缀);否则按当前路由模式给出实际那台的模式。
-        if ruleServer != nil {
-            context.upstreamKind = .single
-        } else {
-            switch routingMode {
-            case .loadBalance: context.upstreamKind = .loadBalance
-            case .failover: context.upstreamKind = .failover
-            case .single, .chain: context.upstreamKind = .single
-            }
+        let mode: UpstreamKindDTO = switch routingMode {
+        case .loadBalance where ruleServer == nil: .loadBalance
+        case .failover where ruleServer == nil: .failover
+        default: .single
         }
+        // 标签只放内容,模式前缀由 app 本地化。
+        context.upstream = .init(proxyKind: used.kind, label: "\(used.host):\(used.port)", mode: mode)
     }
 
     /// 接管(A):`.proxied` 走上游、`.direct` 自己拨号直连、`.block` 拒绝——都进 pump、可计量。
     func beginHandledFlow(
         tcpFlow: NEAppProxyTCPFlow, origin: FlowOrigin,
-        to remoteEndpoint: Network.NWEndpoint, remoteHostname: String?, router: FlowRouter
+        to remoteEndpoint: Network.NWEndpoint, remoteHostname: String?
     ) {
         tcpFlow.open(withLocalFlowEndpoint: nil) { [weak self] error in
             guard let self, error == nil else {
@@ -292,7 +299,7 @@ extension ProxyExtensionProvider {
             Task {
                 await self.beginFlow(
                     tcpFlow: tcpFlow, to: remoteEndpoint, remoteHostname: remoteHostname,
-                    origin: origin, router: router
+                    origin: origin
                 )
             }
         }
@@ -372,21 +379,15 @@ extension ProxyExtensionProvider {
 
     func emitConnectionEvent(_ context: ConnectionContext, phase: ConnectionPhaseDTO) {
         guard let transport else { return }
-        let bytes = context.snapshotBytes()
-        let event = ConnectionEventDTO(
-            id: context.id, processID: context.processID, targetHost: context.host, targetPort: context.port,
-            rule: context.rule, proxyKind: context.proxyKind, phase: phase, bytesUp: bytes.up, bytesDown: bytes.down,
-            openedAt: context.openedAt, processDisplayName: context.processDisplayName,
-            upstreamLabel: context.upstreamLabel, upstreamKind: context.upstreamKind
-        )
+        let event = context.event(phase)
         Task { await transport.deliver(.connectionEvent(event)) }
     }
 
-    /// 结束事件只发一次(两个 pump 都可能触发 teardown)。
-    func emitClose(_ context: ConnectionContext, failed: Bool) {
-        guard context.markClosedOnce() else { return }
+    /// 结束事件只发一次。
+    func emitClose(_ context: ConnectionContext, failure: ConnectionFailureDTO? = nil, endedBy: ConnectionSideDTO? = nil) {
+        guard context.finish(failure: failure, endedBy: endedBy) else { return }
         context.capture?.close() // 抓包文件随连接结束落盘关闭。
         unregisterActiveContext(id: context.id) // 出周期字节回填注册表
-        emitConnectionEvent(context, phase: failed ? .failed : .closed)
+        emitConnectionEvent(context, phase: failure == nil ? .closed : .failed)
     }
 }

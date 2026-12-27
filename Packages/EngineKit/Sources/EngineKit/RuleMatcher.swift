@@ -29,9 +29,14 @@ public enum RuleMatcher {
     /// 派生的「进程 × * × *」规则)。UDP flow 没有单一目的地,host/port 特定的规则对它没意义,
     /// 直接跳过——命中与否只看进程 glob。给 ``UDPFlowPolicy`` 用。
     public static func firstAppLevelMatch(_ rules: [MatchRuleDTO], app: String) -> ProxyRuleDTO? {
+        firstAppLevelRule(rules, app: app)?.rule
+    }
+
+    /// 同上,返回整条规则(要说明是哪条命中的)。
+    public static func firstAppLevelRule(_ rules: [MatchRuleDTO], app: String) -> MatchRuleDTO? {
         for rule in rules where rule.hostPattern == "*" && rule.portRange == nil
             && Glob.matches(pattern: rule.appPattern, text: app) {
-            return rule.rule
+            return rule
         }
         return nil
     }

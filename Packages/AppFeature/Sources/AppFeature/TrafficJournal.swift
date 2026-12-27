@@ -93,7 +93,7 @@ public struct TrafficJournal: Sendable {
 
     private mutating func record(_ entry: ConnectionLogEntry, rules: [ProxyMatchRule], now: Date) {
         let counted = openConnections[entry.id]
-        if entry.phase == .opened, openConnections.count < Self.trackingCap {
+        if entry.isLive, openConnections.count < Self.trackingCap {
             openConnections[entry.id] = entry.bytesUp
         } else {
             openConnections[entry.id] = nil
@@ -104,13 +104,9 @@ public struct TrafficJournal: Sendable {
                now.timeIntervalSince(saved.startedAt) >= Self.learningPeriod {
                 append(.firstSeen, entry, now: now)
             }
-            // 自动旁路的来源在扩展里排在规则表之前,不算规则命中。
-            if entry.rule != .observe, let index = RuleInspection.firstMatch(
-                app: entry.processID.value, host: entry.host, port: entry.port, in: rules
-            ) {
-                saved.ruleHits[rules[index].id.value, default: 0] += 1
-            }
-            if entry.rule == .block {
+            if let rule = Self.hitRule(entry, rules: rules) { saved.ruleHits[rule, default: 0] += 1 }
+            // 因为代理不了 UDP 而拦的不是用户要的拦截,量又大,不记进日记。
+            if entry.rule == .block, entry.insight?.decision != .udpPolicy {
                 if let id = blockedEvents[target] {
                     update(id) { $0.count += 1 }
                 } else {
@@ -119,6 +115,15 @@ public struct TrafficJournal: Sendable {
             }
         }
         recordSentTo(target, bytes: entry.bytesUp - (counted ?? 0), entry: entry, now: now)
+    }
+
+    /// 扩展说了依据就照它的;旧扩展没说,按当前规则表推。自动旁路的来源排在规则表之前,不算命中。
+    private static func hitRule(_ entry: ConnectionLogEntry, rules: [ProxyMatchRule]) -> String? {
+        if let insight = entry.insight, insight.decision != nil { return insight.ruleID }
+        guard entry.rule != .observe else { return nil }
+        return RuleInspection.firstMatch(
+            app: entry.processID.value, host: entry.host, port: entry.port, in: rules
+        ).map { rules[$0].id.value }
     }
 
     private mutating func recordSentTo(_ target: Target, bytes: Int64, entry: ConnectionLogEntry, now: Date) {

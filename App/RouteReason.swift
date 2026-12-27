@@ -10,7 +10,12 @@ enum RouteReason {
     /// 推导顺序刻意与扩展 `effectiveRule` 的真实优先级一致(见 `EngineKit.ProcessOriginExclusion`
     /// 的接线注释:回环/上游排除 → 来源进程排除 → 每进程规则表):先看两档来源排除,再看用户规则表,
     /// 最后回落默认直连。规则匹配用 ``RuleInspection``(扩展侧匹配器的 Core 镜像)。
+    ///
+    /// 新扩展会直接说出依据,那时不用反推。
     static func text(_ entry: ConnectionLogEntry, state: AppState) -> String? {
+        if let insight = entry.insight, let decision = insight.decision {
+            return text(decision, rule: state.rules.first { $0.id.value == insight.ruleID })
+        }
         let identifier = entry.processID.value
         let path = state.catalog[entry.processID]?.executablePath
 
@@ -25,13 +30,7 @@ enum RouteReason {
         // 3) 用户规则表:进程 × 主机 × 端口首个命中的**启用**规则(停用的从不下发,故跳过)。
         // 静态部分(「命中规则」/「任意端口」)走 String Catalog;模式串是动态数据,以插值 %@ 传入。
         if let index = RuleInspection.firstMatch(app: identifier, host: entry.host, port: entry.port, in: state.rules) {
-            let rule = state.rules[index]
-            if let range = rule.portRange {
-                let portText = portLabel(range)
-                return String(localized: "命中规则 \(rule.appPattern) · \(rule.hostPattern) · \(portText)")
-            } else {
-                return String(localized: "命中规则 \(rule.appPattern) · \(rule.hostPattern) · 任意端口")
-            }
+            return ruleText(state.rules[index])
         }
         // 4) 规则表不命中、实际又走了直连 → 默认直连。
         if entry.rule == .direct {
@@ -39,6 +38,26 @@ enum RouteReason {
         }
         // 其余(如经每进程赋值走代理/观测但规则表无命中)无法从规则表可靠反推,不臆测。
         return nil
+    }
+
+    private static func text(_ decision: DecisionSource, rule: ProxyMatchRule?) -> String {
+        switch decision {
+        case .matchRule: rule.map(ruleText) ?? String(localized: "命中的规则已删除")
+        case .processRule: String(localized: "这个应用的单独设置")
+        case .defaultDirect: String(localized: "默认直连")
+        case .udpPolicy: String(localized: "UDP 设置：拦截，让应用改用 TCP 走代理")
+        case .privateNetwork: String(localized: "自动 · 局域网地址")
+        case .appleInfrastructure: String(localized: "自动 · Apple 签名服务")
+        case .localProxy: String(localized: "自动 · 本地代理程序")
+        case .loopBypass: String(localized: "自动 · 回环旁路")
+        }
+    }
+
+    private static func ruleText(_ rule: ProxyMatchRule) -> String {
+        guard let range = rule.portRange else {
+            return String(localized: "命中规则 \(rule.appPattern) · \(rule.hostPattern) · 任意端口")
+        }
+        return String(localized: "命中规则 \(rule.appPattern) · \(rule.hostPattern) · \(portLabel(range))")
     }
 
     /// 来源进程是否落在某档排除集里:签名标识精确命中(集合建时已滤掉 `a.out` 这类歧义标识),

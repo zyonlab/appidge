@@ -9,15 +9,22 @@ import Network
 ///
 /// `NWConnection` is documented thread-safe, so we take the `@unchecked Sendable` conformance
 /// deliberately — same justification as ``NEFlowTransport``.
-public final class NWConnectionByteStream: ByteStream, @unchecked Sendable {
+public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
     private let connection: NWConnection
+    private let qos: DispatchQoS.QoSClass
 
-    public init(host: String, port: UInt16) {
+    /// 包装一条配置好、还没启动的连接(直连、UDP 中继用)。
+    public init(connection: NWConnection, qos: DispatchQoS.QoSClass = .utility) {
+        self.connection = connection
+        self.qos = qos
+    }
+
+    public convenience init(host: String, port: UInt16) {
         let endpoint = NWEndpoint.hostPort(
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(rawValue: port) ?? 1080
         )
-        self.connection = NWConnection(to: endpoint, using: .tcp)
+        self.init(connection: NWConnection(to: endpoint, using: .tcp), qos: .userInitiated)
     }
 
     /// Dial the proxy the connector will speak to. Pulls host/port off the config DTO whose
@@ -37,13 +44,19 @@ public final class NWConnectionByteStream: ByteStream, @unchecked Sendable {
                     box.resume(.success(()))
                 case .failed(let error):
                     box.resume(.failure(error))
+                case .waiting(let error) where error.isRefused:
+                    // 对方明确拒绝(代理没开)时 NWConnection 不报失败,只会一直等;原生 connect 会立刻报错。
+                    box.resume(.failure(error))
+                case .waiting(let error):
+                    // 断网、解析失败等可能恢复,继续等到限时;到时报这个原因,比「超时」有用。
+                    box.note(error)
                 case .cancelled:
-                    box.resume(.failure(NWConnectionByteStreamError.cancelled))
+                    box.cancelled()
                 default:
                     break
                 }
             }
-            connection.start(queue: .global(qos: .userInitiated))
+            connection.start(queue: .global(qos: qos))
         }
     }
 
@@ -92,9 +105,15 @@ public final class NWConnectionByteStream: ByteStream, @unchecked Sendable {
     }
 }
 
+public extension NWError {
+    var isRefused: Bool { if case .posix(.ECONNREFUSED) = self { true } else { false } }
+}
+
 public enum NWConnectionByteStreamError: Error, Sendable {
     case cancelled
     case connectionClosed
+    /// 一直没连上,被取消时最后已知的原因。
+    case stillWaiting(NWError)
 }
 
 /// A `CheckedContinuation` can only be resumed once; `NWConnection`'s `stateUpdateHandler` can
@@ -103,6 +122,14 @@ public enum NWConnectionByteStreamError: Error, Sendable {
 private final class ByteStreamContinuationBox: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Void, Error>?
+    private var lastProblem: NWError?
+
+    func note(_ error: NWError) { lock.withLock { lastProblem = error } }
+
+    func cancelled() {
+        let problem = lock.withLock { lastProblem }
+        resume(.failure(problem.map(NWConnectionByteStreamError.stillWaiting) ?? .cancelled))
+    }
 
     init(_ continuation: CheckedContinuation<Void, Error>) {
         self.continuation = continuation

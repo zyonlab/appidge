@@ -83,6 +83,7 @@ extension ProxyExtensionProvider {
                 ExtDiag.log("xpc self-check: exit aborted — a new session/self-check started meanwhile")
                 return
             }
+            ExtDiag.persist()
             exit(0)
         }
     }

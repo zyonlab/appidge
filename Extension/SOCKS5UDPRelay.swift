@@ -28,26 +28,25 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
     /// 本条 UDP flow 的连接上下文:泵在这里累计上下行字节(payload 计,不含 SOCKS5 封包头)——
     /// 供活动栏连接行(opened/closed 事件 + 周期回填)展示。provider 建,这里只加数。
     private let context: ConnectionContext
-    /// 进程级计量上报(应用页累计/速率、状态栏合计),与 TCP pump 的 route 同一条管道。
-    /// `XPCFlowTransport.forward` 是纯计量钩子(无 I/O),这里 route 不产生任何二次转发。
-    private let router: FlowRouter?
+    /// 进程级计量(应用页累计/速率、状态栏合计):上行、下行字节。
+    private let onTraffic: @Sendable (Int64, Int64) -> Void
     /// association 建立、泵即将开动时回调一次(provider 据此发 .opened + 进回填注册表)。
     private let onEstablished: @Sendable () -> Void
     // 结束时回调(只触发一次),让 provider 释放对本 relay 的强引用并发结束事件。
-    private let onFinished: @Sendable (_ failed: Bool) -> Void
+    private let onFinished: @Sendable (ConnectionFailureDTO?, ConnectionSideDTO?) -> Void
     private let finishLock = NSLock()
     private var finished = false
 
     init(
         flow: NEAppProxyUDPFlow, proxy: ProxyServerDTO,
-        context: ConnectionContext, router: FlowRouter?,
+        context: ConnectionContext, onTraffic: @escaping @Sendable (Int64, Int64) -> Void,
         onEstablished: @escaping @Sendable () -> Void,
-        onFinished: @escaping @Sendable (_ failed: Bool) -> Void
+        onFinished: @escaping @Sendable (ConnectionFailureDTO?, ConnectionSideDTO?) -> Void
     ) {
         self.flow = flow
         self.proxy = proxy
         self.context = context
-        self.router = router
+        self.onTraffic = onTraffic
         self.control = NWConnectionByteStream(proxyServer: proxy)
         self.onEstablished = onEstablished
         self.onFinished = onFinished
@@ -56,35 +55,35 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
     /// 建立 association 并开泵。失败则关闭 flow(fail-open 不影响其它流量)。
     func start() async {
         do {
-            let relayEndpoint = try await associate()
+            // 与 TCP 拨上游同一套限时和失败归类。
+            let relayEndpoint = try await ProxyTunnel.open(proxy, over: control) { _ in try await self.associate() }
             let relay = NWConnection(to: relayEndpoint, using: .udp)
             self.relay = relay
-            try await openUDP(relay)
+            try await ProxyTunnel.connectDirect(NWConnectionByteStream(connection: relay), limit: .seconds(10))
             onEstablished()
             pumpFlowToRelay()
             pumpRelayToFlow()
         } catch {
             udpLogger.error("UDP ASSOCIATE failed, closing flow: \(String(describing: error), privacy: .public)")
-            teardown(failed: true)
+            teardown(FailureClassifier.classify(error, step: .proxyHandshake, at: proxy))
             flow.closeReadWithError(error)
             flow.closeWriteWithError(error)
         }
     }
 
-    func teardown(failed: Bool = false) {
+    func teardown(_ failure: ConnectionFailureDTO? = nil, endedBy side: ConnectionSideDTO? = nil) {
         finishLock.lock()
         let already = finished
         finished = true
         finishLock.unlock()
         control.close()
         relay?.cancel()
-        if !already { onFinished(failed) } // 触发一次,provider 据此释放引用 + 发结束事件
+        if !already { onFinished(failure, side) } // 触发一次,provider 据此释放引用 + 发结束事件
     }
 
     // MARK: - association handshake（在 TCP 控制连接上）
 
     private func associate() async throws -> NWEndpoint {
-        try await control.open()
         // greeting+认证复用 SOCKS5Handshake 的纯字节;命令用 ASSOCIATE 而非 CONNECT,所以不调
         // SOCKS5Connector.establish(它是 CONNECT),自己走一遍 handshake 到「发命令」这步。
         try await control.write(SOCKS5Handshake.greetingBytes(hasCredentials: proxy.username != nil))
@@ -117,27 +116,12 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
         return reply
     }
 
-    private func openUDP(_ connection: NWConnection) async throws {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            let box = UDPResumeBox(cont)
-            connection.stateUpdateHandler = { state in
-                switch state {
-                case .ready: box.resume(.success(()))
-                case .failed(let error): box.resume(.failure(error))
-                case .cancelled: box.resume(.failure(SOCKS5UDPError.malformed))
-                default: break
-                }
-            }
-            connection.start(queue: .global(qos: .utility))
-        }
-    }
-
     // MARK: - 双向泵
 
     private func pumpFlowToRelay() {
         // NEAppProxyUDPFlow.readDatagrams 现代签名:一批 (Data, NWEndpoint) 元组 + error。
         flow.readDatagrams { [weak self] datagrams, error in
-            guard let self, let datagrams, error == nil else { self?.teardown(failed: error != nil); return }
+            guard let self, let datagrams, error == nil else { self?.teardown(endedBy: .app); return }
             var sent: Int64 = 0
             for (data, endpoint) in datagrams {
                 guard let (host, port) = ProxyDialer.hostPort(from: endpoint),
@@ -152,7 +136,10 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
 
     private func pumpRelayToFlow() {
         relay?.receiveMessage { [weak self] data, _, _, error in
-            guard let self, let data, error == nil else { self?.teardown(failed: error != nil); return }
+            guard let self, let data, error == nil else {
+                self?.teardown(error.map { FailureClassifier.classify($0, step: .transfer) }, endedBy: .remote)
+                return
+            }
             if let decoded = try? SOCKS5UDPDatagram.decode(Array(data)),
                let port = NWEndpoint.Port(rawValue: decoded.port) {
                 let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(decoded.host), port: port)
@@ -163,27 +150,12 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
         }
     }
 
-    /// 双向计量(payload 字节):连接级进 context(活动栏行),进程级经 router 批量上报
+    /// 双向计量(payload 字节):连接级进 context(活动栏行),进程级经 onTraffic 批量上报
     /// (应用页累计/速率)——此前 UDP 完全没计量,应用页对 QUIC/UDP 大户恒 0 的根因。
     private func record(up: Int64, down: Int64) {
         guard up > 0 || down > 0 else { return }
         if up > 0 { context.addUp(up) }
-        if down > 0 { context.addDown(down) }
-        guard let router else { return }
-        let processID = context.processID
-        Task { await router.route(processID: processID, bytesUp: up, bytesDown: down, rule: .proxied, now: Date()) }
-    }
-}
-
-/// `CheckedContinuation` 只能 resume 一次;stateUpdateHandler 可能多次回调,锁守一次性。
-private final class UDPResumeBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<Void, Error>?
-    init(_ continuation: CheckedContinuation<Void, Error>) { self.continuation = continuation }
-    func resume(_ result: Result<Void, Error>) {
-        lock.lock(); defer { lock.unlock() }
-        guard let continuation else { return }
-        self.continuation = nil
-        continuation.resume(with: result)
+        if down > 0 { context.received(down) }
+        onTraffic(up, down)
     }
 }

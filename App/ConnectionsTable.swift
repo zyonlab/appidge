@@ -47,7 +47,8 @@ struct ConnectionsTable: View {
             )
         },
         LiveColumn(id: "host", title: String(localized: "目标"), width: 230, minWidth: 150, sortKey: "host") { entry, _ in
-            LiveCellContent("\(entry.host):\(entry.port)", color: textColor(entry), monospaced: true)
+            LiveCellContent("\(entry.displayHost):\(entry.port)", color: textColor(entry), monospaced: true,
+                            tooltip: entry.insight?.serverName == nil ? nil : "\(entry.host):\(entry.port)")
         },
         LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 112, minWidth: 96,
                    sortKey: "openedAt", isVolatile: true) { entry, _ in status(entry) },
@@ -83,27 +84,14 @@ struct ConnectionsTable: View {
 
     /// 图标 + 语义色 + 文案一起呈现(不靠颜色单独区分)。存活时长按分钟粒度,不逐秒跳动。
     private static func status(_ entry: ConnectionLogEntry) -> LiveCellContent {
+        let outcome = ConnectionOutcome(entry)
+        let isOpen = entry.phase == .opened && entry.rule != .observe
         let time = TrafficFormat.time(entry.openedAt)
-        // 观测 = 只登记「它连了哪里」,生命周期与字节数跟踪不到——显示「已放行」而非「已关闭」。
-        if entry.rule == .observe {
-            return LiveCellContent(String(localized: "已放行"), color: Theme.observe, icon: SymbolCache.image("eye"), iconTint: Theme.observe,
-                                   tooltip: String(localized: "观测:记录后放行,不接管数据通路,无时长/字节跟踪 · \(time) 记录"))
-        }
-        switch entry.phase {
-        case .opened:
-            return LiveCellContent(
-                TrafficFormat.age(Date().timeIntervalSince(entry.openedAt)), color: Theme.ok,
-                icon: SymbolCache.image("circle.fill"), iconTint: Theme.ok, tooltip: String(localized: "活动 · 自 \(time) 建立")
-            )
-        case .closed:
-            return LiveCellContent(
-                String(localized: "已关闭"), color: Theme.muted, icon: SymbolCache.image("checkmark.circle"),
-                iconTint: Theme.muted, tooltip: String(localized: "已关闭 · \(time) 建立")
-            )
-        case .failed:
-            return LiveCellContent(String(localized: "失败"), color: Theme.block, icon: SymbolCache.image("xmark.octagon"),
-                                   iconTint: Theme.block, tooltip: String(localized: "失败 / 被拦截"))
-        }
+        return LiveCellContent(
+            isOpen ? TrafficFormat.age(Date().timeIntervalSince(entry.openedAt)) : outcome.title,
+            color: outcome.color, icon: SymbolCache.image(outcome.symbol), iconTint: outcome.color,
+            tooltip: [outcome.explanation ?? outcome.title, String(localized: "开始于 \(time)")].joined(separator: "\n")
+        )
     }
 
     private static func menu(for entries: [ConnectionLogEntry], store: Store) -> NSMenu? {

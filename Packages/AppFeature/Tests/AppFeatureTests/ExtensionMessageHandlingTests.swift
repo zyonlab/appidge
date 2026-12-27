@@ -124,6 +124,26 @@ struct ExtensionMessageHandlingTests {
         #expect(unnamedEntry.processDisplayName == nil)
     }
 
+    @Test("失败原因、依据、耗时逐项传到 Core;两边的枚举一一对应")
+    func connectionInsightMaps() {
+        var insight = ConnectionInsightDTO(decision: .matchRule, ruleID: "r1", isUDP: true)
+        insight.serverName = "example.com"
+        insight.connectMillis = 12
+        insight.firstByteMillis = 34
+        insight.failure = ConnectionFailureDTO(step: .proxyTarget, cause: .rejected, at: "h:1", detail: "HTTP 502")
+        insight.endedBy = .remote
+        let mapped = Core.ConnectionInsight(insight)
+        #expect(mapped.decision == .matchRule)
+        #expect(mapped.ruleID == "r1" && mapped.isUDP && mapped.serverName == "example.com")
+        #expect(mapped.connectMillis == 12 && mapped.firstByteMillis == 34 && mapped.endedBy == .remote)
+        #expect(mapped.failure == .init(step: .proxyTarget, cause: .rejected, at: "h:1", detail: "HTTP 502"))
+
+        #expect(FailureStepDTO.allCases.map(\.rawValue) == ConnectionFailure.Step.allCases.map(\.rawValue))
+        #expect(FailureCauseDTO.allCases.map(\.rawValue) == ConnectionFailure.Cause.allCases.map(\.rawValue))
+        #expect(DecisionSourceDTO.allCases.map(\.rawValue) == DecisionSource.allCases.map(\.rawValue))
+        #expect(ConnectionSideDTO.allCases.map(\.rawValue) == ConnectionSide.allCases.map(\.rawValue))
+    }
+
     @Test("loopDetected maps to a loopWarningRaised action carrying the signature")
     func loopDetectedMapsToWarning() {
         let actions = ExtensionMessageHandling.actions(for: .loopDetected(

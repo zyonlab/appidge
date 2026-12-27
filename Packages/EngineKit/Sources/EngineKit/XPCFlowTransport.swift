@@ -21,6 +21,8 @@ public final class XPCFlowTransport: NSObject, Transport, ExtensionXPCProtocol, 
     private let lock = NSLock()
     private var appMessageHandler: (@Sendable (AppToExtensionMessage) -> Void)?
     private var currentConnection: NSXPCConnection?
+    /// app 暂时不在时的连接结束事件,连上后补发。
+    private var backlog = EventBacklog(capacity: 500)
     private var listener: NSXPCListener?
     /// app 每次(重)连上时自动投递给它的一条消息(如扩展版本握手 `.extensionReady`)——
     /// 让 app 一连上就知道"是哪个 provider 实例在服务",据此检测会话是否绑在旧扩展上。
@@ -60,9 +62,11 @@ public final class XPCFlowTransport: NSObject, Transport, ExtensionXPCProtocol, 
     /// 或连接已失效）就静默不发——跟 ``NEFlowTransport.deliver`` 在拿不到 UserDefaults
     /// 时直接 return 的容错哲学一致，`deliver` 签名本来就不 throw。
     public func deliver(_ message: ExtensionToAppMessage) async {
-        guard let data = try? JSONEncoder().encode(message) else { return }
-        let connection = lock.withLock { currentConnection }
-        guard let connection else { return }
+        let connection = lock.withLock {
+            if currentConnection == nil { backlog.store(message) }
+            return currentConnection
+        }
+        guard let connection, let data = try? JSONEncoder().encode(message) else { return }
         let proxy = connection.remoteObjectProxyWithErrorHandler { _ in
             // App 端不可达（尚未连接、已断开）：静默丢弃，不崩溃。
         } as? AppXPCProtocol
@@ -176,14 +180,16 @@ public final class XPCFlowTransport: NSObject, Transport, ExtensionXPCProtocol, 
             self?.clearConnection(newConnection)
         }
 
-        let ready = lock.withLock { () -> ExtensionToAppMessage? in
+        let missed = lock.withLock {
             currentConnection = newConnection
-            return readyMessage
+            return (readyMessage.map { [$0] } ?? []) + backlog.takeAll()
         }
         newConnection.resume()
         // app 一连上就投递握手消息(如扩展版本),让它立刻能判断会话绑的是不是最新 provider。
-        if let ready, let data = try? JSONEncoder().encode(ready) {
-            (newConnection.remoteObjectProxyWithErrorHandler { _ in } as? AppXPCProtocol)?.send(data)
+        // 之后补上它不在时结束的连接。
+        let app = missed.isEmpty ? nil : newConnection.remoteObjectProxyWithErrorHandler { _ in } as? AppXPCProtocol
+        for message in missed {
+            if let data = try? JSONEncoder().encode(message) { app?.send(data) }
         }
         return true
     }

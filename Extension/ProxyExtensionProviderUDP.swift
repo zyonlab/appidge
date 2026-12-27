@@ -20,6 +20,7 @@ struct UDPRelayOrigin {
     /// flow 的**初始**远端(UDP flow 可向多端点发包,连接行以首个端点代表,同 NE 的 flow 归组语义)。
     let host: String?
     let port: UInt16?
+    let insight: ConnectionInsightDTO
 }
 
 extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
@@ -70,6 +71,11 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
             return false // 不接管,UDP 原生直连。
         case .block:
             flowLogger.log("blocking UDP flow from \(sourceID, privacy: .public)")
+            emitObservedFlow(
+                processID: ProcessIdentifierDTO(sourceID),
+                displayName: sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
+                host: hostPort?.0, port: hostPort?.1, rule: .block, insight: udpInsight(sourceID, blocked: true)
+            )
             flow.open(withLocalFlowEndpoint: nil) { error in
                 flow.closeReadWithError(error)
                 flow.closeWriteWithError(error)
@@ -80,6 +86,12 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
                 flow: flow, active: active, sourceID: sourceID, sourcePath: sourcePath, hostPort: hostPort
             )
         }
+    }
+
+    private func udpInsight(_ sourceID: String, blocked: Bool) -> ConnectionInsightDTO {
+        UDPFlowPolicy.insight(
+            app: sourceID, matchRules: matchRules, perProcessRule: perProcessRules[sourceID], blocked: blocked
+        )
     }
 
     /// `.proxy` 分支的落地(从 `blockOrAllowUDPFlow` 抽出压 function_body_length):
@@ -97,7 +109,7 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
         let origin = UDPRelayOrigin(
             processID: ProcessIdentifierDTO(sourceID),
             displayName: sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
-            host: hostPort?.0, port: hostPort?.1
+            host: hostPort?.0, port: hostPort?.1, insight: udpInsight(sourceID, blocked: false)
         )
         startUDPRelay(flow: flow, proxy: active, origin: origin)
         return true
@@ -107,32 +119,32 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
     /// 被 @Sendable 的 onFinished 捕获(不像捕获 relay 变量那样触发并发告警)。
     ///
     /// 计量与可见性(此前 UDP 两者皆无):按 flow 建 ``ConnectionContext``——association 建立后发
-    /// .opened 并进周期字节回填注册表,中继泵双向计数(连接行)+ 经 router 批量上报(应用页/状态栏),
+    /// .opened 并进周期字节回填注册表,中继泵双向计数(连接行)+ 经 meter 批量上报(应用页/状态栏),
     /// 结束时发 closed/failed(经 emitClose,自动出注册表)。host/port 取 flow 的**初始**远端
     /// (UDP flow 可向多个端点发包,连接行以首个端点代表这条 flow,同 NE 的 flow 归组语义)。
     func startUDPRelay(flow: NEAppProxyUDPFlow, proxy: ProxyServerDTO, origin: UDPRelayOrigin) {
         let id = UUID().uuidString
         let context = ConnectionContext(
             id: id, processID: origin.processID, host: origin.host ?? "?", port: origin.port ?? 0,
-            rule: .proxied, proxyKind: .socks5,
-            upstreamLabel: "\(proxy.host):\(proxy.port)", upstreamKind: .single,
-            openedAt: Date(), processDisplayName: origin.displayName
+            rule: .proxied, upstream: .init(proxyKind: .socks5, label: "\(proxy.host):\(proxy.port)", mode: .single),
+            insight: origin.insight, processDisplayName: origin.displayName
         )
         let relay = SOCKS5UDPRelay(
-            flow: flow, proxy: proxy, context: context, router: router,
+            flow: flow, proxy: proxy, context: context,
+            onTraffic: { [weak self] in self?.meterTraffic(context.processID, up: $0, down: $1) },
             onEstablished: { [weak self] in
-                guard let self else { return }
-                self.emitConnectionEvent(context, phase: .opened)
-                self.registerActiveContext(context)
+                context.connected()
+                self?.emitConnectionEvent(context, phase: .opened)
             },
-            onFinished: { [weak self] failed in
+            onFinished: { [weak self] failure, side in
                 guard let self else { return }
                 self.configLock.withLock { _ = self.storedUDPRelays.removeValue(forKey: id) }
                 // association 没建立就失败的没发过 .opened,这里发 failed 让这条 flow 照样可见。
-                self.emitClose(context, failed: failed)
+                self.emitClose(context, failure: failure, endedBy: side)
             }
         )
         configLock.withLock { storedUDPRelays[id] = relay }
+        registerActiveContext(context)
         Task { await relay.start() }
     }
 }

@@ -1,6 +1,8 @@
 import Foundation
 
 public enum ConnectionPhaseDTO: String, Sendable, Equatable, Codable {
+    /// 还在拨号(超过约 1 秒才上报,正常连接不多发这一条)。
+    case connecting
     case opened
     case closed
     case failed
@@ -38,6 +40,8 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
     /// `sourceAppSigningIdentifier` 往往是没有意义的 `a.out`,这个字段给 UI 一个更可读的兜底。
     /// 解不出可执行文件路径时为 nil,调用方回落到 `processID.value`。
     public let processDisplayName: String?
+    /// 走法依据、耗时、失败原因。旧扩展不带这个字段,解码为 nil。
+    public let insight: ConnectionInsightDTO?
 
     public init(
         id: String,
@@ -52,7 +56,8 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
         openedAt: Date = Date(timeIntervalSince1970: 0),
         processDisplayName: String? = nil,
         upstreamLabel: String? = nil,
-        upstreamKind: UpstreamKindDTO? = nil
+        upstreamKind: UpstreamKindDTO? = nil,
+        insight: ConnectionInsightDTO? = nil
     ) {
         self.id = id
         self.processID = processID
@@ -67,5 +72,6 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
         self.processDisplayName = processDisplayName
         self.upstreamLabel = upstreamLabel
         self.upstreamKind = upstreamKind
+        self.insight = insight
     }
 }

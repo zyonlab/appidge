@@ -59,6 +59,29 @@ struct ConnectionLogReducerTests {
         #expect(state.connectionLog[0].phase == .closed)         // a updated
     }
 
+    @Test("连接中 → 活动 → 结束,只进不退;重启后没连上的不再显示连接中")
+    func connectingPhase() {
+        var state = AppState()
+        for phase in [ConnectionPhase.connecting, .opened, .connecting] {
+            (state, _) = Reducer.reduce(state, .connectionEventReceived(entry("c1", phase: phase)))
+        }
+        #expect(state.connectionLog.map(\.phase) == [.opened])
+        (state, _) = Reducer.reduce(state, .connectionEventReceived(entry("c1", phase: .failed)))
+        (state, _) = Reducer.reduce(state, .connectionEventReceived(entry("c1", phase: .connecting)))
+        #expect(state.connectionLog.map(\.phase) == [.failed])
+        #expect(entry("c2", phase: .connecting).normalizedForRestore().phase == .closed)
+        #expect(entry("c2", phase: .connecting).isLive)
+        #expect(!entry("c2", phase: .closed).isLive)
+    }
+
+    @Test("走了代理、发出过数据却一个字节都没收到:无响应;直连、没发过、还开着的都不算")
+    func noReply() {
+        #expect(entry("a", phase: .closed, up: 500).endedWithoutReply)
+        #expect(!entry("a", phase: .closed, up: 500, down: 1).endedWithoutReply)
+        #expect(!entry("a", phase: .closed).endedWithoutReply)
+        #expect(!entry("a", phase: .opened, up: 500).endedWithoutReply)
+    }
+
     @Test("the log is capped: appending beyond the cap drops the oldest")
     func capped() {
         var state = AppState()

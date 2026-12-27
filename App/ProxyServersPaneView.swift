@@ -207,7 +207,7 @@ private struct ProxyUsage {
         }
         let address = "\(server.host):\(server.port)"
         connections = state.connectionLog.count { entry in
-            entry.phase == .opened && entry.upstreamLabel?.components(separatedBy: " → ").contains(address) == true
+            entry.isLive && entry.upstreamLabel?.components(separatedBy: " → ").contains(address) == true
         }
     }
 }

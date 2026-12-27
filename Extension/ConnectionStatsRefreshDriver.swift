@@ -17,7 +17,7 @@ extension ProxyExtensionProvider {
     /// 回填节奏。2s:足够「看得到长连接在动」,又比 flowStats 的 500ms 粗一档,不放大事件洪流。
     private static let statsRefreshInterval: TimeInterval = 2.0
 
-    /// 连接进入活跃注册表(emit .opened 之后调用)。
+    /// 连接进入活跃注册表(开始拨号时调用)。
     func registerActiveContext(_ context: ConnectionContext) {
         configLock.withLock { storedActiveContexts[context.id] = context }
     }
@@ -38,6 +38,7 @@ extension ProxyExtensionProvider {
                 try? await Task.sleep(nanoseconds: UInt64(Self.statsRefreshInterval * 1_000_000_000))
                 guard !Task.isCancelled else { return }
                 self?.refreshActiveConnectionStats()
+                await self?.flushTraffic()
                 // 配置对账心跳搭同一个 2s tick(30 tick ≈ 60s 上报一次指纹),不另起定时器体系。
                 self?.tickConfigFingerprintHeartbeat()
             }
@@ -67,6 +68,17 @@ extension ProxyExtensionProvider {
         for context in due where !context.isClosed {
             emitConnectionEvent(context, phase: .opened)
         }
+        let now = ProcessInfo.processInfo.systemUptime
+        for context in configLock.withLock({ Array(storedActiveContexts.values) }) {
+            // 正常连接远不到 1 秒,不会多发事件;拨得久的才显示「连接中」。
+            if context.shouldAnnounceDialing() { emitConnectionEvent(context, phase: .connecting) }
+            context.relay?.closeIfLingering(now: now)
+        }
+    }
+
+    /// 带走停止传输后剩下的字节。
+    private func flushTraffic() async {
+        await router?.record(meter.drain(now: ProcessInfo.processInfo.systemUptime) ?? [], now: Date())
     }
 
     // MARK: - 配置对账上报(第 2 层闭环的扩展侧;心跳挂本文件的 2s tick,故编排也放这里)

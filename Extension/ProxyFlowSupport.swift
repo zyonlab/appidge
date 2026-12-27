@@ -1,5 +1,7 @@
 import Foundation
+import Network
 import NetworkExtension
+import EngineKit
 import IPCContract
 
 /// 透明代理的网络设置构造(放 provider 类外,免得撑大类体)。remote/local 均 nil ⇒ 匹配所有
@@ -47,67 +49,151 @@ struct FlowOrigin {
     let rule: ProxyRuleDTO
     /// `rule == .proxied` 时命中规则指定走哪个上游 server 的 id;nil = 跟随全局活动 server / 路由模式。
     let proxyServerID: String?
+    /// 走法的依据(哪条规则 / 默认),随连接事件上报。
+    let insight: ConnectionInsightDTO
 }
 
-/// 单条连接的上下文:身份 + 目标 + 决策(rule/proxyKind)+ 累计字节 + 结束只发一次的闸门。
-/// pump 回调从不同队列并发访问字节计数,用锁保护;`@unchecked Sendable` 显式担这份线程安全。
+/// 一条 flow 的判定:怎么处理、写进诊断日志的原因、上报给 app 的依据(nil = 不必让用户看到)。
+struct FlowVerdict {
+    let decision: TCPFlowDecision
+    let log: String
+    let insight: ConnectionInsightDTO?
+
+    init(_ decision: TCPFlowDecision, _ log: String, _ insight: ConnectionInsightDTO? = nil) {
+        self.decision = decision
+        self.log = log
+        self.insight = insight
+    }
+
+    init(_ decision: TCPFlowDecision, _ log: String, _ source: DecisionSourceDTO) {
+        self.init(decision, log, ConnectionInsightDTO(decision: source))
+    }
+}
+
+/// 单条连接的上下文:身份 + 目标 + 决策 + 累计字节与耗时 + 结束只发一次的闸门。
+/// 拨号任务、转发回调、2 秒节拍并发访问,可变部分全部用锁保护。
 final class ConnectionContext: @unchecked Sendable {
+    /// 走的哪台上游。拨号前按路由模式估计,拨号后换成**实际用的那台**。
+    struct Upstream {
+        var proxyKind: ProxyKindDTO?
+        /// 内容部分(host:port 或 `A → B`,语言中立);模式前缀由 app 本地化。直连为 nil。
+        var label: String?
+        var mode: UpstreamKindDTO?
+    }
+
     let id: String
     let processID: ProcessIdentifierDTO
     let host: String
     let port: UInt16
     let rule: ProxyRuleDTO
-    /// 拨号前按路由模式估计;拨号后(负载均衡/单台)回填成**实际用的那台**的协议,故为 var。
-    var proxyKind: ProxyKindDTO?
-    /// 上游标签的**内容部分**(host:port 或 `A → B`,语言中立);模式前缀由 app 本地化。直连为 nil。拨号后回填,故 var。
-    var upstreamLabel: String?
-    /// 上游路由模式(供 app 本地化前缀);单台 = .single,直连 = nil。拨号后回填实际模式,故 var。
-    var upstreamKind: UpstreamKindDTO?
     /// 连接建立时间戳,进每条 ConnectionEventDTO(app 侧据此排序 + 显示时间列)。
     let openedAt: Date
-    /// 逐连接抓包写入器(抓包开关关时为 nil)。pump 往它写上下行字节,teardown 时 close。
+    /// 逐连接抓包写入器(抓包开关关时为 nil)。
     let capture: PacketCaptureWriter?
-    /// 人类可读的进程名,原样透传进 ConnectionEventDTO(见 `FlowOrigin.displayName` 的注释)。
+    /// 人类可读的进程名(见 `FlowOrigin.displayName` 的注释)。
     let processDisplayName: String?
+    /// 弱引用:转发由自己挂起的读回调持有,这里只供 2 秒节拍收拾半关闭的连接。
+    weak var relay: TCPRelay? {
+        get { lock.withLock { storedRelay } }
+        set { lock.withLock { storedRelay = newValue } }
+    }
 
     private let lock = NSLock()
+    private let startedAt = ProcessInfo.processInfo.systemUptime
+    private weak var storedRelay: TCPRelay?
+    private var storedUpstream: Upstream
+    private var insight: ConnectionInsightDTO
+    private var connectedAt: TimeInterval?
+    private var announced = false
     private var up: Int64 = 0
     private var down: Int64 = 0
     private var closed = false
 
     init(
-        id: String, processID: ProcessIdentifierDTO, host: String, port: UInt16,
-        rule: ProxyRuleDTO, proxyKind: ProxyKindDTO?,
-        upstreamLabel: String? = nil, upstreamKind: UpstreamKindDTO? = nil,
-        openedAt: Date, capture: PacketCaptureWriter? = nil,
-        processDisplayName: String? = nil
+        id: String = UUID().uuidString, processID: ProcessIdentifierDTO, host: String, port: UInt16,
+        rule: ProxyRuleDTO, upstream: Upstream, insight: ConnectionInsightDTO,
+        capture: PacketCaptureWriter? = nil, processDisplayName: String? = nil
     ) {
-        self.upstreamKind = upstreamKind
         self.id = id
         self.processID = processID
         self.host = host
         self.port = port
         self.rule = rule
-        self.proxyKind = proxyKind
-        self.upstreamLabel = upstreamLabel
-        self.openedAt = openedAt
+        storedUpstream = upstream
+        self.insight = insight
+        openedAt = Date()
         self.capture = capture
         self.processDisplayName = processDisplayName
     }
 
-    func addUp(_ n: Int64) { lock.withLock { up += n } }
-    func addDown(_ n: Int64) { lock.withLock { down += n } }
+    var upstream: Upstream {
+        get { lock.withLock { storedUpstream } }
+        set { lock.withLock { storedUpstream = newValue } }
+    }
+
+    /// 拨号(含握手)完成。
+    func connected() {
+        lock.withLock {
+            let now = ProcessInfo.processInfo.systemUptime
+            connectedAt = now
+            insight.connectMillis = Int((now - startedAt) * 1000)
+        }
+    }
+
+    /// 拨了一会儿还没结果:该让用户看见了。每条连接只返回一次 true。
+    func shouldAnnounceDialing() -> Bool {
+        lock.withLock {
+            guard !closed, !announced, connectedAt == nil, ProcessInfo.processInfo.systemUptime - startedAt >= 1 else { return false }
+            announced = true
+            return true
+        }
+    }
+
+    /// 发出一块。应用直接连 IP 时,从第一块里读域名。
+    func sent(_ data: Data) {
+        let isFirst = lock.withLock {
+            defer { up += Int64(data.count) }
+            return up == 0
+        }
+        guard isFirst, IPv4Address(host) != nil || host.contains(":"), let name = TLSServerName.parse(data) else { return }
+        lock.withLock { insight.serverName = name }
+    }
+
+    func addUp(_ count: Int64) { lock.withLock { up += count } }
+
+    func received(_ count: Int64) {
+        lock.withLock {
+            if down == 0, let connectedAt {
+                insight.firstByteMillis = Int((ProcessInfo.processInfo.systemUptime - connectedAt) * 1000)
+            }
+            down += count
+        }
+    }
+
     func snapshotBytes() -> (up: Int64, down: Int64) { lock.withLock { (up, down) } }
 
-    /// 是否已走过 markClosedOnce(周期字节回填据此跳过已关闭的连接,不再重发 .opened)。
+    /// 是否已结束(周期字节回填据此跳过,不再重发 .opened)。
     var isClosed: Bool { lock.withLock { closed } }
 
     /// 第一次调用返回 true(该发结束事件),之后都返回 false。
-    func markClosedOnce() -> Bool {
+    func finish(failure: ConnectionFailureDTO?, endedBy: ConnectionSideDTO?) -> Bool {
         lock.withLock {
-            if closed { return false }
+            guard !closed else { return false }
             closed = true
+            insight.failure = failure
+            insight.endedBy = endedBy
             return true
+        }
+    }
+
+    func event(_ phase: ConnectionPhaseDTO) -> ConnectionEventDTO {
+        lock.withLock {
+            ConnectionEventDTO(
+                id: id, processID: processID, targetHost: host, targetPort: port,
+                rule: rule, proxyKind: storedUpstream.proxyKind, phase: phase, bytesUp: up, bytesDown: down,
+                openedAt: openedAt, processDisplayName: processDisplayName,
+                upstreamLabel: storedUpstream.label, upstreamKind: storedUpstream.mode, insight: insight
+            )
         }
     }
 }

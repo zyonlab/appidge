@@ -42,7 +42,8 @@ extension Reducer {
             // Task 投递无序,关闭事件可能先落地——已 closed/failed 的行整行保留(关闭时的字节是
             // 最终值,必然 ≥ 迟到快照),否则该行会永远显示"活动"绿点。
             let existing = state.connectionLog[index]
-            if entry.phase == .opened, existing.phase != .opened {
+            // 「连接中」同理:迟到了也不能盖掉已建立的行。阶段只进不退。
+            if entry.isLive, existing.phase != entry.phase, existing.phase != .connecting {
                 return state
             }
             state.connectionLog[index] = entry

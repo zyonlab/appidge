@@ -145,6 +145,25 @@ struct CodableRoundTripTests {
         #expect(try roundTrip(direct) == direct)
     }
 
+    @Test("连接的「为什么」可往返;旧扩展发来的事件没有这个字段也能解码")
+    func connectionInsightRoundTrip() throws {
+        var insight = ConnectionInsightDTO(decision: .matchRule, ruleID: "r1")
+        insight.serverName = "example.com"
+        insight.connectMillis = 12
+        insight.failure = ConnectionFailureDTO(step: .proxyTarget, cause: .refused, at: "h:1")
+        insight.endedBy = .remote
+        let event = ConnectionEventDTO(
+            id: "i", processID: ProcessIdentifierDTO("p"), targetHost: "h", targetPort: 80,
+            rule: .proxied, proxyKind: nil, phase: .connecting, bytesUp: 0, bytesDown: 0, insight: insight
+        )
+        #expect(try roundTrip(event) == event)
+
+        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String: Any])
+        object["insight"] = nil
+        let old = try JSONDecoder().decode(ConnectionEventDTO.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(old.insight == nil)
+    }
+
     @Test("ConnectionEventDTO carries an optional processDisplayName, round-trips with and without it")
     func connectionEventProcessDisplayNameRoundTrip() throws {
         let named = ConnectionEventDTO(

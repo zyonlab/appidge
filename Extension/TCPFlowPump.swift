@@ -2,63 +2,47 @@ import Foundation
 import Network
 @preconcurrency import NetworkExtension
 import EngineKit
+import IPCContract
 
-/// TCP flow 的双向 pump,拆到单独文件里(压 provider 主文件的行数)。读一端、写另一端、按方向
-/// 计量、可选抓包,任一端出错/结束就关流并发一次结束事件(`emitClose`,已放宽到 internal 供跨文件调用)。
+/// 应用这一侧的 flow 作为转发的一端;双向转发本体在 ``EngineKit/TCPRelay``(有测试)。
+struct TCPFlowEndpoint: RelayEndpoint {
+    let flow: NEAppProxyTCPFlow
+
+    func read(_ completion: @escaping @Sendable (Data?, (any Error)?) -> Void) { flow.readData(completionHandler: completion) }
+    func write(_ data: Data, _ completion: @escaping @Sendable ((any Error)?) -> Void) {
+        flow.write(data, withCompletionHandler: completion)
+    }
+    func finishWriting() { flow.closeWriteWithError(nil) }
+    func close(_ error: (any Error)?) {
+        flow.closeReadWithError(error)
+        flow.closeWriteWithError(error)
+    }
+}
+
 extension ProxyExtensionProvider {
-    func pumpClientToRemote(
-        tcpFlow: NEAppProxyTCPFlow,
-        remote: NWConnection,
-        context: ConnectionContext,
-        router: FlowRouter
-    ) {
-        tcpFlow.readData { [weak self] data, error in
-            guard let self, let data, error == nil, !data.isEmpty else {
-                remote.cancel()
-                tcpFlow.closeReadWithError(error)
-                self?.emitClose(context, failed: error != nil)
-                return
+    func startRelay(_ tcpFlow: NEAppProxyTCPFlow, _ remote: NWConnection, context: ConnectionContext) {
+        let relay = TCPRelay(
+            app: TCPFlowEndpoint(flow: tcpFlow), remote: NWConnectionEndpoint(remote),
+            onData: { [weak self] side, data in
+                let count = Int64(data.count)
+                if side == .app { context.sent(data) } else { context.received(count) }
+                context.capture?.write(outbound: side == .app, data)
+                self?.meterTraffic(context.processID, up: side == .app ? count : 0, down: side == .app ? 0 : count)
+            },
+            onEnd: { [weak self] end in
+                // 应用自己断开不算失败。
+                let failure = end.side == .remote ? end.error.map { FailureClassifier.classify($0, step: .transfer) } : nil
+                self?.emitClose(context, failure: failure, endedBy: end.side == .app ? .app : .remote)
             }
-            remote.send(content: data, completion: .contentProcessed { sendError in
-                guard sendError == nil else {
-                    remote.cancel()
-                    tcpFlow.closeReadWithError(sendError)
-                    self.emitClose(context, failed: true)
-                    return
-                }
-                context.addUp(Int64(data.count))
-                context.capture?.write(outbound: true, data)
-                Task { await router.route(processID: context.processID, bytesUp: Int64(data.count), bytesDown: 0, rule: context.rule, now: Date()) }
-                self.pumpClientToRemote(tcpFlow: tcpFlow, remote: remote, context: context, router: router)
-            })
-        }
+        )
+        context.relay = relay
+        relay.start()
     }
 
-    func pumpRemoteToClient(
-        tcpFlow: NEAppProxyTCPFlow,
-        remote: NWConnection,
-        context: ConnectionContext,
-        router: FlowRouter
-    ) {
-        remote.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
-            guard let self, let data, error == nil, !data.isEmpty else {
-                tcpFlow.closeWriteWithError(error)
-                if isComplete { remote.cancel() }
-                self?.emitClose(context, failed: error != nil)
-                return
-            }
-            tcpFlow.write(data) { writeError in
-                guard writeError == nil else {
-                    remote.cancel()
-                    tcpFlow.closeWriteWithError(writeError)
-                    self.emitClose(context, failed: true)
-                    return
-                }
-                context.addDown(Int64(data.count))
-                context.capture?.write(outbound: false, data)
-                Task { await router.route(processID: context.processID, bytesUp: 0, bytesDown: Int64(data.count), rule: context.rule, now: Date()) }
-                self.pumpRemoteToClient(tcpFlow: tcpFlow, remote: remote, context: context, router: router)
-            }
-        }
+    /// 应用级计量:锁内累加,每 0.25 秒才交一批给 router;尾巴由 2 秒节拍带走。
+    func meterTraffic(_ processID: ProcessIdentifierDTO, up: Int64, down: Int64) {
+        guard let batch = meter.add(processID, up: up, down: down, now: ProcessInfo.processInfo.systemUptime),
+              let router else { return }
+        Task { await router.record(batch, now: Date()) }
     }
 }

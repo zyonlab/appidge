@@ -163,7 +163,7 @@ enum TakeoverActions {
 }
 
 extension AppState {
-    var activeConnectionCount: Int { connectionLog.count { $0.phase == .opened } }
+    var activeConnectionCount: Int { connectionLog.count(where: \.isLive) }
     var trafficTotals: (up: Int64, down: Int64) { TrafficStatsAggregator.totals(Array(processes.values)) }
     var trafficRate: (up: Double, down: Double) {
         processes.values.reduce(into: (0, 0)) { total, process in

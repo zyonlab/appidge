@@ -63,6 +63,28 @@ import Core
         #expect(journal.events.first?.count == 5)
     }
 
+    @Test("因为 UDP 代理不了而拦的不算用户的拦截,也不算规则命中;扩展给了规则就以它为准") func udpPolicy() {
+        var journal = journal()
+        let rules = [ProxyMatchRule(id: RuleID("r"), appPattern: "*", hostPattern: "*", portRange: nil, action: .proxied)]
+        var quic = entry("q", rule: .block, phase: .closed)
+        quic.insight = ConnectionInsight(decision: .udpPolicy, isUDP: true)
+        journal.record([quic, quic], rules: rules, now: morning)
+        #expect(!journal.events.contains { $0.kind == .blocked })
+        #expect(journal.hits(of: RuleID("r")) == 0)
+        var known = entry("k")
+        known.insight = ConnectionInsight(decision: .matchRule, ruleID: "other")
+        journal.record([known], rules: rules, now: morning)
+        #expect(journal.hits(of: RuleID("other")) == 1)
+        #expect(journal.hits(of: RuleID("r")) == 0)
+    }
+
+    @Test("连接中到活动仍是同一条") func connectingCountsOnce() {
+        var journal = journal()
+        let rules = [ProxyMatchRule(id: RuleID("r"), appPattern: "*", hostPattern: "*", portRange: nil, action: .proxied)]
+        journal.record([entry("1", phase: .connecting), entry("1"), entry("1", phase: .closed)], rules: rules, now: morning)
+        #expect(journal.hits(of: RuleID("r")) == 1)
+    }
+
     @Test("同一目标当天累计发出超过 50 MB 才值得看,且只记一条") func largeSend() {
         var journal = journal()
         journal.remember(ProcessID("com.a"))

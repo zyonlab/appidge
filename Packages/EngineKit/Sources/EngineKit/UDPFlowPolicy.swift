@@ -70,6 +70,17 @@ public enum UDPFlowPolicy {
         }
     }
 
+    /// 一条被拦或走代理的 UDP 为什么这样:规则直接要拦的归规则;规则要代理、却因 UDP 策略拦下的归策略。
+    public static func insight(
+        app: String, matchRules: [MatchRuleDTO], perProcessRule: ProxyRuleDTO?, blocked: Bool
+    ) -> ConnectionInsightDTO {
+        let matched = RuleMatcher.firstAppLevelRule(matchRules, app: app)
+        if blocked, (matched?.rule ?? perProcessRule) != .block {
+            return ConnectionInsightDTO(decision: .udpPolicy, isUDP: true)
+        }
+        return ConnectionInsightDTO(decision: matched == nil ? .processRule : .matchRule, ruleID: matched?.id, isUDP: true)
+    }
+
     /// 目的地类硬闸(见 `disposition` 文档的「目的地硬闸先于一切规则」):DNS(53)/回环/
     /// 私网&链路本地/组播&广播 → 永远放行直连。host 为 nil 时只有端口 53 可判。
     private static func destinationIsHardAllowed(host: String?, port: UInt16?) -> Bool {

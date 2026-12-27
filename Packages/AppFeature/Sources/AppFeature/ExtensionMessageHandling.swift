@@ -35,21 +35,7 @@ public enum ExtensionMessageHandling {
             return [.engineFailure(reason: reason)]
 
         case .connectionEvent(let event):
-            return [.connectionEventReceived(Core.ConnectionLogEntry(
-                id: event.id,
-                processID: Core.ProcessID(event.processID.value),
-                host: event.targetHost,
-                port: event.targetPort,
-                rule: coreRule(from: event.rule),
-                proxyKind: event.proxyKind.map(coreKind(from:)),
-                phase: corePhase(from: event.phase),
-                bytesUp: event.bytesUp,
-                bytesDown: event.bytesDown,
-                openedAt: event.openedAt,
-                processDisplayName: event.processDisplayName,
-                upstreamLabel: event.upstreamLabel,
-                upstreamKind: event.upstreamKind.map(coreUpstreamKind(from:))
-            ))]
+            return [.connectionEventReceived(entry(from: event))]
 
         case .loopDetected(let signature, let processID, let executablePath):
             return [.loopWarningRaised(
@@ -66,6 +52,25 @@ public enum ExtensionMessageHandling {
         case .extensionReady(let version):
             return [.extensionVersionReported(version)]
         }
+    }
+
+    private static func entry(from event: IPCContract.ConnectionEventDTO) -> Core.ConnectionLogEntry {
+        Core.ConnectionLogEntry(
+        id: event.id,
+        processID: Core.ProcessID(event.processID.value),
+        host: event.targetHost,
+        port: event.targetPort,
+        rule: coreRule(from: event.rule),
+        proxyKind: event.proxyKind.map(coreKind(from:)),
+        phase: corePhase(from: event.phase),
+        bytesUp: event.bytesUp,
+        bytesDown: event.bytesDown,
+        openedAt: event.openedAt,
+        processDisplayName: event.processDisplayName,
+        upstreamLabel: event.upstreamLabel,
+        upstreamKind: event.upstreamKind.map(coreUpstreamKind(from:)),
+        insight: event.insight.map(Core.ConnectionInsight.init)
+    )
     }
 
     /// 以下都是穷举 switch（不带 default）：对应 DTO 以后新增 case 时这里编译报错，不会悄悄漏映射。
@@ -87,6 +92,7 @@ public enum ExtensionMessageHandling {
 
     private static func corePhase(from dto: IPCContract.ConnectionPhaseDTO) -> Core.ConnectionPhase {
         switch dto {
+        case .connecting: .connecting
         case .opened: .opened
         case .closed: .closed
         case .failed: .failed

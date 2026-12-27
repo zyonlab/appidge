@@ -1,6 +1,8 @@
 import Foundation
 
 public enum ConnectionPhase: Sendable, Equatable, Codable {
+    /// 还在拨号(超过约 1 秒才会出现)。
+    case connecting
     case opened
     case closed
     case failed
@@ -35,12 +37,15 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
     public var upstreamLabel: String?
     /// 上游路由模式(供 UI 本地化「代理链/故障转移/负载均衡」前缀);单台无前缀,直连/未知为 nil。
     public var upstreamKind: UpstreamKind?
+    /// 走法依据、耗时、失败原因。旧条目没有。
+    public var insight: ConnectionInsight?
 
     public init(
         id: String, processID: ProcessID, host: String, port: UInt16,
         rule: ProxyRule, proxyKind: ProxyKind?, phase: ConnectionPhase,
         bytesUp: Int64, bytesDown: Int64, openedAt: Date = Date(timeIntervalSince1970: 0),
-        processDisplayName: String? = nil, upstreamLabel: String? = nil, upstreamKind: UpstreamKind? = nil
+        processDisplayName: String? = nil, upstreamLabel: String? = nil, upstreamKind: UpstreamKind? = nil,
+        insight: ConnectionInsight? = nil
     ) {
         self.id = id
         self.processID = processID
@@ -55,14 +60,15 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
         self.processDisplayName = processDisplayName
         self.upstreamLabel = upstreamLabel
         self.upstreamKind = upstreamKind
+        self.insight = insight
     }
 
-    /// 应用重启后从磁盘回灌历史连接日志时用:仍停在 `opened` 阶段的记录不可能真的还活着——
+    /// 应用重启后从磁盘回灌历史连接日志时用:仍停在 `connecting`/`opened` 阶段的记录不可能真的还活着——
     /// 它所属的 flow 随上一次 app/扩展进程的生命周期一起没了,不会再收到 close 事件,永远
     /// 停在"活动"(绿色圆点)会误导用户以为它现在还在跑。回灌前统一改判成 `closed`;
     /// 已经是终态(`closed`/`failed`)的原样保留,不重复判定。
     public func normalizedForRestore() -> ConnectionLogEntry {
-        guard phase == .opened else { return self }
+        guard isLive else { return self }
         var copy = self
         copy.phase = .closed
         return copy

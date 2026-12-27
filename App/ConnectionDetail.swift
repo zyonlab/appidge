@@ -7,6 +7,7 @@ struct ConnectionDetail: View {
     var store: Store
     let entry: ConnectionLogEntry
     let onClose: () -> Void
+    private var outcome: ConnectionOutcome { ConnectionOutcome(entry) }
 
     var body: some View {
         ScrollView {
@@ -21,8 +22,9 @@ struct ConnectionDetail: View {
                     row("标识") { value(entry.processID.value, monospaced: true) }
                 }
                 section("目标") {
+                    if let name = entry.insight?.serverName { row("域名") { value(name, monospaced: true) } }
                     row("主机") { value(entry.host, monospaced: true) }
-                    row("端口") { value(String(entry.port)) }
+                    row("端口") { value(entry.insight?.isUDP == true ? "\(entry.port) · UDP" : String(entry.port)) }
                 }
                 section("路由") {
                     row("决策") { RouteChip(rule: entry.rule, kind: entry.proxyKind) }
@@ -31,11 +33,16 @@ struct ConnectionDetail: View {
                         row("上游") { value(upstream, monospaced: true) }
                     }
                     row("状态") { status }
+                    if let text = outcome.explanation { explanation(text) }
+                    if let side = entry.insight?.endedBy {
+                        row("先断开的一边") { value(side == .app ? String(localized: "应用") : String(localized: "对方")) }
+                    }
                 }
                 section("流量") {
                     // 观测行不接管数据通路,字节数测不到。
                     row("发送") { value(entry.rule == .observe ? "—" : TrafficFormat.bytes(entry.bytesUp)) }
                     row("接收") { value(entry.rule == .observe ? "—" : TrafficFormat.bytes(entry.bytesDown)) }
+                    if let timing { row("耗时") { value(timing) } }
                     row("建立") { value(entry.openedAt.formatted(date: .abbreviated, time: .standard)) }
                 }
                 VStack(alignment: .leading, spacing: 6) {
@@ -95,19 +102,25 @@ struct ConnectionDetail: View {
             .help(text)
     }
 
-    @ViewBuilder private var status: some View {
-        if entry.rule == .observe {
-            statusLabel("已放行", "eye", Theme.observe) // 观测行不跟踪生命周期,不算「已关闭」
-        } else {
-            switch entry.phase {
-            case .opened: statusLabel("活跃", "circle.fill", Theme.ok)
-            case .closed: statusLabel("已关闭", "checkmark.circle", Theme.muted)
-            case .failed: statusLabel("失败", "xmark.octagon", Theme.block)
-            }
-        }
+    private var status: some View {
+        Label(outcome.title, systemImage: outcome.symbol)
+            .labelStyle(TightLabelStyle()).foregroundStyle(.theme(outcome.color))
     }
 
-    private func statusLabel(_ title: LocalizedStringKey, _ symbol: String, _ color: NSColor) -> some View {
-        Label(title, systemImage: symbol).labelStyle(TightLabelStyle()).foregroundStyle(.theme(color))
+    /// 出了问题时整句说明,允许换行。
+    private func explanation(_ text: String) -> some View {
+        Text(text)
+            .foregroundStyle(.theme(outcome.color))
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 9)
+    }
+
+    /// 「连接 12 毫秒，首个回复 80 毫秒」。
+    private var timing: String? {
+        guard let connect = entry.insight?.connectMillis else { return nil }
+        guard let first = entry.insight?.firstByteMillis else { return String(localized: "连接 \(connect) 毫秒") }
+        return String(localized: "连接 \(connect) 毫秒，首个回复 \(first) 毫秒")
     }
 }

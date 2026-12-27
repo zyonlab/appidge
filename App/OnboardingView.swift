@@ -125,7 +125,7 @@ private struct WelcomeStep: View {
             VStack(alignment: .leading, spacing: 18) {
                 point("eye", "谁在联网，一目了然", "每个应用连了哪里、发了多少，都会列出来。新应用第一次联网、突然发出很多数据，会单独记下来。")
                 point("arrow.triangle.branch", "每个应用单独决定", "走代理、直连，或者直接拦截。点一条连接就能建规则，马上生效。")
-                point("shield", "不会悄悄出岔子", "appidge 自己出错时自动改为直连，也能随时从菜单栏停止接管。代理连不上时，走代理的连接会断开，不会偷偷改成直连。")
+                point("shield", "不会悄悄出岔子", "随时能从菜单栏停止接管，停止或退出后全部恢复直连。代理连不上时，走代理的连接会断开并说明原因，不会偷偷改成直连。")
             }
             Text("连接记录只留在这台 Mac 上。").foregroundStyle(.theme(Theme.muted))
         }

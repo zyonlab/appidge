@@ -131,4 +131,20 @@ struct UDPFlowPolicyTests {
         #expect(dst("142.250.0.1", 443) == .block)
         #expect(dst(nil, nil) == .block) // 解析不出目的地时按规则/策略走(保守不豁免)
     }
+
+    @Test("拦截的依据:规则要拦的归规则,因为代理不了而拦的归 UDP 策略")
+    func decision() {
+        let block = MatchRuleDTO(id: "r1", appPattern: "com.a", hostPattern: "*", portRange: nil, rule: .block)
+        let proxied = MatchRuleDTO(id: "r2", appPattern: "com.b", hostPattern: "*", portRange: nil, rule: .proxied)
+        func insight(_ app: String, _ perProcess: ProxyRuleDTO? = nil, blocked: Bool = true) -> ConnectionInsightDTO {
+            UDPFlowPolicy.insight(app: app, matchRules: [block, proxied], perProcessRule: perProcess, blocked: blocked)
+        }
+        #expect(insight("com.a").decision == .matchRule)
+        #expect(insight("com.a").ruleID == "r1")
+        #expect(insight("com.b").decision == .udpPolicy)
+        #expect(insight("com.b", blocked: false).ruleID == "r2")
+        #expect(insight("com.c", .block).decision == .processRule)
+        #expect(insight("com.c", .proxied).decision == .udpPolicy)
+        #expect(insight("com.c", .proxied).isUDP)
+    }
 }

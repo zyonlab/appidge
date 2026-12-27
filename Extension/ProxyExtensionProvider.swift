@@ -59,6 +59,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     // 不是 private:UDP 中继计量在同 target 的 ProxyExtensionProviderUDP.swift 里也要上报
     // (router.route),同 transport/matchRules 的拆文件先例。
     var router: FlowRouter?
+    /// 逐块字节先在这里合并,再成批交给 `router`。
+    let meter = TrafficMeter()
     // 非 private:`emitObservedFlow` 在同类型的跨文件 extension 里投递观测事件(同 beginFlow 的先例)。
     var transport: XPCFlowTransport?
     // 不是 private:makeDiagnosticsRunner 拆到同 target 的 ProxyExtensionProviderRouting.swift。
@@ -277,6 +279,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 自检曾判死(监听器注册失败,进程内无解)的进程,趁 sessionless 退出让 launchd 重生——
         // 这是「重启接管」能真正修复注册失败的关键一环(否则 stop→start 仍复用同一个坏进程)。
         // 健康进程 no-op;退出前有缓冲+复查,新 startProxy 随即进来也绝不带活跃会话退出。
+        ExtDiag.persist()
         exitIfRegistrationFailed(reason: "stopProxy reason=\(reason.rawValue)")
     }
 
@@ -379,7 +382,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     }
 
     private func handleNewTCPFlow(_ tcpFlow: NEAppProxyTCPFlow) -> Bool {
-        guard let router else { return false }
+        guard router != nil else { return false }
 
         let sourceID = tcpFlow.metaData.sourceAppSigningIdentifier
         let sourcePath = ProcessPathResolver.executablePath(from: tcpFlow.metaData.sourceAppAuditToken)
@@ -394,18 +397,19 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 显示真实速率/流量。`.observe`(B)是例外:记一条连接事件让它可见,随即放行、不接管数据通路。
         // effectiveRuleSync 内部把每条 flow 的判定原因记进 ExtDiag(不只是被接管的)——定位
         // "配置没生效 vs 压根没拦截到"的关键证据,见该函数的文档注释。
-        let decision = effectiveRuleSync(
+        let verdict = effectiveRuleSync(
             sourceID: sourceID, sourcePath: sourcePath, host: hostPort?.0, hostname: remoteHostname, port: hostPort?.1
         )
         let name = sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:))
-        switch decision {
-        case .bypass:
+        switch verdict.decision {
+        case .bypass where verdict.insight == nil:
             return false
-        case .observe:
+        case .bypass, .observe:
             // 不接管数据通路:记一条"观测"连接事件(0 字节)让活动栏看得到"这进程连了哪里",随即放行。
             // 展示优先域名(app 用域名连时 NE 保留),对齐 Proxifier 的 Target 列。
             emitObservedFlow(
-                processID: processID, displayName: name, host: remoteHostname ?? hostPort?.0, port: hostPort?.1
+                processID: processID, displayName: name, host: remoteHostname ?? hostPort?.0, port: hostPort?.1,
+                insight: verdict.insight
             )
             return false
         case .handle(let rule, let proxyServerID):
@@ -417,8 +421,9 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             beginHandledFlow(
                 tcpFlow: tcpFlow,
                 origin: FlowOrigin(processID: processID, displayName: name, executablePath: sourcePath,
-                                   pid: sourcePid, rule: rule, proxyServerID: proxyServerID),
-                to: remoteEndpoint, remoteHostname: remoteHostname, router: router
+                                   pid: sourcePid, rule: rule, proxyServerID: proxyServerID,
+                                   insight: verdict.insight ?? ConnectionInsightDTO()),
+                to: remoteEndpoint, remoteHostname: remoteHostname
             )
             return true
         }
@@ -433,8 +438,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         tcpFlow: NEAppProxyTCPFlow,
         to remoteEndpoint: Network.NWEndpoint,
         remoteHostname: String?,
-        origin: FlowOrigin,
-        router: FlowRouter
+        origin: FlowOrigin
     ) async {
         let processID = origin.processID
         let rule = origin.rule
@@ -480,10 +484,9 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             )
             : nil
         let context = ConnectionContext(
-            id: UUID().uuidString, processID: processID, host: host, port: port,
-            rule: rule, proxyKind: proxyKind, upstreamLabel: upstream?.content, upstreamKind: upstream?.kind,
-            openedAt: Date(), capture: capture,
-            processDisplayName: origin.displayName
+            processID: processID, host: host, port: port, rule: rule,
+            upstream: .init(proxyKind: proxyKind, label: upstream?.content, mode: upstream?.kind),
+            insight: origin.insight, capture: capture, processDisplayName: origin.displayName
         )
 
         // 命中 Block 规则:直接拒绝这条 flow,不建立任何远端连接。记一条 closed 事件
@@ -492,24 +495,27 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             flowLogger.log("flow blocked by rule: \(processID.value, privacy: .public) -> \(host, privacy: .public):\(port)")
             tcpFlow.closeReadWithError(nil)
             tcpFlow.closeWriteWithError(nil)
-            emitClose(context, failed: false)
+            emitClose(context)
             return
         }
 
+        registerActiveContext(context) // 从拨号起就登记:拨得久会显示「连接中」,建立后周期回填字节
         do {
             let (remote, used) = try await openRemote(to: remoteEndpoint, remoteHostname: remoteHostname,
                                                        rule: rule, proxyServerID: origin.proxyServerID)
             // 拨号后把上游/协议回填成实际用的那台(负载均衡才看得出轮询),再发 .opened。
             applyActualUpstream(context, used: used, ruleServer: origin.proxyServerID)
+            context.connected()
             emitConnectionEvent(context, phase: .opened)
-            registerActiveContext(context) // 进周期字节回填(长连接存活期间发送/接收列才会动)
-            pumpClientToRemote(tcpFlow: tcpFlow, remote: remote, context: context, router: router)
-            pumpRemoteToClient(tcpFlow: tcpFlow, remote: remote, context: context, router: router)
+            startRelay(tcpFlow, remote, context: context)
         } catch {
             flowLogger.error("openRemote failed, closing flow: \(String(describing: error), privacy: .public)")
             tcpFlow.closeReadWithError(error)
             tcpFlow.closeWriteWithError(error)
-            emitClose(context, failed: true)
+            let failure = FailureClassifier.classify(error, step: rule == .proxied ? .proxyConnect : .directConnect)
+            ExtDiag.log("dial failed src=\(processID.value) dst=\(host):\(port) step=\(failure.step) cause=\(failure.cause) "
+                + "at=\(failure.at ?? "-") detail=\(failure.detail ?? "-")")
+            emitClose(context, failure: failure)
         }
     }
     // swiftlint:enable function_body_length

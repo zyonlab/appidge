@@ -37,6 +37,14 @@ public actor FlowRouter {
         await flushIfDue(now: now)
     }
 
+    /// 一批已经转发完的字节(见 ``TrafficMeter``):只计量,不逐块进 actor。
+    public func record(_ batch: [FlowStatsEntryDTO], now: Date) async {
+        for entry in batch {
+            accumulate(processID: entry.processID, bytesUp: entry.bytesUpDelta, bytesDown: entry.bytesDownDelta)
+        }
+        await flushIfDue(now: now)
+    }
+
     /// 生产环境由外部周期性心跳驱动；测试直接调用以确定性地推进时间。
     public func tick(now: Date) async {
         await flushIfDue(now: now)

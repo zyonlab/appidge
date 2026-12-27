@@ -1082,46 +1082,6 @@
         }
       }
     },
-    "观测:记录后放行,不接管数据通路,无时长/字节跟踪 · %@ 记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Observe: recorded and passed through. Data path not handled, no duration or byte tracking · logged at %@"
-          }
-        }
-      }
-    },
-    "活动 · 自 %@ 建立": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active · opened %@"
-          }
-        }
-      }
-    },
-    "已关闭 · %@ 建立": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Closed · opened %@"
-          }
-        }
-      }
-    },
-    "失败 / 被拦截": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed / blocked"
-          }
-        }
-      }
-    },
     "代理 · SOCKS5": {
       "localizations": {
         "en": {
@@ -4612,16 +4572,6 @@
         }
       }
     },
-    "appidge 自己出错时自动改为直连，也能随时从菜单栏停止接管。代理连不上时，走代理的连接会断开，不会偷偷改成直连。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If appidge itself fails, apps connect directly. You can also stop it from the menu bar. If a proxy is down, its connections drop and never quietly go direct."
-          }
-        }
-      }
-    },
     "连接记录只留在这台 Mac 上。": {
       "localizations": {
         "en": {
@@ -4838,6 +4788,406 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only the apps you pick use the proxy"
+          }
+        }
+      }
+    },
+    "只记录它连了哪里，不经手数据，所以没有时长和流量。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the destination is recorded. appidge doesn't handle the data, so there's no duration or traffic."
+          }
+        }
+      }
+    },
+    "无响应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reply"
+          }
+        }
+      }
+    },
+    "数据已经交给代理，但到断开都没收到回复。代理可能连不到这个目标。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data was handed to the proxy, but nothing came back before it closed. The proxy may not reach this destination."
+          }
+        }
+      }
+    },
+    "连接中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting"
+          }
+        }
+      }
+    },
+    "已超过 1 秒还没连上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected after more than 1 second."
+          }
+        }
+      }
+    },
+    "连不上代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy down"
+          }
+        }
+      }
+    },
+    "代理没接受": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy refused"
+          }
+        }
+      }
+    },
+    "代理连不到": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy can't reach"
+          }
+        }
+      }
+    },
+    "连不上目标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't connect"
+          }
+        }
+      }
+    },
+    "中途断开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrupted"
+          }
+        }
+      }
+    },
+    "连不上代理 %@：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't connect to proxy %@: %@"
+          }
+        }
+      }
+    },
+    "代理 %@ 没接受连接：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy %@ didn't accept the connection: %@"
+          }
+        }
+      }
+    },
+    "代理 %@ 正常，但它连不到目标：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy %@ works but can't reach the destination: %@"
+          }
+        }
+      }
+    },
+    "直连目标失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct connection failed: %@"
+          }
+        }
+      }
+    },
+    "传输中途断开：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection dropped mid-transfer: %@"
+          }
+        }
+      }
+    },
+    "对方拒绝，代理可能没启动或端口不对": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "refused. The proxy may not be running, or the port is wrong"
+          }
+        }
+      }
+    },
+    "对方拒绝连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connection refused"
+          }
+        }
+      }
+    },
+    "等待超时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "timed out"
+          }
+        }
+      }
+    },
+    "网络不可达": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "network unreachable"
+          }
+        }
+      }
+    },
+    "域名解析失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "domain lookup failed"
+          }
+        }
+      }
+    },
+    "用户名或密码不对，或缺少认证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wrong or missing user name and password"
+          }
+        }
+      }
+    },
+    "请求被拒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "request rejected"
+          }
+        }
+      }
+    },
+    "应答看不懂，代理类型可能选错了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unexpected reply. The proxy type may be wrong"
+          }
+        }
+      }
+    },
+    "对方强行断开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reset by the other side"
+          }
+        }
+      }
+    },
+    "对方提前关闭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "closed early by the other side"
+          }
+        }
+      }
+    },
+    "未知原因": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown reason"
+          }
+        }
+      }
+    },
+    "开始于 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started at %@"
+          }
+        }
+      }
+    },
+    "域名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domain"
+          }
+        }
+      }
+    },
+    "先断开的一边": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed by"
+          }
+        }
+      }
+    },
+    "对方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other side"
+          }
+        }
+      }
+    },
+    "耗时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timing"
+          }
+        }
+      }
+    },
+    "连接 %lld 毫秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected in %lld ms"
+          }
+        }
+      }
+    },
+    "连接 %lld 毫秒，首个回复 %lld 毫秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected in %lld ms, first reply after %lld ms"
+          }
+        }
+      }
+    },
+    "命中的规则已删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched a rule that was since deleted"
+          }
+        }
+      }
+    },
+    "这个应用的单独设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app's own setting"
+          }
+        }
+      }
+    },
+    "UDP 设置：拦截，让应用改用 TCP 走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UDP setting: blocked so the app uses TCP through the proxy"
+          }
+        }
+      }
+    },
+    "自动 · 局域网地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic · Local network"
+          }
+        }
+      }
+    },
+    "自动 · Apple 签名服务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic · Apple signing service"
+          }
+        }
+      }
+    },
+    "自动 · 本地代理程序": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic · Local proxy app"
+          }
+        }
+      }
+    },
+    "随时能从菜单栏停止接管，停止或退出后全部恢复直连。代理连不上时，走代理的连接会断开并说明原因，不会偷偷改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop it any time from the menu bar. Once stopped or quit, everything connects directly. If a proxy is down, its connections drop with a reason and never quietly go direct."
           }
         }
       }

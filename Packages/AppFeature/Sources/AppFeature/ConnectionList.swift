@@ -23,15 +23,16 @@ public struct ConnectionListQuery: Sendable, Equatable {
     public func rows(from log: [ConnectionLogEntry], catalog: [ProcessID: DirectoryEntry]) -> [ConnectionLogEntry] {
         let key = filter.trimmingCharacters(in: .whitespaces).lowercased()
         let kept = log.filter { entry in
-            if activeOnly, entry.phase != .opened { return false }
+            if activeOnly, !entry.isLive { return false }
             guard !key.isEmpty else { return true }
             return entry.processID.value.lowercased().contains(key)
                 || entry.host.lowercased().contains(key)
+                || entry.insight?.serverName?.lowercased().contains(key) == true
                 || entry.appName(in: catalog).lowercased().contains(key)
         }
         switch sort {
         case .app: return sorted(kept) { $0.processID.value }
-        case .host: return sorted(kept) { $0.host }
+        case .host: return sorted(kept) { $0.displayHost }
         case .openedAt: return sorted(kept) { $0.openedAt }
         case .sent: return sorted(kept) { $0.bytesUp }
         case .received: return sorted(kept) { $0.bytesDown }

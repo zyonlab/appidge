@@ -1582,26 +1582,6 @@
         }
       }
     },
-    "累计 ↑": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total ↑"
-          }
-        }
-      }
-    },
-    "累计 ↓": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total ↓"
-          }
-        }
-      }
-    },
     "此应用（%lld 个）": {
       "localizations": {
         "en": {
@@ -4042,16 +4022,6 @@
         }
       }
     },
-    "发送最多的应用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top senders"
-          }
-        }
-      }
-    },
     "在活动里只看它的连接": {
       "localizations": {
         "en": {
@@ -5768,6 +5738,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Current speed: ↑ sent, ↓ received"
+          }
+        }
+      }
+    },
+    "今天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "本月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Month"
+          }
+        }
+      }
+    },
+    "累计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Time"
+          }
+        }
+      }
+    },
+    "总计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
+    "其中走代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Via proxy"
+          }
+        }
+      }
+    },
+    "上传": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploaded"
+          }
+        }
+      }
+    },
+    "下载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloaded"
+          }
+        }
+      }
+    },
+    "今天 %@ · 代理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today %@ · Proxy %@"
+          }
+        }
+      }
+    },
+    "从 %@ 开始记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded since %@"
+          }
+        }
+      }
+    },
+    "appidge 转发的流量；放行的本地代理进程不统计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traffic forwarded by appidge; bypassed local proxy processes are not counted"
+          }
+        }
+      }
+    },
+    "今天经 appidge 转发的上传加下载，明细在「应用」页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uploads plus downloads forwarded by appidge today. Details are in Apps."
+          }
+        }
+      }
+    },
+    "今天发送最多的应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Senders Today"
+          }
+        }
+      }
+    },
+    "复制并修改…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate and Edit…"
+          }
+        }
+      }
+    },
+    "复制并修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate and Edit"
+          }
+        }
+      }
+    },
+    "复制并修改（⌘D）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate and edit (⌘D)"
+          }
+        }
+      }
+    },
+    "复制规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Rule"
+          }
+        }
+      }
+    },
+    "改应用、目标或端口后就能添加。新规则排在最上面，原来那条不变。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the app, destination or port to add it. The new rule goes on top; the original stays as is."
           }
         }
       }

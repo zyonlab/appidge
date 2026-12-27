@@ -10,10 +10,12 @@ struct RulesEditorPaneView: View {
     private enum Editor: Identifiable {
         case add
         case edit(ProxyMatchRule)
+        case copy(ProxyMatchRule)
         var id: String {
             switch self {
             case .add: ""
             case .edit(let rule): rule.id.value
+            case .copy(let rule): "copy:" + rule.id.value
             }
         }
     }
@@ -35,6 +37,7 @@ struct RulesEditorPaneView: View {
             switch editor {
             case .add: MatchRuleSheet(store: store, editing: nil)
             case .edit(let rule): MatchRuleSheet(store: store, editing: rule)
+            case .copy(let rule): MatchRuleSheet(store: store, editing: nil, copying: rule)
             }
         }
     }
@@ -117,6 +120,7 @@ struct RulesEditorPaneView: View {
     private func menu(for rule: ProxyMatchRule) -> NSMenu {
         let menu = NSMenu()
         menu.addItem(ActionMenuItem(String(localized: "编辑…"), symbol: "pencil") { editor = .edit(rule) })
+        menu.addItem(ActionMenuItem(String(localized: "复制并修改…"), symbol: "plus.square.on.square") { editor = .copy(rule) })
         menu.addItem(ActionMenuItem(
             rule.isEnabled ? String(localized: "停用") : String(localized: "启用"),
             symbol: rule.isEnabled ? "pause.fill" : "play.fill", color: rule.isEnabled ? Theme.observe : Theme.ok
@@ -140,6 +144,8 @@ struct RulesEditorPaneView: View {
                 .disabled(selected == nil).help("删除选中")
             Button { if let selected { editor = .edit(selected) } } label: { Label("编辑选中", systemImage: "pencil") }
                 .disabled(selected == nil).help("编辑选中（也可双击，或选中后按 Return）")
+            Button { if let selected { editor = .copy(selected) } } label: { Label("复制并修改", systemImage: "plus.square.on.square") }
+                .keyboardShortcut("d").disabled(selected == nil).help("复制并修改（⌘D）")
             Button { if let selected { shift(selected, by: -1) } } label: { Label("上移", systemImage: "arrow.up") }
                 .disabled(!canShift(by: -1)).help("上移（优先级更高）")
             Button { if let selected { shift(selected, by: 1) } } label: { Label("下移", systemImage: "arrow.down") }

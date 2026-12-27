@@ -9,6 +9,9 @@ struct AppDetail: View {
     let onShowConnection: (ConnectionLogEntry) -> Void
     let onManageProxies: () -> Void
 
+    /// 与应用页底部选的时间段一致。
+    @AppStorage("usagePeriod") private var period = UsagePeriod.today
+
     private var process: MonitoredProcess? { store.state.processes[processID] }
     private var name: String { process?.displayName ?? store.state.catalog[processID]?.displayName ?? processID.value }
 
@@ -21,6 +24,7 @@ struct AppDetail: View {
                 Text(verbatim: name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
             }
             .padding(.trailing, 30)
+            UsageGrid(store.journal.usage(of: processID, in: period), title: UsageText.title(period))
             if check == nil {
                 ForEach(AppDestination.problemGroups(destinations), id: \.first?.id) { problem($0) }
             }

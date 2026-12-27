@@ -50,6 +50,8 @@ public struct TrafficJournal: Sendable {
         var knownApps: Set<String>
         var events: [JournalEvent]
         var nextID: Int
+        /// 旧版日记没有。
+        var usage: UsageLedger?
     }
 
     private var saved: Snapshot
@@ -69,10 +71,35 @@ public struct TrafficJournal: Sendable {
     public init(startedAt: Date = Date(), calendar: Calendar = .current) {
         self.calendar = calendar
         saved = Snapshot(startedAt: startedAt, day: .distantPast, sentByHalfHour: Array(repeating: 0, count: 48),
-                         ruleHits: [:], knownApps: [], events: [], nextID: 0)
+                         ruleHits: [:], knownApps: [], events: [], nextID: 0, usage: UsageLedger(since: startedAt))
     }
 
     public func hits(of rule: RuleID) -> Int { saved.ruleHits[rule.value] ?? 0 }
+
+    // MARK: 总量
+
+    /// 累计从哪天开始。
+    public var usageSince: Date { saved.usage?.since ?? saved.startedAt }
+
+    public func usage(of app: ProcessID, in period: UsagePeriod, now: Date = Date()) -> TrafficUsage {
+        apps(in: period, now: now)[app.value] ?? TrafficUsage()
+    }
+
+    public func usageByApp(in period: UsagePeriod, now: Date = Date()) -> [ProcessID: TrafficUsage] {
+        Dictionary(uniqueKeysWithValues: apps(in: period, now: now).map { (ProcessID($0.key), $0.value) })
+    }
+
+    public func totalUsage(in period: UsagePeriod, now: Date = Date()) -> TrafficUsage {
+        apps(in: period, now: now).values.reduce(into: TrafficUsage()) { $0 += $1 }
+    }
+
+    private func apps(in period: UsagePeriod, now: Date) -> [String: TrafficUsage] {
+        saved.usage?.apps(in: period, day: calendar.startOfDay(for: now), month: startOfMonth(now)) ?? [:]
+    }
+
+    private func startOfMonth(_ date: Date) -> Date {
+        calendar.dateInterval(of: .month, for: date)?.start ?? calendar.startOfDay(for: date)
+    }
 
     // MARK: 记录
 
@@ -88,7 +115,11 @@ public struct TrafficJournal: Sendable {
 
     public mutating func record(_ entries: [ConnectionLogEntry], rules: [ProxyMatchRule], now: Date) {
         startDayIfNeeded(now)
-        for entry in entries where !Self.isLoopback(entry.host) { record(entry, rules: rules, now: now) }
+        let month = startOfMonth(now)
+        for entry in entries where !Self.isLoopback(entry.host) {
+            saved.usage?.record(entry, day: saved.day, month: month)
+            record(entry, rules: rules, now: now)
+        }
     }
 
     private mutating func record(_ entry: ConnectionLogEntry, rules: [ProxyMatchRule], now: Date) {
@@ -181,6 +212,7 @@ public struct TrafficJournal: Sendable {
               saved.sentByHalfHour.count == 48 else { return nil }
         var journal = TrafficJournal()
         journal.saved = saved
+        if saved.usage == nil { journal.saved.usage = UsageLedger(since: Date()) }
         journal.resumeToday()
         return journal
     }

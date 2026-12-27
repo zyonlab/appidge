@@ -3,9 +3,12 @@ import Core
 import AppFeature
 
 /// 添加 / 编辑规则。`editing == nil` = 新增(按三元组去重后置顶);非 nil = 就地编辑、保留位置。
+/// `copying` 非 nil = 照着它填好再新增,光标直接停在端口。
 struct MatchRuleSheet: View {
     var store: Store
     let editing: ProxyMatchRule?
+    let copying: ProxyMatchRule?
+    @FocusState private var isPortFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     @State private var appPattern: String
@@ -17,24 +20,36 @@ struct MatchRuleSheet: View {
     /// 动作=代理时走哪个上游;nil = 跟随使用中的 / 路由模式。
     @State private var proxyServerID: ProxyServerID?
 
-    init(store: Store, editing: ProxyMatchRule?) {
+    init(store: Store, editing: ProxyMatchRule?, copying: ProxyMatchRule? = nil) {
         self.store = store
         self.editing = editing
-        let app = editing?.appPattern ?? "*"
+        self.copying = copying
+        let source = editing ?? copying
+        let app = source?.appPattern ?? "*"
         _appPattern = State(initialValue: app)
         _isCustomApp = State(initialValue: app != "*" && KnownApp.find(app, store.state) == nil)
-        _hostPattern = State(initialValue: editing.map { $0.hostPattern == "*" ? "" : $0.hostPattern } ?? "")
-        _portText = State(initialValue: editing?.portRange.map(PortText.format) ?? "")
-        _action = State(initialValue: editing?.action ?? .proxied)
-        _proxyServerID = State(initialValue: editing?.proxyServerID)
+        _hostPattern = State(initialValue: source.map { $0.hostPattern == "*" ? "" : $0.hostPattern } ?? "")
+        _portText = State(initialValue: source?.portRange.map(PortText.format) ?? "")
+        _action = State(initialValue: source?.action ?? .proxied)
+        _proxyServerID = State(initialValue: source?.proxyServerID)
     }
 
     private var canSave: Bool {
-        !appPattern.trimmingCharacters(in: .whitespaces).isEmpty && PortText.parse(portText) != nil
+        guard !app.isEmpty, case .some(let range) = PortText.parse(portText) else { return false }
+        return copying.map { !($0.appPattern == app && $0.hostPattern == host && $0.portRange == range) } ?? true
+    }
+
+    private var app: String { appPattern.trimmingCharacters(in: .whitespaces) }
+    private var host: String {
+        let trimmed = hostPattern.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? "*" : trimmed
     }
 
     var body: some View {
-        SheetFrame(title: editing == nil ? "添加规则" : "编辑规则", confirm: editing == nil ? "添加" : "保存", canConfirm: canSave, onConfirm: save) {
+        SheetFrame(
+            title: copying != nil ? "复制规则" : editing == nil ? "添加规则" : "编辑规则",
+            confirm: editing == nil ? "添加" : "保存", canConfirm: canSave, onConfirm: save
+        ) {
             SheetRow("应用") {
                 let known = KnownApp.find(appPattern, store.state)
                 AppMenu(
@@ -54,7 +69,7 @@ struct MatchRuleSheet: View {
                 SheetRow("标识") { TextField("com.google.* 或进程名", text: $appPattern).textFieldStyle(SheetFieldStyle()) }
             }
             SheetRow("目标") { TextField("留空表示所有目标，或 *.google.com", text: $hostPattern).textFieldStyle(SheetFieldStyle()) }
-            SheetRow("端口") { TextField("留空表示任意，或 443，或 80-443", text: $portText).textFieldStyle(SheetFieldStyle()) }
+            SheetRow("端口") { TextField("留空表示任意，或 443，或 80-443", text: $portText).textFieldStyle(SheetFieldStyle()).focused($isPortFocused) }
             SheetRow("动作") {
                 SkySegments(options: [ProxyRule.proxied, .direct, .block], title: RuleMenuText.shortTitle, selection: action) { action = $0 }
             }
@@ -69,14 +84,16 @@ struct MatchRuleSheet: View {
                     .labelsHidden()
                 }
             }
+            if copying != nil {
+                Text("改应用、目标或端口后就能添加。新规则排在最上面，原来那条不变。")
+                    .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
+            }
         }
+        .onAppear { isPortFocused = copying != nil }
     }
 
     private func save() {
         guard case .some(let range) = PortText.parse(portText) else { return }
-        let app = appPattern.trimmingCharacters(in: .whitespaces)
-        let trimmedHost = hostPattern.trimmingCharacters(in: .whitespaces)
-        let host = trimmedHost.isEmpty ? "*" : trimmedHost
         // 只有代理动作带上游;切到直连 / 拦截时清掉,避免残留误导。
         let server = action == .proxied ? proxyServerID : nil
         if let editing {

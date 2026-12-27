@@ -17,6 +17,8 @@ struct AppsPaneView: View {
     @Binding var selection: ProcessID?
     let onShowConnection: (ConnectionLogEntry) -> Void
     let onManageProxies: () -> Void
+    /// 流量看哪一段时间。
+    @AppStorage("usagePeriod") private var period = UsagePeriod.today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 只看最近一天,上次启动留下的旧失败不算数。
@@ -25,6 +27,7 @@ struct AppsPaneView: View {
     /// 表格的一行。问题数和走法取决于日志与规则,一次算好放进行里,没变就不重绘。
     struct Row: Identifiable, Equatable {
         let process: MonitoredProcess
+        let usage: TrafficUsage
         let action: ProxyRule
         let problems: Int
         var id: ProcessID { process.id }
@@ -49,18 +52,31 @@ struct AppsPaneView: View {
     private var content: some View {
         VStack(spacing: 0) {
             table
-            HStack {
-                Spacer()
-                Text("点一个应用看它连了哪里，右键改走法").foregroundStyle(.theme(Theme.muted))
+            HStack(spacing: 14) {
+                SkySegments(options: UsagePeriod.allCases, title: UsageText.title, selection: period) { period = $0 }
+                Spacer(minLength: 0)
+                total(String(localized: "总计"), color: Theme.ink) { $0.all }
+                total(String(localized: "其中走代理"), color: Theme.proxy) { $0.proxied }
             }
             .modifier(PaneToolbar())
         }
     }
 
+    private func total(_ title: String, color: NSColor, _ part: @escaping (TrafficUsage) -> TrafficAmount) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: title).foregroundStyle(.theme(Theme.muted)).fixedSize()
+            LiveText(store: store, color: color) { [period] in UsageText.amount(part($0.journal.totalUsage(in: period))) }
+                .frame(width: 178, height: 16)
+        }
+        .help(period == .all
+            ? Text("从 \(store.journal.usageSince.formatted(date: .abbreviated, time: .omitted)) 开始记录")
+            : Text("appidge 转发的流量；放行的本地代理进程不统计"))
+    }
+
     private var table: some View {
         LiveTable(store: store, configuration: LiveTableConfiguration(
             columns: Self.columns,
-            rows: { store, _, _ in Self.rows(store) },
+            rows: { [period] store, _, _ in Self.rows(store, period) },
             emptyTitle: String(localized: "还没有扫描到应用"),
             emptyMessage: String(localized: "启动时会扫描已安装的应用；右键某个应用可设它走代理 / 直连 / 拦截。"),
             menu: { [store] in Self.menu(for: $0.map(\.process), store: store) },
@@ -77,30 +93,27 @@ struct AppsPaneView: View {
         ) ?? .direct
     }
 
-    private static func rows(_ store: Store) -> [Row] {
-        let state = store.state
+    private static func rows(_ store: Store, _ period: UsagePeriod) -> [Row] {
+        let state = store.state, usage = store.journal.usageByApp(in: period)
         let problems = AppDestination.problemCounts(in: state.connectionLog, since: problemWindowStart)
         return state.processes.values.map {
-            Row(process: $0, action: effectiveAction($0, state), problems: problems[$0.id] ?? 0)
+            Row(process: $0, usage: usage[$0.id] ?? TrafficUsage(), action: effectiveAction($0, state), problems: problems[$0.id] ?? 0)
         }
         .sorted { lhs, rhs in
             if (lhs.problems > 0) != (rhs.problems > 0) { return lhs.problems > 0 }
-            return isBefore(lhs.process, rhs.process)
+            if lhs.usage.all.total != rhs.usage.all.total { return lhs.usage.all.total > rhs.usage.all.total }
+            // 名字也相同时按标识定序:次序必须完全确定,否则行会来回跳。
+            let order = lhs.process.displayName.localizedCompare(rhs.process.displayName)
+            return order == .orderedSame ? lhs.id.value < rhs.id.value : order == .orderedAscending
         }
     }
 
-    private static func isBefore(_ first: MonitoredProcess, _ second: MonitoredProcess) -> Bool {
-        let lhs = first.stats.bytesUp &+ first.stats.bytesDown
-        let rhs = second.stats.bytesUp &+ second.stats.bytesDown
-        if lhs != rhs { return lhs > rhs }
-        // 名字也相同时按标识定序:次序必须完全确定,否则行会来回跳。
-        let order = first.displayName.localizedCompare(second.displayName)
-        return order == .orderedSame ? first.id.value < second.id.value : order == .orderedAscending
-    }
-
     private static let columns: [LiveColumn<Row>] = [
-        LiveColumn(id: "app", title: String(localized: "应用"), width: 380, minWidth: 180) { row, _ in
-            LiveCellContent(row.process.displayName, icon: AppIconCache.iconOrPlaceholder(row.process.executablePath))
+        LiveColumn(id: "app", title: String(localized: "应用"), width: 300, minWidth: 160) { row, _ in
+            LiveCellContent(
+                row.process.displayName, icon: AppIconCache.iconOrPlaceholder(row.process.executablePath),
+                tooltip: String(localized: "点一个应用看它连了哪里，右键改走法")
+            )
         },
         LiveColumn(id: "problems", title: String(localized: "问题"), width: 140, minWidth: 100) { row, _ in
             guard row.problems > 0 else { return LiveCellContent("—", color: Theme.muted) }
@@ -120,13 +133,16 @@ struct AppsPaneView: View {
         LiveColumn(id: "rate", title: String(localized: "速率"), width: 100, minWidth: 92, isVolatile: true) { row, store in
             .rate(store.rate(of: row.process.id), id: row.process.id.value)
         },
-        LiveColumn(id: "up", title: String(localized: "累计 ↑"), width: 90, minWidth: 80) { row, _ in
-            LiveCellContent(TrafficFormat.bytes(row.process.stats.bytesUp))
-        },
-        LiveColumn(id: "down", title: String(localized: "累计 ↓"), width: 90, minWidth: 80) { row, _ in
-            LiveCellContent(TrafficFormat.bytes(row.process.stats.bytesDown))
+        LiveColumn(id: "up", title: String(localized: "上传"), width: 90, minWidth: 76) { row, _ in bytes(row.usage.all.up) },
+        LiveColumn(id: "down", title: String(localized: "下载"), width: 90, minWidth: 76) { row, _ in bytes(row.usage.all.down) },
+        LiveColumn(id: "proxied", title: String(localized: "其中走代理"), width: 100, minWidth: 84) { row, _ in
+            bytes(row.usage.proxied.total, color: Theme.proxy, tooltip: UsageText.amount(row.usage.proxied))
         }
     ]
+
+    private static func bytes(_ count: Int64, color: NSColor = Theme.ink, tooltip: String? = nil) -> LiveCellContent {
+        count == 0 ? LiveCellContent("—", color: Theme.muted) : LiveCellContent(TrafficFormat.bytes(count), color: color, tooltip: tooltip)
+    }
 
     private static func menu(for processes: [MonitoredProcess], store: Store) -> NSMenu? {
         guard !processes.isEmpty else { return nil }

@@ -91,8 +91,11 @@ struct MenuBarView: View {
 
     private var traffic: some View {
         let rate = store.totalRate
-        let top = store.state.processes.values.filter { $0.stats.bytesUp > 0 }
-            .sorted { ($0.stats.bytesUp, $0.id.value) > ($1.stats.bytesUp, $1.id.value) }.prefix(5)
+        let today = store.journal.usageByApp(in: .today)
+        let top = store.state.processes.values.compactMap { process in
+            today[process.id].flatMap { $0.all.up > 0 ? (process: process, sent: $0.all.up) : nil }
+        }
+        .sorted { ($0.sent, $0.process.id.value) > ($1.sent, $1.process.id.value) }.prefix(5)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
                 rateText("↑", rate.up, Theme.observe)
@@ -103,14 +106,15 @@ struct MenuBarView: View {
             .monospacedDigit()
             .padding(.horizontal, 14)
             .frame(height: 36)
-            Text("发送最多的应用")
+            UsageGrid(store.journal.totalUsage(in: .today), title: UsageText.title(.today)).padding(.horizontal, 14).padding(.bottom, 12)
+            Text("今天发送最多的应用")
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.theme(Theme.muted))
                 .padding(.horizontal, 14).padding(.bottom, 4)
             if top.isEmpty {
                 Text("暂无流量").foregroundStyle(.theme(Theme.muted)).padding(.horizontal, 14).frame(height: 28)
             }
-            ForEach(top) { process in
-                Button { show(.activity, filter: process.displayName) } label: { row(process) }.buttonStyle(PanelRowStyle())
+            ForEach(top, id: \.process.id) { item in
+                Button { show(.activity, filter: item.process.displayName) } label: { row(item.process, sent: item.sent) }.buttonStyle(PanelRowStyle())
             }
             if let event = store.journal.events.first {
                 Button { show(.activity) } label: { eventRow(event) }.buttonStyle(PanelRowStyle()).padding(.top, 4)
@@ -119,12 +123,12 @@ struct MenuBarView: View {
         .padding(.bottom, 8)
     }
 
-    private func row(_ process: MonitoredProcess) -> some View {
+    private func row(_ process: MonitoredProcess, sent: Int64) -> some View {
         HStack(spacing: 8) {
             AppIconView(path: process.executablePath, side: 18)
             Text(verbatim: process.displayName).lineLimit(1)
             Spacer(minLength: 8)
-            Text(verbatim: "↑ \(TrafficFormat.bytes(process.stats.bytesUp))").monospacedDigit().foregroundStyle(.theme(Theme.muted))
+            Text(verbatim: "↑ \(TrafficFormat.bytes(sent))").monospacedDigit().foregroundStyle(.theme(Theme.muted))
         }
         .help("在活动里只看它的连接")
     }

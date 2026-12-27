@@ -58,6 +58,8 @@ final class RateBar: NSView {
         CATransaction.setAnimationDuration(0.35)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
         up.bounds.size.width = sent
+        // 宽度为 0 的圆角仍会留下一个小点。
+        for bar in [up, down] { bar.opacity = length > 0 ? 1 : 0 }
         down.position.x = sent + gap
         down.bounds.size.width = max(0, length - sent - gap)
         CATransaction.commit()

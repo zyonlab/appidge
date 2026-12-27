@@ -27,6 +27,16 @@ struct StatusBar: View {
             separator
             ProxyMenu(store: store, health: health, onManage: onManageProxies)
             Spacer(minLength: 0)
+            // 窗口窄时先让出这一格。
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    LiveText(store: store, alignment: .right, color: Theme.muted) { UsageText.brief($0.journal.totalUsage(in: .today)) }
+                        .frame(width: 190, height: 16)
+                        .help("今天经 appidge 转发的上传加下载，明细在「应用」页")
+                    separator
+                }
+                Color.clear.frame(width: 0, height: 0)
+            }
             LiveText(store: store, alignment: .right) { String(localized: "\($0.state.activeConnectionCount) 条连接") }
                 .frame(width: 76, height: 16)
             separator
@@ -190,5 +200,4 @@ enum TakeoverActions {
 
 extension AppState {
     var activeConnectionCount: Int { connectionLog.count(where: \.isLive) }
-    var trafficTotals: (up: Int64, down: Int64) { TrafficStatsAggregator.totals(Array(processes.values)) }
 }

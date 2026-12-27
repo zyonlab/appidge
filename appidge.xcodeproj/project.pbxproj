@@ -73,6 +73,7 @@
 		E27A6EE1F230F3719EDAD52C /* ProxyExtensionProviderQueries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01E505B1AD4A14B7A4175D72 /* ProxyExtensionProviderQueries.swift */; };
 		E6AEC4340D26AEC56C1FE25B /* ConnectionOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3910A25EFF14F4FD2BCA27A /* ConnectionOutcome.swift */; };
 		E826534924CBB8898A7B2482 /* TrialUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 257879ACD351793C947FA841 /* TrialUI.swift */; };
+		EA6F11A34EE150138AB4B50B /* UsageText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 557A4F8E1ED30C760CBB0AD3 /* UsageText.swift */; };
 		EECF93F2F16D0FDD2EB4E0C4 /* MenuBarStatusItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2179A4EB4DDFBD131CC0BD4 /* MenuBarStatusItem.swift */; };
 		EF94828F6441E6A9F9FEE46F /* AppDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A744256F256827CCBD58DDE0 /* AppDetail.swift */; };
 		FCBF4A432ECB3B5E94F88C26 /* ProfilesPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C2DCBF93F75AB530471B830 /* ProfilesPaneView.swift */; };
@@ -129,6 +130,7 @@
 		44A1CA9827A56CA4EC3E3289 /* BrandIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandIcon.swift; sourceTree = "<group>"; };
 		45C6C1785E43C86A2C1D0F27 /* MatchRuleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchRuleSheet.swift; sourceTree = "<group>"; };
 		4A5B68425966099A3134F76F /* ProxyDialer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyDialer.swift; sourceTree = "<group>"; };
+		557A4F8E1ED30C760CBB0AD3 /* UsageText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageText.swift; sourceTree = "<group>"; };
 		5760DDA63F6D5AB07BEF302C /* ProxyFlowSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyFlowSupport.swift; sourceTree = "<group>"; };
 		5901951F9EA7DCC493280D91 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		5B79FC78F30CE2DD23319839 /* SkyHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyHeader.swift; sourceTree = "<group>"; };
@@ -300,6 +302,7 @@
 				299CCCC8304EDC13E69F6A38 /* TransparentProxyController.swift */,
 				257879ACD351793C947FA841 /* TrialUI.swift */,
 				BF2786EE264A6D1339E1C750 /* UpdaterSessionRelease.swift */,
+				557A4F8E1ED30C760CBB0AD3 /* UsageText.swift */,
 				FC12C2776E6DEEBA823B7B92 /* WarningBanners.swift */,
 				A236C8F586DD725509EF1E87 /* Live */,
 			);
@@ -515,6 +518,7 @@
 				1C633C2681666F15F4C8B805 /* TransparentProxyController.swift in Sources */,
 				E826534924CBB8898A7B2482 /* TrialUI.swift in Sources */,
 				3AEE04762DA48819DACBA786 /* UpdaterSessionRelease.swift in Sources */,
+				EA6F11A34EE150138AB4B50B /* UsageText.swift in Sources */,
 				ACCB5C6E582D4F27B5BA349D /* WarningBanners.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -239,7 +239,13 @@ struct AppidgeApp: App {
                 // 接线放在两次 restore 之后：restore 本身就是靠重放 processDiscovered/assignRule/
                 // addMatchRule 等"值得存盘"的 action 来灌回状态的,提前接线只会导致启动时又把刚读出来
                 // 的东西原样存回去一次——浪费一次磁盘 I/O,不是错误,但没必要。
+                var journalSavedAt = Date()
                 store.onAction = { action in
+                    // 总流量平时只在切走 / 退出时存;隔 5 分钟也存一次,强杀最多丢这一段。
+                    if case .connectionEventsReceived = action, Date().timeIntervalSince(journalSavedAt) > 300 {
+                        journalSavedAt = Date()
+                        Task.detached(priority: .utility) { [journal = store.journal] in journal.save() }
+                    }
                     // 扩展 XPC 连上回报版本时,若与包内版本不一致 = 会话绑在旧 provider 上(反复热
                     // 升级的僵尸态)→ 自动重启会话重绑最新扩展,一次为限(见 maybeHealStaleBinding)。
                     if case .extensionVersionReported = action { maybeHealStaleBinding() }

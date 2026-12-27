@@ -72,7 +72,7 @@ struct EventLogPane: View {
             } else {
                 LiveLine(store: store) { store in
                     store.journal.events.first.map { EventText.line($0, store.state, showsTime: true) }
-                        ?? LiveCellContent(String(localized: "新应用联网、拦截和大量发送会记在这里"), color: Theme.muted)
+                        ?? LiveCellContent(EventText.empty(store.journal), color: Theme.muted)
                 }
                 .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)
             }
@@ -132,6 +132,12 @@ struct EventLogPane: View {
 /// 事件的文案。
 @MainActor
 enum EventText {
+    /// 还没有事件时说清楚:是真没发生,还是第一天只认识应用。
+    static func empty(_ journal: TrafficJournal) -> String {
+        guard let end = journal.learningEnds(now: Date()) else { return String(localized: "新应用联网、拦截和大量发送会记在这里") }
+        return String(localized: "正在认识你的应用，\(end.formatted(date: .abbreviated, time: .shortened)) 后有新应用联网会记在这里")
+    }
+
     static func line(_ event: JournalEvent, _ state: AppState, showsTime: Bool) -> LiveCellContent {
         var segments: [LiveCellContent.Segment] = []
         if showsTime { segments.append(.init(text: time(event.date) + "  ", color: Theme.muted)) }

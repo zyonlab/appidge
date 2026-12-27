@@ -36,9 +36,8 @@ enum Theme {
     static let blockFill = dynamic(night: 0xFF9AA8, day: 0xBD2F4C, nightAlpha: 0.15, dayAlpha: 0.12)
     static let observeFill = dynamic(night: 0xF6C08F, day: 0x9A5410, nightAlpha: 0.15, dayAlpha: 0.12)
 
-    /// 天空上分段控件的底与选中块。
+    /// 天空上分段控件的底;选中块用 accentFill 配白字。
     static let tabs = dynamic(night: 0x0D143C, day: 0xFFFFFF, nightAlpha: 0.77, dayAlpha: 0.72)
-    static let tabSelected = dynamic(night: 0xFFFFFF, day: 0xFFFFFF, nightAlpha: 0.23)
 
     static func color(_ rule: ProxyRule) -> NSColor {
         switch rule {

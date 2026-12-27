@@ -5911,6 +5911,16 @@
           }
         }
       }
+    },
+    "正在认识你的应用，%@ 后有新应用联网会记在这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning your apps. New apps that go online after %@ will show up here."
+          }
+        }
+      }
     }
   }
 }

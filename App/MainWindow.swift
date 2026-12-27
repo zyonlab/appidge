@@ -179,12 +179,12 @@ struct MainWindow: View {
                 Button { Motion.tap(); tabSelection.section = tab } label: {
                     Text(tab.title)
                         .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
-                        .foregroundStyle(.theme(Theme.ink))
+                        .foregroundStyle(isSelected ? Color.white : .theme(Theme.ink))
                         .padding(.horizontal, 17)
                         .frame(height: 27)
                         .background {
                             if isSelected {
-                                Capsule().fill(.theme(Theme.tabSelected)).matchedGeometryEffect(id: "tab", in: tabNamespace)
+                                Capsule().fill(.theme(Theme.accentFill)).matchedGeometryEffect(id: "tab", in: tabNamespace)
                             }
                         }
                         .contentShape(Capsule())

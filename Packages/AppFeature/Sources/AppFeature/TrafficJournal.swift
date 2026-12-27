@@ -76,6 +76,12 @@ public struct TrafficJournal: Sendable {
 
     public func hits(of rule: RuleID) -> Int { saved.ruleHits[rule.value] ?? 0 }
 
+    /// 头一天什么时候结束;已经结束返回 nil。
+    public func learningEnds(now: Date) -> Date? {
+        let end = saved.startedAt.addingTimeInterval(Self.learningPeriod)
+        return now < end ? end : nil
+    }
+
     // MARK: 总量
 
     /// 累计从哪天开始。
@@ -132,7 +138,7 @@ public struct TrafficJournal: Sendable {
         let target = Target(app: entry.processID, host: entry.host)
         if counted == nil {
             if saved.knownApps.insert(entry.processID.value).inserted,
-               now.timeIntervalSince(saved.startedAt) >= Self.learningPeriod {
+               learningEnds(now: now) == nil {
                 append(.firstSeen, entry, now: now)
             }
             if let rule = Self.hitRule(entry, rules: rules) { saved.ruleHits[rule, default: 0] += 1 }

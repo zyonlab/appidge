@@ -98,6 +98,17 @@ import Core
         #expect(journal.events.first?.isNotable == true)
     }
 
+    @Test("头一天只认识应用,并说得出什么时候结束") func learning() {
+        var journal = TrafficJournal(startedAt: morning)
+        let end = morning.addingTimeInterval(TrafficJournal.learningPeriod)
+        journal.record([entry("1", app: "com.old")], rules: [], now: morning)
+        #expect(journal.events.isEmpty)
+        #expect(journal.learningEnds(now: end.addingTimeInterval(-1)) == end)
+        #expect(journal.learningEnds(now: end) == nil)
+        journal.record([entry("2", app: "com.new")], rules: [], now: end)
+        #expect(journal.events.map(\.kind) == [.firstSeen])
+    }
+
     @Test("本机地址不进日记") func loopback() {
         var journal = journal()
         journal.record([entry("1", host: "127.0.0.1", up: 99 << 20)], rules: [], now: morning)

@@ -318,7 +318,6 @@ private struct AddProxyServerSheet: View {
                     options: [ProxyKind.socks5, .httpConnect], title: { $0 == .socks5 ? "SOCKS5" : "HTTP CONNECT" },
                     selection: kind, onSelect: { kind = $0 }
                 )
-                Spacer(minLength: 0)
             }
             SheetRow("地址") { TextField("127.0.0.1", text: $host).textFieldStyle(SheetFieldStyle()) }
             SheetRow("端口") { TextField("1080", text: $portText).textFieldStyle(SheetFieldStyle()) }

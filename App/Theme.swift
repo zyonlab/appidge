@@ -168,6 +168,7 @@ struct SkySegments<Value: Hashable>: View {
                 let isSelected = option == selection
                 Button { onSelect(option) } label: {
                     Text(verbatim: title(option))
+                        .fixedSize()
                         .fontWeight(isSelected ? .semibold : .regular)
                         .padding(.horizontal, 14)
                         .frame(height: 25)

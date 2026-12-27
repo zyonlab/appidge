@@ -57,7 +57,6 @@ struct MatchRuleSheet: View {
             SheetRow("端口") { TextField("留空表示任意，或 443，或 80-443", text: $portText).textFieldStyle(SheetFieldStyle()) }
             SheetRow("动作") {
                 SkySegments(options: [ProxyRule.proxied, .direct, .block], title: RuleMenuText.shortTitle, selection: action) { action = $0 }
-                Spacer(minLength: 0)
             }
             if action == .proxied {
                 SheetRow("代理") {

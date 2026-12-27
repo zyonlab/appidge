@@ -99,10 +99,16 @@ extension SelfForwardLoopDetector {
     /// 一条已解析路由里指向**本机**的候选上游端口(远程上游的出站不经过本机 NE,不可能构成
     /// 本机环,直接排除)。链只看第一跳(扩展只拨它);故障转移/负载均衡列全部候选
     /// (任一台都可能被拨到)。
+    /// 这条连接有没有可能成环:只有走代理、且代理在本机才会绕回来。判成环的后果是该应用从此直连,
+    /// 所以被拦截的应用反复重试、远程代理下的高并发都不能算。
+    public static func canLoop(rule: ProxyRuleDTO, route: ResolvedRoute) -> Bool {
+        rule == .proxied && !localCandidatePorts(of: route).isEmpty
+    }
+
     public static func localCandidatePorts(of route: ResolvedRoute) -> [UInt16] {
         let candidates: [ProxyServerDTO]
         switch route {
-        case .direct: return []
+        case .direct, .unavailable: return []
         case .single(let server): candidates = [server]
         case .chain(let servers): candidates = servers.first.map { [$0] } ?? []
         case .failover(let servers), .loadBalance(let servers): candidates = servers

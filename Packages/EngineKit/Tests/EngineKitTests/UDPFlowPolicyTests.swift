@@ -132,6 +132,24 @@ struct UDPFlowPolicyTests {
         #expect(dst(nil, nil) == .block) // 解析不出目的地时按规则/策略走(保守不豁免)
     }
 
+    @Test("知道目的地时,按端口、按域名的规则和 TCP 一样生效,QUIC 不会绕过去")
+    func destinationRulesApply() {
+        func check(_ rules: [MatchRuleDTO], _ host: String, _ port: UInt16, hostname: String? = nil) -> UDPFlowPolicy.Disposition {
+            UDPFlowPolicy.disposition(
+                sourceIdentifier: "com.acme.app", ownIdentifiers: own, matchRules: rules, perProcessRule: nil,
+                udpPolicy: .block, upstreamIsSOCKS5: true, host: host, hostname: hostname, port: port
+            )
+        }
+        let https = [rule("*", port: 443...443, .proxied)]
+        #expect(check(https, "142.250.0.1", 443) == .block)
+        #expect(check(https, "142.250.0.1", 3478) == .allowDirect)
+        let site = [rule("*", host: "*.example.com", .proxied)]
+        #expect(check(site, "142.250.0.1", 443, hostname: "www.example.com") == .block)
+        #expect(check(site, "142.250.0.1", 443, hostname: "other.com") == .allowDirect)
+        // 更靠前的直连规则照样优先。
+        #expect(check([rule("*", port: 80...80, .direct), rule("*", .proxied)], "142.250.0.1", 80) == .allowDirect)
+    }
+
     @Test("拦截的依据:规则要拦的归规则,因为代理不了而拦的归 UDP 策略")
     func decision() {
         let block = MatchRuleDTO(id: "r1", appPattern: "com.a", hostPattern: "*", portRange: nil, rule: .block)

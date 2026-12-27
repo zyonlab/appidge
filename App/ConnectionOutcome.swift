@@ -50,7 +50,8 @@ struct ConnectionOutcome {
 enum FailureText {
     /// 表格里的短说法:断在哪一步。
     static func title(_ failure: ConnectionFailure) -> String {
-        switch failure.step {
+        if failure.cause == .noProxy { return String(localized: "没有可用代理") }
+        return switch failure.step {
         case .proxyConnect: String(localized: "连不上代理")
         case .proxyHandshake: String(localized: "代理没接受")
         case .proxyTarget: String(localized: "代理连不到")
@@ -61,6 +62,7 @@ enum FailureText {
 
     /// 哪一台、哪一步、为什么。
     static func explanation(_ failure: ConnectionFailure) -> String {
+        if failure.cause == .noProxy { return String(localized: "规则要走代理，但还没有可用的代理。连接已断开，没有改成直连。") }
         let proxy = failure.at ?? "?"
         let reason = [cause(failure), failure.detail].compactMap(\.self).joined(separator: " · ")
         return switch failure.step {
@@ -88,7 +90,7 @@ enum FailureText {
         case .protocolMismatch: String(localized: "应答看不懂，代理类型可能选错了")
         case .reset: String(localized: "对方强行断开")
         case .closedEarly: String(localized: "对方提前关闭")
-        case .other: failure.detail == nil ? String(localized: "未知原因") : nil
+        case .noProxy, .other: failure.detail == nil ? String(localized: "未知原因") : nil
         }
     }
 }

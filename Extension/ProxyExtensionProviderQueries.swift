@@ -32,7 +32,7 @@ extension ProxyExtensionProvider {
             return stream
         }
         let route = resolvedRoute(rule: .proxied, proxyServerID: nil)
-        if case .direct = route { return RouteCheckResultDTO(id: request.id, direct: await direct, proxied: nil) }
+        if case .unavailable = route { return RouteCheckResultDTO(id: request.id, direct: await direct, proxied: nil) }
         let proxied = await RouteTrialRunner.run(host: host, port: port, serverName: serverName) { [roundRobinSelector] in
             NWConnectionByteStream(connection: try await ProxyDialer.open(
                 route: route, to: ProxyTarget(host: host, port: port, resolvedRemotely: false), directEndpoint: endpoint, roundRobin: roundRobinSelector

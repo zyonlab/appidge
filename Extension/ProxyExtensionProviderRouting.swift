@@ -67,8 +67,7 @@ extension ProxyExtensionProvider {
         // 每条 flow 的判定都记一笔(不只是被接管的)——如果这里连日志都没有,说明 handleNewFlow
         // 根本没被 NE 调用;如果有但全是 bypass,说明拦截到了但规则/排除判定把它放行了。
         ExtDiag.log(
-            "handleNewTCPFlow src=\(sourceID) path=\(sourcePath ?? "-") host=\(host ?? "-"):\(port?.description ?? "-") "
-            + "hostname=\(hostname ?? "-") decision=\(verdict.log)"
+            "handleNewTCPFlow src=\(sourceID) path=\(sourcePath ?? "-") port=\(port?.description ?? "-") decision=\(verdict.log)"
         )
         return verdict
     }
@@ -97,8 +96,8 @@ extension ProxyExtensionProvider {
         //    公证 API 走了抖动代理会直接打断 archive/notarize(实证 "A timestamp was expected
         //    but was not found" 复发三次)。与 ①② 同级的「强制直连」——用户写了 *.apple.com
         //    走代理也不影响这几个域名;精确匹配语义与列表见 EngineKit.AppleInfrastructureExclusion。
-        if let host = candidates.first(where: { AppleInfrastructureExclusion.isAppleInfrastructure(host: $0) }) {
-            return FlowVerdict(.bypass, "bypass:apple-infra(\(host))", .appleInfrastructure)
+        if candidates.contains(where: { AppleInfrastructureExclusion.isAppleInfrastructure(host: $0) }) {
+            return FlowVerdict(.bypass, "bypass:apple-infra", .appleInfrastructure)
         }
         // ③b IP 字面量补闸(第四次复发的修复):时间戳 flow 有时只带 IP(实测 17.157.80.35,
         //    Apple 自有 17/8 段)、无 remoteHostname,上面的域名精确匹配必然不命中 → 穿闸进
@@ -106,7 +105,7 @@ extension ProxyExtensionProvider {
         //    Apple 自有段(17/8 + Apple IPv6 /32)且端口 80(RFC3161/OCSP/CRL 都走 HTTP)时
         //    强制直连——带域名的 flow 不进此闸,想代理 www.apple.com 的用户规则不受影响。
         if AppleInfrastructureExclusion.isAppleInfrastructureIPOnlyFlow(hosts: candidates, port: port) {
-            return FlowVerdict(.bypass, "bypass:apple-infra-ip(\(candidates.first ?? "?"))", .appleInfrastructure)
+            return FlowVerdict(.bypass, "bypass:apple-infra-ip", .appleInfrastructure)
         }
         // ④ 地址类硬闸(回环/私网/上游)—— 一律 .bypass,不接管;只有私网会登记一条「已放行」。
         //    注:回环流量实测**从不**到达 transparent proxy provider(平台限制,ExtDiag 实证
@@ -188,7 +187,7 @@ extension ProxyExtensionProvider {
             for host in hosts {
                 // firstMatchRule(非 firstMatch)拿到整条规则,才能读出它指定的 proxyServerID。
                 if let matched = RuleMatcher.firstMatchRule(matchRules, app: sourceID, host: host, port: port) {
-                    return ResolvedAction(rule: matched.rule, serverID: matched.proxyServerID, source: "matchRule(\(host))",
+                    return ResolvedAction(rule: matched.rule, serverID: matched.proxyServerID, source: "matchRule(\(matched.id))",
                                           insight: ConnectionInsightDTO(decision: .matchRule, ruleID: matched.id))
                 }
             }
@@ -250,17 +249,17 @@ extension ProxyExtensionProvider {
     }
 
     /// `.proxied` → 按 ``ProxyRouteResolver`` 解析出的路由拨上游、做隧道握手,返回已就绪、可直接
-    /// pump 的连接;`.direct`(含 proxied 但没配上游的 fail-open、以及本地代理被降级的那一路)则
-    /// 直连目的地。实际拨号交给无状态的 ``ProxyDialer``。目标地址经 ``ProxyTargetSelector`` 优先取
+    /// pump 的连接;`.direct` 直连目的地。要走代理却没有可用的代理时抛错,**绝不改成直连**。
+    /// 实际拨号交给无状态的 ``ProxyDialer``。目标地址经 ``ProxyTargetSelector`` 优先取
     /// 原始主机名(DNS-over-proxy,让代理去解析)。
     /// 返回:已就绪连接 + 本次实际用的那台上游(直连/链为 nil)。
     func openRemote(
         to endpoint: Network.NWEndpoint, remoteHostname: String?, rule: ProxyRuleDTO,
         proxyServerID: String? = nil
     ) async throws -> (connection: NWConnection, usedServer: ProxyServerDTO?) {
-        guard rule == .proxied, let (endpointHost, port) = ProxyDialer.hostPort(from: endpoint) else {
-            return (try await ProxyDialer.openDirect(to: endpoint), nil)
-        }
+        guard rule == .proxied else { return (try await ProxyDialer.openDirect(to: endpoint), nil) }
+        // 交代不清目的地,代理就没法代连;宁可失败也不直连。
+        guard let (endpointHost, port) = ProxyDialer.hostPort(from: endpoint) else { throw ProxyStrategyError.noProxies }
         let route = resolvedRoute(rule: rule, proxyServerID: proxyServerID)
         let target = ProxyTargetSelector.selectTarget(
             remoteHostname: remoteHostname, endpointHost: endpointHost, port: port
@@ -356,7 +355,7 @@ extension ProxyExtensionProvider {
             storedSelfForwardDetector.shouldReport(sourceKey: sourceKey, now: now)
         }
         guard shouldReport, let transport else { return }
-        ExtDiag.log("selfForwardLoop detected: source=\(sourceKey) signature=\(signature)")
+        ExtDiag.log("selfForwardLoop detected: source=\(sourceKey)")
         Task {
             await transport.deliver(.loopDetected(
                 signature: signature, processID: origin.processID, executablePath: origin.executablePath
@@ -369,7 +368,7 @@ extension ProxyExtensionProvider {
     func routeLabel(_ route: ResolvedRoute) -> (content: String, kind: UpstreamKindDTO)? {
         func hp(_ s: ProxyServerDTO) -> String { "\(s.host):\(s.port)" }
         switch route {
-        case .direct: return nil
+        case .direct, .unavailable: return nil
         case .single(let s): return (hp(s), .single)
         case .chain(let list): return (list.map(hp).joined(separator: " → "), .chain)
         case .failover(let list): return (list.map(hp).joined(separator: ", "), .failover)

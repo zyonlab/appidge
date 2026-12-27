@@ -153,6 +153,13 @@ struct ProxyTunnelTests {
         #expect(stream.isClosed)
     }
 
+    @Test("没有可用的代理:明确报出来")
+    func noUsableProxy() {
+        let failure = FailureClassifier.classify(ProxyStrategyError.noProxies, step: .proxyConnect)
+        #expect(failure.step == .proxyConnect)
+        #expect(failure.cause == .noProxy)
+    }
+
     @Test("被系统送进代理的直连:算目标不通,不算连上")
     func detouredDirectConnectionIsUnreachable() {
         let failure = FailureClassifier.classify(NWConnectionByteStreamError.detoured(via: "127.0.0.1:9098"), step: .directConnect)

@@ -130,8 +130,8 @@ struct ReducerTests {
         #expect(next.processes[a]?.rateDownPerSec == 0)
     }
 
-    @Test("engine failure fails open AT THE EXTENSION: pushes an empty rule set, keeps user config intact")
-    func engineFailureFailsOpen() {
+    @Test("engine failure never turns into direct: the rules stay in force and nothing is withdrawn")
+    func engineFailureKeepsRules() {
         let a = ProcessID("a")
         var state = AppState(isEngineHealthy: true)
         state.processes[a] = MonitoredProcess(id: a, displayName: "A", executablePath: "/a", rule: .proxied)
@@ -142,28 +142,25 @@ struct ReducerTests {
         let (next, effects) = Reducer.reduce(state, .engineFailure(reason: "transport crashed"))
 
         #expect(next.isEngineHealthy == false)
-        // 用户配置(每进程规则/规则表)不被破坏——fail-open 靠"推空规则集"实现,不靠清写持久化配置。
         #expect(next.processes[a]?.rule == .proxied)
         #expect(next.rules == state.rules)
-        // 真正在路由的是扩展:必须把 fail-open 推下去(空 assignments + 空 matchRules = 全部默认直连)。
-        #expect(effects.contains(.applyRuleSet(assignments: [:], matchRules: [])))
-        #expect(effects.contains(.log("engine failure, fail-open to direct: transport crashed")))
+        // 推空规则集等于让所有应用悄悄直连。
+        #expect(effects == [.log("engine failure, rules kept: transport crashed")])
     }
 
-    @Test("while the engine is unhealthy every rule-set push stays fail-open (empty), including resync")
-    func unhealthyPushesStayFailOpen() {
+    @Test("while the engine is unhealthy every rule-set push carries the real rules, including resync")
+    func unhealthyPushesKeepRules() {
         var state = AppState(isEngineHealthy: false, isConfigurationReplayComplete: true)
         let a = ProcessID("a")
         state.processes[a] = MonitoredProcess(id: a, displayName: "A", executablePath: "/a", rule: .proxied)
 
-        let (_, effects) = Reducer.reduce(state, .addMatchRule(ProxyMatchRule(
-            id: RuleID("r"), appPattern: "*", hostPattern: "*", portRange: nil, action: .proxied
-        )))
-        #expect(effects == [.applyRuleSet(assignments: [:], matchRules: [])])
+        let rule = ProxyMatchRule(id: RuleID("r"), appPattern: "*", hostPattern: "*", portRange: nil, action: .proxied)
+        let (next, effects) = Reducer.reduce(state, .addMatchRule(rule))
+        #expect(effects == [.applyRuleSet(assignments: [:], matchRules: [rule])])
 
-        let (_, resyncEffects) = Reducer.reduce(state, .resyncExtension)
+        let (_, resyncEffects) = Reducer.reduce(next, .resyncExtension)
         // resync 顺序契约:规则集在末位(排除名单先行,见 resyncExtension 注释)。
-        #expect(resyncEffects.last == .applyRuleSet(assignments: [:], matchRules: []))
+        #expect(resyncEffects.last == .applyRuleSet(assignments: [:], matchRules: [rule]))
     }
 
     @Test("extension becoming active again restores engine health and re-pushes the real rule set")

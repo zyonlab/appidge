@@ -325,7 +325,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 定位「配置到底有没有下发到扩展」的关键日志:这次收到的规则表长什么样。
         let matchRulesSummary = matchRulesSnapshot.map { rule -> String in
             let port = rule.portRange.map(String.init(describing:)) ?? "any"
-            return "[\(rule.appPattern)/\(rule.hostPattern)/\(port)->\(rule.rule)]"
+            return "[\(rule.appPattern)/\(rule.hostPattern == "*" ? "*" : "…")/\(port)->\(rule.rule)]"
         }.joined(separator: ",")
         ExtDiag.log(
             "applyRuleSet received: "
@@ -409,8 +409,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             return false
         case .handle(let rule, let proxyServerID):
             flowLogger.log("""
-            handleNewTCPFlow INTERCEPT src=\(sourceID, privacy: .public) \
-            rule=\(String(describing: rule), privacy: .public) host=\(hostPort?.0 ?? "-", privacy: .public)
+            handleNewTCPFlow INTERCEPT src=\(sourceID, privacy: .private) \
+            rule=\(String(describing: rule), privacy: .public)
             """)
             let sourcePid = tcpFlow.metaData.sourceAppAuditToken.flatMap(ProcessPathResolver.pid(fromAuditToken:))
             beginHandledFlow(
@@ -454,7 +454,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 主动环检测二级(速率兜底):把这次捕获喂给检测器,命中(同目标短窗口内反复捕获)就提示
         // app,并随事件带上来源进程双信号——app 会把它自动加入旁路排除并回推(环自愈,对齐
         // Proxifier 的 auto-created Direct 规则),兜底 passive 的回环/上游/来源排除漏网的情况。
-        let looped = configLock.withLock {
+        let route = resolvedRoute(rule: rule, proxyServerID: origin.proxyServerID)
+        let looped = SelfForwardLoopDetector.canLoop(rule: rule, route: route) && configLock.withLock {
             storedLoopDetector.record(signature: loopSignature, now: Date().timeIntervalSince1970)
         }
         if looped, let transport {
@@ -470,7 +471,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 让连接日志里"到底走没走代理"如实。
         let proxyKind = ProxyDialer.representativeKind(rule: rule, config: proxyConfig, mode: routingMode)
         // 上游标签(内容 + 模式),与 openRemote 用同一处路由解析;模式前缀由 app 本地化。
-        let upstream = routeLabel(resolvedRoute(rule: rule, proxyServerID: origin.proxyServerID))
+        let upstream = routeLabel(route)
         // 抓包开着时给这条连接建一个 .dmp 写入器;关着(或拿不到容器)就 nil,pump 里是 no-op。
         let capture = packetCaptureEnabled
             ? PacketCaptureWriter.forConnection(
@@ -487,7 +488,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 命中 Block 规则:直接拒绝这条 flow,不建立任何远端连接。记一条 closed 事件
         // (rule=block、0 字节)让连接日志里能看到"这条被拦截了",然后返回。
         if rule == .block {
-            flowLogger.log("flow blocked by rule: \(processID.value, privacy: .public) -> \(host, privacy: .public):\(port)")
+            flowLogger.log("flow blocked by rule: \(processID.value, privacy: .private)")
             tcpFlow.closeReadWithError(nil)
             tcpFlow.closeWriteWithError(nil)
             emitClose(context)
@@ -504,12 +505,11 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             emitConnectionEvent(context, phase: .opened)
             startRelay(tcpFlow, remote, context: context)
         } catch {
-            flowLogger.error("openRemote failed, closing flow: \(String(describing: error), privacy: .public)")
             tcpFlow.closeReadWithError(error)
             tcpFlow.closeWriteWithError(error)
             let failure = FailureClassifier.classify(error, step: rule == .proxied ? .proxyConnect : .directConnect)
-            ExtDiag.log("dial failed src=\(processID.value) dst=\(host):\(port) step=\(failure.step) cause=\(failure.cause) "
-                + "at=\(failure.at ?? "-") detail=\(failure.detail ?? "-")")
+            flowLogger.error("dial failed: \(failure.step.rawValue, privacy: .public)/\(failure.cause.rawValue, privacy: .public)")
+            ExtDiag.log("dial failed src=\(processID.value) port=\(port) step=\(failure.step) cause=\(failure.cause) at=\(failure.at ?? "-")")
             emitClose(context, failure: failure)
         }
     }

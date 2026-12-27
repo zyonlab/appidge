@@ -175,11 +175,11 @@ public enum FailureClassifier {
         switch error {
         case let known as DialError: return known.failure
         case is DialTimeout: return made(.timeout)
+        case is ProxyStrategyError: return made(.noProxy)
         case let error as SOCKS5Error: return socks(error) { made($0, $1, detail: $2) }
         case HTTPConnectError.proxyAuthenticationRequired: return made(.authentication)
         case HTTPConnectError.unexpectedStatus(let code): return made(.rejected, .proxyTarget, detail: "HTTP \(code)")
         case is HTTPConnectError, is SOCKS5UDPError: return made(.protocolMismatch)
-        case NWConnectionByteStreamError.connectionClosed: return made(.closedEarly)
         case NWError.dns: return made(.dns)
         default:
             guard let code = posixCode(error) else { return made(.other, detail: String(describing: error)) }
@@ -205,6 +205,7 @@ public enum FailureClassifier {
 
     private static func posixCode(_ error: any Error) -> POSIXErrorCode? {
         if case NWError.posix(let code) = error { return code }
+        if case NWConnectionByteStreamError.connectionClosed = error { return .ENOTCONN }
         // 系统只在直接连不通时才退回代理,所以真正的原因是目标不通。
         if case NWConnectionByteStreamError.detoured = error { return .EHOSTUNREACH }
         return (error as? POSIXError)?.code

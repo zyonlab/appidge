@@ -127,6 +127,18 @@ struct SelfForwardLoopDetectorTests {
         #expect(after.portsToResolve == [1080])
     }
 
+    @Test("只有走本机代理才可能成环:被拦截、直连、远程代理、没有代理都不算")
+    func onlyLocalProxyCanLoop() {
+        let local = ProxyServerDTO(id: "l", host: "127.0.0.1", port: 9099, kind: .socks5)
+        let remote = ProxyServerDTO(id: "r", host: "203.0.113.5", port: 1080, kind: .socks5)
+        #expect(SelfForwardLoopDetector.canLoop(rule: .proxied, route: .single(local)))
+        #expect(SelfForwardLoopDetector.canLoop(rule: .proxied, route: .failover([remote, local])))
+        #expect(!SelfForwardLoopDetector.canLoop(rule: .block, route: .single(local)))
+        #expect(!SelfForwardLoopDetector.canLoop(rule: .direct, route: .direct))
+        #expect(!SelfForwardLoopDetector.canLoop(rule: .proxied, route: .single(remote)))
+        #expect(!SelfForwardLoopDetector.canLoop(rule: .proxied, route: .unavailable))
+    }
+
     @Test("flow 家族解析失败(pid 拿不到):fail-open 不判环")
     func unknownFlowFamilyFailsOpen() {
         var detector = warmed(listener: xray)

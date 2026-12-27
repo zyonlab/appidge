@@ -115,16 +115,12 @@ public enum Reducer {
     /// 若继续并行下发 `MonitoredProcess.rule` 快照,用户在「规则」页删掉派生规则后,扩展的
     /// 每进程兜底还按旧快照路由,规则页与实际路由就地失联(真机实锤的"删了规则不生效")。
     ///
-    /// **fail-open 感知**:引擎不健康(`isEngineHealthy == false`)时推**空规则集**——扩展对
-    /// 未知进程/无规则命中一律回落默认直连,这才是把"异常时恢复直连"落到真正在路由的组件上;
-    /// 用户配置(state 里的规则)原样保留,恢复健康后按老路重推(见 `extensionActivationChanged`)。
+    /// 引擎异常时**照样推真实规则**:接管期间出了问题就连不上,绝不悄悄改成直连。要恢复直连由用户
+    /// 自己停止接管或退出 appidge。
     ///
     /// 非 private:规则表操作拆到 ReducerMatchRules.swift(压 file_length,同扩展侧拆文件先例)。
     static func ruleSetPush(_ state: AppState) -> Effect {
-        guard state.isEngineHealthy else {
-            return .applyRuleSet(assignments: [:], matchRules: [])
-        }
-        return .applyRuleSet(assignments: [:], matchRules: state.rules)
+        .applyRuleSet(assignments: [:], matchRules: state.rules)
     }
 
     private static func processDiscovered(
@@ -172,16 +168,11 @@ public enum Reducer {
         return (state, [])
     }
 
-    /// 引擎异常 → fail-open:标记不健康并**把空规则集推给扩展**(一切回落默认直连)。
-    /// 不清写 state 里的每进程规则/规则表——那是用户的持久化配置,破坏性清写会在下次落盘时
-    /// 把配置永久丢掉;fail-open 由 `ruleSetPush` 的健康度守卫实现,恢复后原配置重推即可。
+    /// 引擎异常:只标记不健康让界面提醒,规则一条不动、也不撤回(见 `ruleSetPush`)。
     private static func engineFailure(reason: String, _ state: AppState) -> (AppState, [Effect]) {
         var state = state
         state.isEngineHealthy = false
-        return (state, [
-            ruleSetPush(state),
-            .log("engine failure, fail-open to direct: \(reason)")
-        ])
+        return (state, [.log("engine failure, rules kept: \(reason)")])
     }
 
     private static func directoryScanned(_ entries: [DirectoryEntry], _ state: AppState) -> (AppState, [Effect]) {

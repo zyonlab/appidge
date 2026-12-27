@@ -42,6 +42,7 @@ public extension ConnectionLogEntry {
             let answered = bytesDown > 0 && (insight?.httpStatus ?? 200) < 400
             return stops + [.init(.detour(detour), .broken), .init(.target, answered ? .passed : .unknown)]
         }
+        if insight?.failure?.cause == .noProxy { return [start, .init(.decision, .broken), .init(.target, .unreached)] }
         guard rule == .proxied, let proxy = upstreamLabel ?? insight?.failure?.at else { return stops + [.init(.target, targetState)] }
         switch insight?.failure?.step {
         case .proxyConnect, .proxyHandshake:

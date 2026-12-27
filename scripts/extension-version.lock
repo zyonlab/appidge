@@ -1,5 +1,5 @@
 # 由 scripts/check-extension-version.sh --update 生成，不要手改。
 # 语义：扩展版本 (build/marketing) 与其二进制内容闭包指纹的绑定登记。
-build=87
-marketing=0.2.37
-hash=2afdb5b78eafbf2097426917dbd0274ae096a2e8199a55cc6208d2e6c391c003
+build=88
+marketing=0.2.38
+hash=c87ed73b420da6246350ef59c64ed75dd8f95722136da91eb14f8200ae4c64d2

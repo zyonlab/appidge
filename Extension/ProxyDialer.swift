@@ -23,6 +23,8 @@ enum ProxyDialer {
         switch route {
         case .direct:
             return (try await openDirect(to: directEndpoint), nil)
+        case .unavailable:
+            throw ProxyStrategyError.noProxies
         case .single(let server):
             return (try await openSingleTunnel(to: target, via: server), server)
         case .failover(let servers):
@@ -72,7 +74,7 @@ enum ProxyDialer {
             mode: mode, servers: config?.servers ?? [], activeServerID: config?.activeServerID
         )
         switch route {
-        case .direct: return nil
+        case .direct, .unavailable: return nil
         case .single(let server): return server.kind
         case .chain(let servers), .failover(let servers), .loadBalance(let servers): return servers.first?.kind
         }

@@ -4,7 +4,7 @@ import IPCContract
 
 /// 路由解析是 openRemote 之前唯一的决策点：把"用户选的模式 + 当前下发的上游清单"
 /// 压成一条扩展能直接执行的 `ResolvedRoute`。这里穷举它的降级契约（认不得的 id 丢掉、
-/// 解析空了回落到 active、再没 active 就直连），扩展现场就不必再处理这些边角。
+/// 解析空了回落到 active、再没 active 就报「没有可用的代理」,绝不直连），扩展现场就不必再处理这些边角。
 @Suite("ProxyRouteResolver — mode + servers → one executable route, with fallbacks")
 struct ProxyRouteResolverTests {
 
@@ -21,16 +21,16 @@ struct ProxyRouteResolverTests {
         #expect(route == .single(a))
     }
 
-    @Test("single mode with nil active → direct")
+    @Test("single mode with nil active → unavailable, never direct")
     func singleNilActive() {
         let route = ProxyRouteResolver.resolve(mode: .single, servers: [server("a")], activeServerID: nil)
-        #expect(route == .direct)
+        #expect(route == .unavailable)
     }
 
-    @Test("single mode whose active id is not among the servers → direct")
+    @Test("single mode whose active id is not among the servers → unavailable, never direct")
     func singleUnknownActive() {
         let route = ProxyRouteResolver.resolve(mode: .single, servers: [server("a")], activeServerID: "ghost")
-        #expect(route == .direct)
+        #expect(route == .unavailable)
     }
 
     // MARK: chain
@@ -71,12 +71,12 @@ struct ProxyRouteResolverTests {
         #expect(route == .single(a))
     }
 
-    @Test("a chain that resolves to nothing with no active server → direct")
+    @Test("a chain that resolves to nothing with no active server → unavailable, never direct")
     func chainEmptyNoActiveIsDirect() {
         let route = ProxyRouteResolver.resolve(
             mode: .chain(["x"]), servers: [server("a")], activeServerID: nil
         )
-        #expect(route == .direct)
+        #expect(route == .unavailable)
     }
 
     // MARK: failover
@@ -133,9 +133,9 @@ struct ProxyRouteResolverTests {
         #expect(route == .loadBalance([b]))
     }
 
-    @Test("an empty loadBalance list with no active server → direct")
+    @Test("an empty loadBalance list with no active server → unavailable, never direct")
     func loadBalanceEmptyNoActiveIsDirect() {
         let route = ProxyRouteResolver.resolve(mode: .loadBalance([]), servers: [server("a")], activeServerID: nil)
-        #expect(route == .direct)
+        #expect(route == .unavailable)
     }
 }

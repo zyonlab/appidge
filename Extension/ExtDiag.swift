@@ -14,12 +14,16 @@ import Foundation
 /// **v4:整份日志常驻内存,最多每 10 秒落盘一次**。v3 有流量时每秒都把 2000 行读出来再写回去。
 /// 停止接管和退出前立即落盘;进程崩溃最多丢最后 10 秒。
 ///
+/// **v5:不记目的地**。域名、IP 一律不写进来:这份日志在磁盘上,用户清不掉。要看目的地去看活动页。
+///
 /// 滚动缓冲(超过 `maxLines` 丢最旧),避免无限增长。终端读取(最多晚 10 秒):
-/// `defaults read group.com.appidge ExtDiag.log`
+/// `defaults read group.com.appidge ExtDiag.v5`
 enum ExtDiag {
     private static let lock = NSLock()
     private static let appGroup = "group.com.appidge"
-    private static let key = "ExtDiag.log"
+    /// 旧键里的日志带着用户访问过的域名和 IP,启动后第一次落盘时删掉。
+    private static let legacyKey = "ExtDiag.log"
+    private static let key = "ExtDiag.v5"
     private static let maxLines = 2000
     private static let persistInterval: TimeInterval = 10
 
@@ -48,6 +52,7 @@ enum ExtDiag {
     /// 只在 `queue` 上执行。
     private static func write() {
         guard let defaults = UserDefaults(suiteName: appGroup) else { return }
+        defaults.removeObject(forKey: legacyKey)
         // 上一个进程留下的日志只读一次,接在前面。
         let previous = lock.withLock { restored } ? [] : defaults.stringArray(forKey: key) ?? []
         let snapshot: [String] = lock.withLock {

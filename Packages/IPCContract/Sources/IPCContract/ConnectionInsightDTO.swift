@@ -14,6 +14,8 @@ public enum FailureStepDTO: String, Sendable, Equatable, Codable, CaseIterable {
 
 public enum FailureCauseDTO: String, Sendable, Equatable, Codable, CaseIterable {
     case refused, timeout, unreachable, dns, authentication, rejected, protocolMismatch, reset, closedEarly, other
+    /// 规则要走代理,但没有可用的代理。
+    case noProxy
 }
 
 public struct ConnectionFailureDTO: Sendable, Equatable, Codable {

@@ -45,9 +45,8 @@ struct StoreTests {
             store.dispatch(.engineFailure(reason: "boom"))
         }
 
-        // engineFailure's own reducer synchronously forces every rule to .direct
-        // (fail-open) — so seeing it flip to .proxied afterwards can only be the
-        // async effect's follow-up action landing.
+        // engineFailure itself leaves rules alone — so seeing this one flip to .proxied
+        // can only be the async effect's follow-up action landing.
         var observedRule: ProxyRule?
         for _ in 0..<100 {
             observedRule = await MainActor.run { store.state.processes[marker]?.rule }
@@ -139,6 +138,6 @@ struct StoreTests {
         }
         try? await Task.sleep(nanoseconds: 20_000_000)
         let healthy = await MainActor.run { store.state.isEngineHealthy }
-        #expect(healthy == false) // only the synchronous fail-open applied
+        #expect(healthy == false) // only the synchronous reducer step applied
     }
 }

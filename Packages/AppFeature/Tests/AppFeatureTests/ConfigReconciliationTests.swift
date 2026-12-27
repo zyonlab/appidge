@@ -44,17 +44,14 @@ struct ExpectedConfigFingerprintTests {
         #expect(ExpectedConfigFingerprint.compute(state: readyState, hostAppBundlePath: "/elsewhere.app") != base)
     }
 
-    @Test("引擎不健康的期望指纹 == 规则清空的健康态指纹——fail-open 空规则集策略自动被涵盖,无镜像漂移")
-    func unhealthyMirrorsFailOpenAutomatically() throws {
+    @Test("引擎不健康不改变下发内容:期望指纹与健康时相同")
+    func unhealthyKeepsFingerprint() throws {
         var unhealthy = readyState
         unhealthy.isEngineHealthy = false
 
-        var emptyRules = readyState
-        emptyRules.rules = []
-
         let unhealthyFP = try #require(ExpectedConfigFingerprint.compute(state: unhealthy, hostAppBundlePath: nil))
-        let emptyRulesFP = try #require(ExpectedConfigFingerprint.compute(state: emptyRules, hostAppBundlePath: nil))
-        #expect(unhealthyFP == emptyRulesFP)
+        let healthyFP = try #require(ExpectedConfigFingerprint.compute(state: readyState, hostAppBundlePath: nil))
+        #expect(unhealthyFP == healthyFP)
     }
 
     @Test("停用的规则不进 wire:停用唯一规则的指纹 == 没有这条规则的指纹(RuleSetMapping 过滤自动被涵盖)")

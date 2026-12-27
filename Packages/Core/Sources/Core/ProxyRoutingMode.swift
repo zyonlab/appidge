@@ -9,3 +9,18 @@ public enum ProxyRoutingMode: Sendable, Equatable, Codable {
     case failover([ProxyServerID])
     case loadBalance([ProxyServerID])
 }
+
+public extension AppState {
+    /// 有启用的规则要走代理,却没有一台能用的代理:这些连接会全部连不上(不会改成直连)。
+    /// 判定与扩展侧 `ProxyRouteResolver` 一致:模式里的代理都不存在时,才看当前选中的那台。
+    var isProxyMissing: Bool {
+        let chosen: [ProxyServerID] = switch proxyRoutingMode {
+        case .single: []
+        case .chain(let ids), .failover(let ids), .loadBalance(let ids): ids
+        }
+        guard !(chosen + [activeProxyServerID].compactMap(\.self)).contains(where: { proxyServers[$0] != nil }) else { return false }
+        return rules.contains { rule in
+            rule.isEnabled && rule.action == .proxied && rule.proxyServerID.flatMap { proxyServers[$0] } == nil
+        }
+    }
+}

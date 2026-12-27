@@ -492,16 +492,6 @@
         }
       }
     },
-    "引擎异常 · 已回退直连": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engine failure · reverted to direct"
-          }
-        }
-      }
-    },
     "扩展未接入": {
       "localizations": {
         "en": {
@@ -3462,16 +3452,6 @@
         }
       }
     },
-    "有 %lld 条规则和 %lld 条连接在用它。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In use. Rules: %lld, connections: %lld."
-          }
-        }
-      }
-    },
     "点下面的「＋」，粘贴一个地址就行。": {
       "localizations": {
         "en": {
@@ -3638,16 +3618,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drag rows to reorder"
-          }
-        }
-      }
-    },
-    "没有代理，全部直连": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No proxy; everything is direct"
           }
         }
       }
@@ -3932,16 +3902,6 @@
         }
       }
     },
-    "已自动不再接管，本次运行内有效。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No longer handled, until appidge restarts."
-          }
-        }
-      }
-    },
     "推荐。应用会自动改用 TCP 走代理，不会泄漏访问目标。": {
       "localizations": {
         "en": {
@@ -4008,16 +3968,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You stopped appidge, so every app connects directly."
-          }
-        }
-      }
-    },
-    "引擎出错，已自动改为直连。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The engine failed and switched to direct connections."
           }
         }
       }
@@ -5738,6 +5688,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld with problems"
+          }
+        }
+      }
+    },
+    "没有可用代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usable proxy"
+          }
+        }
+      }
+    },
+    "规则要走代理，但还没有可用的代理。连接已断开，没有改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rule needs a proxy, but none is available. The connection was closed, not sent directly."
+          }
+        }
+      }
+    },
+    "引擎异常": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine problem"
+          }
+        }
+      }
+    },
+    "规则仍然有效，不会改成直连，所以部分应用可能连不上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your rules still apply and nothing falls back to a direct connection, so some apps may not connect."
+          }
+        }
+      }
+    },
+    "按规则要走代理的连接都会断开，不会改成直连。请在「代理」页添加或选中一台。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connections that should use a proxy are closed, never sent directly. Add or choose one on the Proxies page."
+          }
+        }
+      }
+    },
+    "引擎出错，部分应用可能连不上。规则仍然有效，没有改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The engine reported an error, so some apps may not connect. Your rules still apply; nothing was switched to direct."
+          }
+        }
+      }
+    },
+    "有 %lld 条规则和 %lld 条连接在用它。删除后这些规则会改用当前选中的代理；没有的话，连接会断开，不会改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used by %lld rules and %lld connections. After deletion those rules use the selected proxy. If there is none, connections are closed, never sent directly."
+          }
+        }
+      }
+    },
+    "已自动改为直连，免得连接反复绕圈。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched to direct automatically so connections stop looping."
+          }
+        }
+      }
+    },
+    "没有可用代理，走代理的连接会断开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usable proxy: connections that need one are closed"
           }
         }
       }

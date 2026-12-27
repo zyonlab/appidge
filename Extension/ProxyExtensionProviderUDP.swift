@@ -47,7 +47,7 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
         if let (host, port) = hostPort {
             let upstreams = Set((proxyConfig?.servers ?? []).map { UpstreamEndpoint(host: $0.host, port: $0.port) })
             if UpstreamExclusion.isUpstream(host: host, port: port, upstreams: upstreams) {
-                ExtDiag.log("blockOrAllowUDPFlow src=\(sourceID) dst=\(host):\(port) decision=bypass:upstream")
+                ExtDiag.log("blockOrAllowUDPFlow src=\(sourceID) decision=bypass:upstream")
                 return false
             }
         }
@@ -60,45 +60,44 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
             udpPolicy: udpPolicy,
             upstreamIsSOCKS5: active?.kind == .socks5,
             host: hostPort?.0,
+            hostname: flow.remoteHostname,
             port: hostPort?.1
         )
         ExtDiag.log(
             "blockOrAllowUDPFlow src=\(sourceID) path=\(sourcePath ?? "-") "
-            + "dst=\(hostPort.map { "\($0.0):\($0.1)" } ?? "-") disposition=\(disposition)"
+            + "port=\(hostPort.map { "\($0.1)" } ?? "-") disposition=\(disposition)"
         )
-        switch disposition {
-        case .allowDirect:
-            return false // 不接管,UDP 原生直连。
-        case .block:
-            flowLogger.log("blocking UDP flow from \(sourceID, privacy: .public)")
-            emitObservedFlow(
-                processID: ProcessIdentifierDTO(sourceID),
-                displayName: sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
-                host: hostPort?.0, port: hostPort?.1, rule: .block, insight: udpInsight(sourceID, blocked: true)
+        guard disposition != .allowDirect else { return false } // 不接管,UDP 原生直连。
+        let origin = UDPRelayOrigin(
+            processID: ProcessIdentifierDTO(sourceID),
+            displayName: sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
+            host: hostPort?.0, port: hostPort?.1,
+            insight: UDPFlowPolicy.insight(
+                app: sourceID, matchRules: matchRules, perProcessRule: perProcessRules[sourceID], blocked: disposition == .block,
+                host: hostPort?.0, hostname: flow.remoteHostname, port: hostPort?.1
             )
-            flow.open(withLocalFlowEndpoint: nil) { error in
-                flow.closeReadWithError(error)
-                flow.closeWriteWithError(error)
-            }
-            return true
-        case .proxy:
-            return startProxiedUDPRelay(
-                flow: flow, active: active, sourceID: sourceID, sourcePath: sourcePath, hostPort: hostPort
-            )
-        }
+        )
+        return disposition == .proxy ? startProxiedUDPRelay(flow: flow, active: active, origin: origin) : drop(flow, origin)
     }
 
-    private func udpInsight(_ sourceID: String, blocked: Bool) -> ConnectionInsightDTO {
-        UDPFlowPolicy.insight(
-            app: sourceID, matchRules: matchRules, perProcessRule: perProcessRules[sourceID], blocked: blocked
+    /// 接管后不转发(止漏),并让这条连接在活动页可见。
+    private func drop(_ flow: NEAppProxyUDPFlow, _ origin: UDPRelayOrigin) -> Bool {
+        flowLogger.log("blocking UDP flow from \(origin.processID.value, privacy: .private)")
+        emitObservedFlow(
+            processID: origin.processID, displayName: origin.displayName,
+            host: origin.host, port: origin.port, rule: .block, insight: origin.insight
         )
+        flow.open(withLocalFlowEndpoint: nil) { error in
+            flow.closeReadWithError(error)
+            flow.closeWriteWithError(error)
+        }
+        return true
     }
 
     /// `.proxy` 分支的落地(从 `blockOrAllowUDPFlow` 抽出压 function_body_length):
     /// disposition 已保证 active 是 SOCKS5,这里兜底再判一次;不满足就接管并关闭(止漏)。
     private func startProxiedUDPRelay(
-        flow: NEAppProxyUDPFlow, active: ProxyServerDTO?,
-        sourceID: String, sourcePath: String?, hostPort: (String, UInt16)?
+        flow: NEAppProxyUDPFlow, active: ProxyServerDTO?, origin: UDPRelayOrigin
     ) -> Bool {
         guard let active, active.kind == .socks5 else {
             flow.open(withLocalFlowEndpoint: nil) { error in
@@ -106,11 +105,6 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
             }
             return true
         }
-        let origin = UDPRelayOrigin(
-            processID: ProcessIdentifierDTO(sourceID),
-            displayName: sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
-            host: hostPort?.0, port: hostPort?.1, insight: udpInsight(sourceID, blocked: false)
-        )
         startUDPRelay(flow: flow, proxy: active, origin: origin)
         return true
     }

@@ -35,7 +35,9 @@ struct TakeoverSummary {
             self.init(.attention, "连不上网络扩展", "规则送不到扩展，活动列表也收不到连接。重启接管通常能修好。",
                       color: Theme.block, remedy: .restart)
         case .active where !state.isEngineHealthy:
-            self.init(.attention, "引擎异常 · 已回退直连", color: Theme.block, remedy: .restart)
+            self.init(.attention, "引擎异常", "规则仍然有效，不会改成直连，所以部分应用可能连不上。", color: Theme.block, remedy: .restart)
+        case .active where state.isProxyMissing:
+            self.init(.attention, "没有可用代理", "按规则要走代理的连接都会断开，不会改成直连。请在「代理」页添加或选中一台。", color: Theme.block)
         case .active:
             self.init(.working, "引擎正常", color: Theme.ok)
         case .activePendingReboot:

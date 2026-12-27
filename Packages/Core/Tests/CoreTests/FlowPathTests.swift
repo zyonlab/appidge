@@ -29,6 +29,39 @@ struct FlowPathTests {
         #expect(entry { $0.detour = "x" }.flowPath.last?.state == .passed)
     }
 
+    @Test("规则要走代理却没有可用的代理:断在规则这一站,没出过门")
+    func noUsableProxy() {
+        let path = entry(rule: .proxied, phase: .failed, down: 0) {
+            $0.failure = ConnectionFailure(step: .proxyConnect, cause: .noProxy)
+        }.flowPath
+        #expect(path.map(\.kind) == [.app, .decision, .target])
+        #expect(path.map(\.state) == [.passed, .broken, .unreached])
+    }
+
+    @Test("有规则要走代理,却一台可用的都没有 → 要提醒;规则自己指定了代理或没有这类规则就不用")
+    func missingProxy() {
+        let server = ProxyServer(id: ProxyServerID("a"), host: "h", port: 1, kind: .socks5)
+        func rule(_ action: ProxyRule, to id: ProxyServerID? = nil, isEnabled: Bool = true) -> ProxyMatchRule {
+            ProxyMatchRule(id: RuleID("r"), appPattern: "*", hostPattern: "*", portRange: nil, action: action, proxyServerID: id, isEnabled: isEnabled)
+        }
+        var state = AppState()
+        #expect(!state.isProxyMissing)
+        state.rules = [rule(.proxied)]
+        #expect(state.isProxyMissing)
+        state.proxyServers[server.id] = server
+        #expect(state.isProxyMissing)
+        state.proxyRoutingMode = .failover([server.id])
+        #expect(!state.isProxyMissing)
+        state.proxyRoutingMode = .single
+        state.activeProxyServerID = server.id
+        #expect(!state.isProxyMissing)
+        state.activeProxyServerID = nil
+        for harmless in [rule(.proxied, to: server.id), rule(.direct), rule(.proxied, isEnabled: false)] {
+            state.rules = [harmless]
+            #expect(!state.isProxyMissing)
+        }
+    }
+
     @Test("代理没回应 → 断在代理;代理连不到目标 → 断在目标")
     func proxyFailures() {
         let dead = entry(rule: .proxied, phase: .failed, down: 0) { $0.failure = failure(.proxyConnect) }.flowPath

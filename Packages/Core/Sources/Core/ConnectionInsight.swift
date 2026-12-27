@@ -38,6 +38,8 @@ public struct ConnectionFailure: Sendable, Equatable, Codable {
 
     public enum Cause: String, Sendable, Equatable, Codable, CaseIterable {
         case refused, timeout, unreachable, dns, authentication, rejected, protocolMismatch, reset, closedEarly, other
+        /// 规则要走代理,但没有可用的代理。
+        case noProxy
     }
 
     public let step: Step

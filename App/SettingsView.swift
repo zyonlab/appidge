@@ -206,7 +206,7 @@ private struct NetworkSettings: View {
                     SettingLabel("本机地址", "127.0.0.1、::1、localhost，不可关闭。")
                 }
                 bypass("本地代理程序", "自动识别，始终直连，免得代理又绕回它自己。", store.state.dynamicOriginExclusion)
-                bypass("检测到转发环的程序", "已自动不再接管，本次运行内有效。", store.state.loopAutoExclusions)
+                bypass("检测到转发环的程序", "已自动改为直连，免得连接反复绕圈。", store.state.loopAutoExclusions)
             }
         }
     }
@@ -282,7 +282,7 @@ private struct DiagnosticsSettings: View {
             Check(title: "系统扩展已启用", isPassing: true, advice: ""),
             isStopped
                 ? Check(title: "引擎正在接管", isPassing: false, advice: "你手动停止了接管，所有应用都是直连。", remedy: .resume)
-                : Check(title: "引擎正在接管", isPassing: state.isEngineHealthy, advice: "引擎出错，已自动改为直连。", remedy: .restart),
+                : Check(title: "引擎正在接管", isPassing: state.isEngineHealthy, advice: "引擎出错，部分应用可能连不上。规则仍然有效，没有改成直连。", remedy: .restart),
             Check(title: "与扩展的通讯正常", isPassing: !state.isXPCChannelBroken,
                   advice: "连不上扩展，规则送不进去，活动列表也是空的。常见于刚升级后；重启接管不管用时请重启电脑。", remedy: .restart),
             Check(title: "规则已送达扩展", isPassing: state.configFingerprintMismatchStreak == 0,

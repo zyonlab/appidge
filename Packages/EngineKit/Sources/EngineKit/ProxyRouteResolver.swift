@@ -3,8 +3,10 @@ import IPCContract
 /// openRemote 之前唯一的路由决策:把"用户选的路由模式 + 当前下发的上游清单"解析成一条
 /// 扩展能直接执行的路由。纯值语义、零 I/O,方便穷举单测。
 public enum ResolvedRoute: Sendable, Equatable {
-    /// 不走代理(没有可用上游时的兜底)。
+    /// 规则就是直连。
     case direct
+    /// 规则要走代理,却没有可用的代理。必须报失败,**不许改成直连**——那会绕过用户的规则。
+    case unavailable
     /// 单台上游(single 模式,或多台模式降级后只剩一台/为空回落到 active)。
     case single(ProxyServerDTO)
     /// 代理链:client → chain[0] → chain[1] → ... → destination(至少两台)。
@@ -19,7 +21,7 @@ public enum ResolvedRoute: Sendable, Equatable {
 ///
 /// 降级契约(全在这里,扩展现场不必重复处理):
 /// - 模式里的 id 逐个对着 `servers` 解析,**认不得的 id 直接丢掉**(配置漂移不致命)。
-/// - 解析后为空 → 回落到"单台 active";没有 active → `.direct`。
+/// - 解析后为空 → 回落到"单台 active";没有 active → `.unavailable`。
 /// - 链解析后只剩一台 → collapse 成 `.single`(一跳的链就是单台)。
 /// - 故障转移/负载均衡即便只剩一台也保持原语义(候选集如实保留)。
 public enum ProxyRouteResolver {
@@ -35,7 +37,7 @@ public enum ProxyRouteResolver {
             ids.compactMap { byID[$0] }
         }
         func activeFallback() -> ResolvedRoute {
-            guard let activeServerID, let server = byID[activeServerID] else { return .direct }
+            guard let activeServerID, let server = byID[activeServerID] else { return .unavailable }
             return .single(server)
         }
 

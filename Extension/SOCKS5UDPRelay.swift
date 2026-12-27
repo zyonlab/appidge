@@ -64,7 +64,7 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
             pumpFlowToRelay()
             pumpRelayToFlow()
         } catch {
-            udpLogger.error("UDP ASSOCIATE failed, closing flow: \(String(describing: error), privacy: .public)")
+            udpLogger.error("UDP ASSOCIATE failed, closing flow: \(String(describing: error), privacy: .private)")
             teardown(FailureClassifier.classify(error, step: .proxyHandshake, at: proxy))
             flow.closeReadWithError(error)
             flow.closeWriteWithError(error)

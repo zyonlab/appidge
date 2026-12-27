@@ -111,8 +111,8 @@ extension Reducer {
         )])
     }
 
-    /// 扩展(重新)跑起来 = 新的引擎会话:之前 fail-open 标记的不健康态就此翻篇,恢复健康并把
-    /// 真实规则集重推下去(不健康期间推的是空规则集)。只在「不健康 → active」转变沿推一次。
+    /// 扩展(重新)跑起来 = 新的引擎会话:之前标记的不健康态就此翻篇,并把
+    /// 规则集重推给新会话。只在「不健康 → active」转变沿推一次。
     static func extensionActivationChanged(_ activation: ExtensionActivation, _ state: AppState) -> (AppState, [Effect]) {
         var state = state
         state.extensionActivation = activation

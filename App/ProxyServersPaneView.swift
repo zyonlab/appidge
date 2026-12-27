@@ -46,7 +46,11 @@ struct ProxyServersPaneView: View {
             Button("取消", role: .cancel) {}
         } message: { server in
             let usage = ProxyUsage(server, store.state)
-            Text(usage.isEmpty ? "没有规则在用它。" : "有 \(usage.rules) 条规则和 \(usage.connections) 条连接在用它。")
+            if usage.isEmpty {
+                Text("没有规则在用它。")
+            } else {
+                Text("有 \(usage.rules) 条规则和 \(usage.connections) 条连接在用它。删除后这些规则会改用当前选中的代理；没有的话，连接会断开，不会改成直连。")
+            }
         }
     }
 
@@ -223,7 +227,7 @@ private struct RoutePath: View {
             endpoint("应用")
             arrow
             if hops.isEmpty {
-                Text(kind == .single ? "没有代理，全部直连" : "还没有选参与的代理").foregroundStyle(.theme(Theme.observe))
+                Text(kind == .single ? "没有可用代理，走代理的连接会断开" : "还没有选参与的代理").foregroundStyle(.theme(Theme.observe))
             } else if kind == .loadBalance {
                 VStack(spacing: 6) { ForEach(hops.prefix(3)) { node($0) } }
                 if hops.count > 3 { Text("等 \(hops.count) 台").foregroundStyle(.theme(Theme.muted)) }

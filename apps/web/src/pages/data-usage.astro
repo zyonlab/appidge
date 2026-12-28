@@ -4,7 +4,7 @@ import LegalNav from '../components/LegalNav.astro';
 import { SUPPORT_EMAIL } from '../config/site';
 
 const description =
-  'Appidge data usage: what stays local, what the app sends to activate a license or run the 7-day trial, update checks, and the built-in forced routing rules (self/loopback exclusion, Apple signing infrastructure direct-connect, upstream pass-through).';
+  'Appidge data usage: what stays local, AI troubleshooting (MCP) switches and masking, what the app sends to activate a license or run the 7-day trial, update checks, and the built-in forced routing rules (self/loopback exclusion, Apple signing infrastructure direct-connect, upstream pass-through).';
 ---
 
 <BaseLayout title="Data Usage" description={description} path="/data-usage" locale="en">
@@ -14,15 +14,18 @@ const description =
       <article class="prose doc-main">
         <h1>Data Usage</h1>
         <div class="doc-meta">
-          <span><b>Effective</b> 2026-07-24</span>
-          <span><b>Last updated</b> 2026-07-24</span>
+          <span><b>Effective</b> 2026-12-28</span>
+          <span><b>Last updated</b> 2026-12-28</span>
           <span><b>Covers</b> the appidge.com website and the Appidge macOS app</span>
         </div>
 
         <p class="lede">
           A plain-language account of what data Appidge touches. Short version:
-          <strong>your rules and traffic stay on your Mac; the only things that leave it are
-          license checks and update checks</strong>, and this page lists exactly what those are.
+          <strong>your rules and traffic records stay on your Mac. Appidge contacts us only for
+          license checks and update checks, and only if you turn on AI troubleshooting does it
+          give diagnostic details to the AI tool you choose, with destinations masked by
+          default.</strong> This page lists
+          exactly what is sent.
         </p>
 
         <h2><span class="num">1</span>The website</h2>
@@ -36,14 +39,98 @@ const description =
         <h2><span class="num">2</span>What stays on your Mac</h2>
         <ul>
           <li>Your rules, the list of intercepted processes, and per-connection details are stored
-            and processed <strong>locally only</strong> — they are never uploaded to us.</li>
+            <strong>on your Mac only</strong> and never uploaded to us. The one case where any of
+            it goes to someone else is AI troubleshooting, if you turn it on; see
+            <a href="#mcp">section 3</a>.</li>
+          <li>In Incognito, connections are shown on screen only and never written to disk, and
+            events aren't recorded. Only traffic totals are kept.</li>
           <li>Your network traffic is forwarded on your Mac to the proxy you configured, or
             directly. <strong>It never passes through our servers.</strong></li>
           <li>There is no built-in crash reporting or usage analytics. If that ever changes, it
             will be opt-in and this page will be updated first.</li>
         </ul>
 
-        <h2><span class="num">3</span>License activation &amp; the 7-day trial</h2>
+        <h2 id="mcp"><span class="num">3</span>AI troubleshooting (MCP): switches and masking</h2>
+        <p>
+          Appidge can let your own AI assistant look into network problems over MCP.
+          <strong>This is off by default, and nothing is shared with any AI until you turn it
+          on.</strong> Once it is on, Appidge answers the AI tool you connected with the
+          information below. That tool sends it to its AI service, whose own privacy policy then
+          applies. <strong>None of it passes through our servers.</strong>
+        </p>
+
+        <h3>The switches, all in Settings → MCP</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Switch</th><th>Default</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Let AI troubleshoot network problems over MCP</td>
+                <td>Off</td>
+                <td>The main switch. Turning it off disconnects the AI at once and voids every
+                  ID and suggestion it was given</td>
+              </tr>
+              <tr>
+                <td>Show it full destination addresses</td>
+                <td>Off</td>
+                <td>While off, destinations are masked. It never applies in Incognito</td>
+              </tr>
+              <tr>
+                <td>What it can do</td>
+                <td>View only</td>
+                <td>Can be changed to “Can suggest rules”. A suggestion takes effect only when
+                  you click Add</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          There is no switch for sharing your log with AI, because the full connection log is
+          never shared, whatever the settings.
+        </p>
+
+        <h3>What the AI sees after masking</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Original</th><th>What the AI gets (default)</th></tr></thead>
+            <tbody>
+              <tr><td>api.example.com</td><td>*.example.com, the main domain only</td></tr>
+              <tr><td>IP addresses</td><td>Only whether it is public, local network or loopback, and IPv4 or IPv6</td></tr>
+              <tr><td>Unrecognized host names</td><td>hidden</td></tr>
+              <tr><td>Proxy addresses, usernames and passwords</td><td>Not shared; only how many proxies there are and whether one is active</td></tr>
+              <tr><td>Traffic volume</td><td>Not shared</td></tr>
+              <tr><td>Destinations that work</td><td>Only a count, except a connection you pick for it</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          If you allow full destinations, the first three rows show the original address, and so do
+          destinations in your rules. The last three rows don't change.
+        </p>
+
+        <h3>What is not masked</h3>
+        <p>To find the problem, the AI gets these as they are:</p>
+        <ul>
+          <li>Apps that failed to connect, got no reply or had UDP blocked in the last 24 hours,
+            and any app the AI asks about by name: name and identifier. <strong>For command-line programs the identifier can be a file
+            path, which may contain your Mac username.</strong></li>
+          <li>For problem connections: port, route, matching rule, the step that failed, HTTP
+            status, number of attempts and rough time. For a connection you pick, also its timing
+            and which side closed it first.</li>
+          <li>Your rules: app, port and action. Destinations in rules are masked too.</li>
+          <li>Whether Appidge is working, your UDP setting, whether Incognito is on, and whether
+            this Mac is online and has DNS, IPv4 and IPv6.</li>
+        </ul>
+
+        <h3>Record of AI requests</h3>
+        <p>
+          Settings → MCP lists which AI tool asked what, and when. It shows the latest 12. The list is kept in
+          memory only, holds up to 50 requests, is gone when you quit Appidge, and is never uploaded. MCP
+          is available on this Mac only and opens no network port. While it is on, any program
+          running under your Mac account can connect to it.
+        </p>
+
+        <h2><span class="num">4</span>License activation &amp; the 7-day trial</h2>
         <p>
           When you activate or validate a license, the app sends our licensing service only what
           the check requires:
@@ -79,7 +166,7 @@ const description =
           of Record — see the <a href="/privacy">Privacy Policy</a>.
         </p>
 
-        <h2><span class="num">4</span>Update checks</h2>
+        <h2><span class="num">5</span>Update checks</h2>
         <p>
           The app periodically asks our update server (<code>updates.appidge.com</code>) for new
           versions via Sparkle. The request returns update information and contains nothing that
@@ -87,7 +174,7 @@ const description =
           checks can be turned off in the app's settings.
         </p>
 
-        <h2><span class="num">5</span>Built-in routing rules we apply for you</h2>
+        <h2><span class="num">6</span>Built-in routing rules we apply for you</h2>
         <p>
           For correctness and reliability, a few connections are always routed a fixed way,
           <strong>regardless of your rules</strong>. In the interest of transparency, here they
@@ -112,7 +199,7 @@ const description =
           additional data anywhere.
         </p>
 
-        <h2><span class="num">6</span>Your rights &amp; contact</h2>
+        <h2><span class="num">7</span>Your rights &amp; contact</h2>
         <p>
           Under applicable law you may request access to, correction of, or deletion of data we
           hold about you — email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. Requests

@@ -14,14 +14,14 @@ const description =
       <article class="prose doc-main">
       <h1>隐私政策</h1>
       <div class="doc-meta">
-        <span><b>生效日期</b> 2026-07-24</span>
-        <span><b>最后更新</b> 2026-07-24</span>
+        <span><b>生效日期</b> 2026-12-28</span>
+        <span><b>最后更新</b> 2026-12-28</span>
         <span><b>适用范围</b> appidge.com 网站与 Appidge macOS 应用</span>
       </div>
 
       <p class="lede">
-        一句话概括：<strong>网站不追踪你，应用的规则和流量留在你的 Mac 本地，
-        我们只处理许可证激活所必需的最小信息。</strong>
+        一句话概括：<strong>网站不追踪你，应用的规则和流量记录留在你的 Mac 本地，
+        我们只处理许可证激活所必需的最小信息。</strong>AI 排查默认关闭，由你决定是否打开。
       </p>
 
       <h2><span class="num">1</span>本网站收集什么</h2>
@@ -75,6 +75,13 @@ const description =
       <h2><span class="num">4</span>应用内的数据</h2>
       <ul>
         <li>你的规则配置、被接管进程列表、连接信息保留在本地，<strong>不上传给我们</strong>。</li>
+        <li>
+          <strong>AI 排查（MCP）默认关闭。</strong>你打开后，Appidge 会把排查所需的信息交给你接入的
+          AI 工具，并由它发给对应的 AI 服务，适用该服务的隐私政策；这些信息不经过我们。
+          目标地址默认脱敏，只给主域名；完整的连接日志、流量大小、代理地址和密码始终不提供。
+          应用标识和规则等不脱敏，具体清单见<a href="/zh/data-usage#mcp">数据使用</a>。
+        </li>
+        <li>开启无痕后，连接不写进磁盘，也不记录事件，只累计流量总数。</li>
         <li>你的网络流量由本机转发给你自己配置的代理或直连，<strong>不经过我们的任何服务器</strong>。</li>
         <li>我们没有内置崩溃上报或使用统计；如未来加入，将默认征求同意并更新本政策。</li>
       </ul>

@@ -51,7 +51,7 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
       {
         q: '让 AI 排查时，它能看到什么？',
         aHtml:
-          '这个功能<strong>默认关闭</strong>，由你在「设置 → MCP」里打开。打开后，AI 能看到哪些应用没连上、没连上的目标、你的规则，以及你主动选中让它分析的那条连接；目标默认只给主域名。它看不到连接日志、流量、代理地址和密码，也不能改规则、换代理或停止接管。它看到的内容会发给你使用的那家 AI 服务。',
+          '这个功能<strong>默认关闭</strong>，由你在「设置 → MCP」里打开。打开后，AI 能看到哪些应用没连上、没连上的目标、你的规则，以及你主动选中让它分析的那条连接；目标默认只给主域名。它看不到连接日志、流量、代理地址和密码，也不能改规则、换代理或停止接管。它看到的内容会发给你使用的那家 AI 服务。完整清单见<a href="/zh/data-usage#mcp">数据使用</a>。',
       },
       {
         q: '无痕模式会留下什么？',
@@ -126,7 +126,7 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
       {
         q: 'What can AI see when it troubleshoots for me?',
         aHtml:
-          'It’s <strong>off by default</strong>; you turn it on in Settings → MCP. The AI can then see which apps failed to connect, the destinations that failed, your rules, and any single connection you pick for it. By default it gets only the main domain of a destination. It can’t see your connection log, traffic, or proxy addresses and passwords, and it can’t edit rules, switch proxies or stop Appidge. What it does see is sent to the AI service you use.',
+          'It’s <strong>off by default</strong>; you turn it on in Settings → MCP. The AI can then see which apps failed to connect, the destinations that failed, your rules, and any single connection you pick for it. By default it gets only the main domain of a destination. It can’t see your connection log, traffic, or proxy addresses and passwords, and it can’t edit rules, switch proxies or stop Appidge. What it does see is sent to the AI service you use. The full list is on the <a href="/data-usage#mcp">Data Usage</a> page.',
       },
       {
         q: 'What does Incognito leave behind?',

@@ -2030,7 +2030,7 @@ h2 {
 
 @media (max-width: 800px) {
   .doc .container.doc-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
   }
   .legal-nav {
@@ -2245,10 +2245,10 @@ h2 {
 }
 
 .steps-inline li {
+  /* 编号绝对定位：li 里有链接和加粗，用 flex 会把一句话拆成几列 */
   counter-increment: s;
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
+  position: relative;
+  padding-left: 40px;
   margin-bottom: 12px;
 }
 
@@ -2262,10 +2262,11 @@ h2 {
   border-radius: 99px;
   width: 26px;
   height: 26px;
-  flex: none;
   display: grid;
   place-items: center;
-  margin-top: 2px;
+  position: absolute;
+  left: 0;
+  top: 1px;
 }
 
 /* ── Footer ──────────────────────────────── */

@@ -29,7 +29,8 @@ final class ProfilesModel {
 
     /// 把当前状态存成档案:名字已存在则就地更新,否则新增;都设为 active。密码进 Keychain。
     func saveCurrent(as name: String) async {
-        let config = PersistedConfiguration(from: store.state)
+        var config = PersistedConfiguration(from: store.state)
+        config.udpPolicy = nil // 整个应用的设置,不随档案切换
         var updated = collection
         if updated.profiles.contains(where: { $0.name == name }) {
             updated.updateConfiguration(named: name, to: config)

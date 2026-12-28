@@ -18,6 +18,7 @@
 		15A6A6124D2BEDB3733229C6 /* AgentSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C502E5CAA43F383DD5F72A /* AgentSettings.swift */; };
 		15D73A23468FD91F05399114 /* AppMenuCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = D691CAC126FD68DFD5F6FB1C /* AppMenuCommands.swift */; };
 		1C633C2681666F15F4C8B805 /* TransparentProxyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 299CCCC8304EDC13E69F6A38 /* TransparentProxyController.swift */; };
+		1F9D5161FAAAAF7ED55B1D5F /* LaunchSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33860FA7E1291C042550B602 /* LaunchSky.swift */; };
 		224DD19B5F1BEECF25BC14E6 /* LicenseClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28BEBC8B1D2F12F3CFAD7E6A /* LicenseClock.swift */; };
 		22A3DA6409A39E3419084F11 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FEAB61BFC897307C4C2B00D /* main.swift */; };
 		230F1421486CFC4AFD03AA8C /* LiveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2E40DAA2780C1672A00465 /* LiveView.swift */; };
@@ -132,6 +133,7 @@
 		313F89F2270334AE202442A3 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		3152883759B12A704DFBD299 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		321F6F00E5ACB2B23E7602E0 /* AppFeature */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AppFeature; path = Packages/AppFeature; sourceTree = SOURCE_ROOT; };
+		33860FA7E1291C042550B602 /* LaunchSky.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchSky.swift; sourceTree = "<group>"; };
 		36D9DC833B89F625A503F6B4 /* TakeoverSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TakeoverSummary.swift; sourceTree = "<group>"; };
 		3B96BCA1B76BBB4A811EDCDF /* LiveTableChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTableChrome.swift; sourceTree = "<group>"; };
 		3C072164E984611B213D4543 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -298,6 +300,7 @@
 				FFDDE9A63A80F6251D448102 /* IncognitoMode.swift */,
 				A3B0E63976E8ACBBACCC8C7B /* Info.plist */,
 				BB3038B9C66CCA9B17064B1B /* InfoPlist.xcstrings */,
+				33860FA7E1291C042550B602 /* LaunchSky.swift */,
 				28BEBC8B1D2F12F3CFAD7E6A /* LicenseClock.swift */,
 				DA6BA66656A402667BF0C7D5 /* LicenseViews.swift */,
 				5901951F9EA7DCC493280D91 /* Localizable.xcstrings */,
@@ -519,6 +522,7 @@
 				CD510BD7F2C9201A67B92257 /* ExitIPChecker.swift in Sources */,
 				7A070DD99DE029364A1D0418 /* FlowPathView.swift in Sources */,
 				0806ECB5267F6E5D5447A078 /* IncognitoMode.swift in Sources */,
+				1F9D5161FAAAAF7ED55B1D5F /* LaunchSky.swift in Sources */,
 				224DD19B5F1BEECF25BC14E6 /* LicenseClock.swift in Sources */,
 				AE244A146AF4D311F70E703B /* LicenseViews.swift in Sources */,
 				7B3BB953E8BEE94DCF042A03 /* LiveCell.swift in Sources */,

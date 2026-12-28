@@ -29,14 +29,20 @@ struct ConnectionDetail: View {
         let appName = entry.appName(in: store.state.catalog)
         if let failure = entry.insight?.failure {
             Verdict(text: outcome.explanation ?? outcome.title, color: Theme.blockFill) {
-                if failure.step == .proxyConnect || failure.step == .proxyHandshake {
-                    Button("查看代理", action: onManageProxies).buttonStyle(SkyButtonStyle(height: 28))
+                nextSteps {
+                    if failure.step == .proxyConnect || failure.step == .proxyHandshake {
+                        Button("查看代理", action: onManageProxies).buttonStyle(SkyButtonStyle(height: 28))
+                    }
+                    analyzeButton
                 }
             }
         } else if entry.insight?.detour != nil {
             Verdict(text: outcome.explanation ?? outcome.title, color: Theme.blockFill) {
-                if entry.rule == .direct {
-                    RouteFixButton(store: store, processID: entry.processID, appName: appName, targets: [(entry.host, entry.port)], action: .proxied)
+                nextSteps {
+                    if entry.rule == .direct {
+                        RouteFixButton(store: store, processID: entry.processID, appName: appName, targets: [(entry.host, entry.port)], action: .proxied)
+                    }
+                    analyzeButton
                 }
             }
         } else if entry.isSlowToReply, let connect = entry.insight?.connectMillis, let reply = entry.insight?.firstByteMillis {
@@ -45,10 +51,29 @@ struct ConnectionDetail: View {
                     ? String(localized: "连接只用了 \(connect) 毫秒，回复却等了 \(FlowPathText.duration(reply))：慢在对方，或代理到对方这一段。")
                     : String(localized: "连接只用了 \(connect) 毫秒，回复却等了 \(FlowPathText.duration(reply))：慢在对方。"),
                 color: Theme.observeFill
-            )
+            ) { analyzeButton }
         } else if entry.rule != .block, let text = outcome.explanation {
-            Verdict(text: text, color: entry.rule == .observe ? Theme.field : Theme.observeFill)
+            Verdict(text: text, color: entry.rule == .observe ? Theme.field : Theme.observeFill) { analyzeButton }
+        } else {
+            analyzeButton
         }
+    }
+
+    /// 一排放不下(英文、长应用名)就上下排。
+    private func nextSteps(@ViewBuilder _ buttons: () -> some View) -> some View {
+        let buttons = buttons()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { buttons }
+            VStack(alignment: .leading, spacing: 8) { buttons }
+        }
+    }
+
+    /// 跟着「怎么回事」走:看完说明,下一步可以自己处理,也可以交给 AI。
+    private var analyzeButton: some View {
+        AgentAnalyzeButton(agent: agent, help: "复制提示词，发给你的 AI，让它通过 MCP 分析这条连接") {
+            AgentText.prompt(for: entry, agent)
+        }
+        .id(entry.id)
     }
 
     @ViewBuilder private var facts: some View {
@@ -79,10 +104,6 @@ struct ConnectionDetail: View {
                     }
                     .buttonStyle(SkyButtonStyle(height: 28))
                 }
-                AgentAnalyzeButton(agent: agent, help: "复制提示词，发给你的 AI，让它通过 MCP 分析这条连接") {
-                    AgentText.prompt(for: entry, agent)
-                }
-                .id(entry.id)
             }
         }
     }

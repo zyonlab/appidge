@@ -63,6 +63,8 @@ public struct PersistedConfiguration: Sendable, Equatable, Codable {
     /// 瞬间落回兜底「走代理」规则,真环重开,而环检测阈值(60/0.25s,防微信类误报特意收紧)
     /// 不保证能及时把它学回来。`dynamicOriginExclusion` 则不持久化:启动后端口发现会重查。
     public var loopAutoExclusions: Core.OriginExclusionDiscovery
+    /// 「设置 → 网络」里的 UDP 选项。nil = 没记录(老文件、配置档案),还原时不动它。
+    public var udpPolicy: Core.UDPPolicy?
 
     public init(
         processes: [Core.ProcessID: Core.MonitoredProcess] = [:],
@@ -72,7 +74,8 @@ public struct PersistedConfiguration: Sendable, Equatable, Codable {
         proxyRoutingMode: Core.ProxyRoutingMode = .single,
         hasCompletedOnboarding: Bool = false,
         matchRules: [Core.ProxyMatchRule] = [],
-        loopAutoExclusions: Core.OriginExclusionDiscovery = Core.OriginExclusionDiscovery()
+        loopAutoExclusions: Core.OriginExclusionDiscovery = Core.OriginExclusionDiscovery(),
+        udpPolicy: Core.UDPPolicy? = nil
     ) {
         self.processes = processes
         self.catalog = catalog
@@ -82,6 +85,7 @@ public struct PersistedConfiguration: Sendable, Equatable, Codable {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.matchRules = matchRules
         self.loopAutoExclusions = loopAutoExclusions
+        self.udpPolicy = udpPolicy
     }
 
     /// 手写 `init(from:)`(而不是全靠合成):`matchRules` 是这轮新加的字段,老版本写在磁盘上的
@@ -101,6 +105,8 @@ public struct PersistedConfiguration: Sendable, Equatable, Codable {
         loopAutoExclusions = try container.decodeIfPresent(
             Core.OriginExclusionDiscovery.self, forKey: .loopAutoExclusions
         ) ?? Core.OriginExclusionDiscovery()
+        // 认不出的值(例如以后版本新增的)当作没记录,不能让整份配置读不出来。
+        udpPolicy = try? container.decodeIfPresent(Core.UDPPolicy.self, forKey: .udpPolicy)
     }
 }
 
@@ -124,7 +130,8 @@ public extension PersistedConfiguration {
             // state.rules 已经是按优先级排好的数组(reducer 的 addMatchRule 追加、reorderMatchRules
             // 就地重排),原样带走——不排序,顺序本身就是"首个命中生效"的语义。
             matchRules: state.rules,
-            loopAutoExclusions: state.loopAutoExclusions
+            loopAutoExclusions: state.loopAutoExclusions,
+            udpPolicy: state.udpPolicy
         )
     }
 
@@ -181,6 +188,8 @@ public extension PersistedConfiguration {
         if proxyRoutingMode != .single {
             actions.append(.setProxyRoutingMode(proxyRoutingMode))
         }
+
+        if let udpPolicy { actions.append(.setUDPPolicy(udpPolicy)) }
 
         if hasCompletedOnboarding {
             actions.append(.onboardingCompleted)

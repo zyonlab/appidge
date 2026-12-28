@@ -101,7 +101,41 @@ private struct RootContentView: View {
     var profiles: ProfilesModel
     var tabSelection: MainTabSelection
 
+    /// 天空淡出,露出界面。窗口关掉再开时直接是界面。
+    @State private var showsSky: Bool
+    @State private var openedAt = ContinuousClock.now
+
+    init(store: Store, agent: AgentCenter, profiles: ProfilesModel, tabSelection: MainTabSelection) {
+        self.store = store
+        self.agent = agent
+        self.profiles = profiles
+        self.tabSelection = tabSelection
+        _showsSky = State(initialValue: Self.isLoading(store.state))
+    }
+
+    private static func isLoading(_ state: AppState) -> Bool { !state.isLicenseActive && !state.isLicensePhaseResolved }
+    private var isLoading: Bool { Self.isLoading(store.state) }
+
     var body: some View {
+        ZStack {
+            // 天空开始淡出才挂上界面,不然工具栏会先浮在天空上。
+            if !showsSky { content.transition(.identity) }
+            // 不写 zIndex 的话,淡出时会掉到界面底下,看着就是一下子没了。
+            if showsSky { LaunchSky().onTapGesture { if !isLoading { liftSky() } }.transition(.skyLift).zIndex(1) }
+        }
+        .task(id: isLoading) {
+            guard showsSky, !isLoading else { return }
+            let remaining = LaunchSky.minimumDuration - (ContinuousClock.now - openedAt)
+            if !Motion.isReduced, remaining > .zero, (try? await Task.sleep(for: remaining)) == nil { return }
+            liftSky()
+        }
+    }
+
+    private func liftSky() {
+        withAnimation(Motion.isReduced ? nil : .easeInOut(duration: 0.5)) { showsSky = false }
+    }
+
+    @ViewBuilder private var content: some View {
         if store.state.isLicenseActive {
             if store.state.hasCompletedOnboarding {
                 MainWindow(store: store, agent: agent, profiles: profiles, tabSelection: tabSelection)
@@ -110,8 +144,6 @@ private struct RootContentView: View {
             }
         } else if store.state.isLicensePhaseResolved {
             LicenseGateView(store: store)
-        } else {
-            LicensePhaseResolvingView()
         }
     }
 }
@@ -512,7 +544,11 @@ struct AppidgeApp: App {
         switch state {
         case .trial, .expired:
             trialPromptEvaluated = true
-            showTrialPrompt = true
+            // 等启动的天空淡出再弹,别盖在动画上。
+            Task {
+                try? await Task.sleep(for: LaunchSky.minimumDuration + .milliseconds(600))
+                showTrialPrompt = TrialState.from(store.state.licensePhase) != .notInTrial
+            }
         case .notInTrial:
             break // 尚未落定（或本就已购买）——等 onChange 再评估。
         }
@@ -548,7 +584,7 @@ struct AppidgeApp: App {
     }
 
     /// 决定哪些 action 改动了 `PersistedConfiguration` 覆盖的字段(进程规则/细粒度规则表/目录/
-    /// 代理服务器/路由模式/引导完成态/环自愈排除)——这些改动只挂在 `scenePhase` 切后台才存盘的话,应用在
+    /// 代理服务器/路由模式/UDP 选项/引导完成态/环自愈排除)——这些改动只挂在 `scenePhase` 切后台才存盘的话,应用在
     /// 切后台之前被重装/崩溃/强制重启,改动就静默丢了(这正是 WeChat 规则被重启打回"直连"、
     /// 手动加的 a.out 精确规则重启就消失的根因)。其余 action(流量统计、诊断结果、连接日志等)
     /// 都是运行时状态,`PersistedConfiguration` 里本来就没有对应字段，不用触发存盘。
@@ -556,7 +592,7 @@ struct AppidgeApp: App {
         switch action {
         case .assignRule, .addMatchRule, .removeMatchRule, .reorderMatchRules, .setMatchRuleEnabled,
              .directoryScanned, .addProxyServer, .updateProxyServer, .removeProxyServer,
-             .setActiveProxyServer, .setProxyRoutingMode, .onboardingCompleted, .setIncognito, .clearHistory,
+             .setActiveProxyServer, .setProxyRoutingMode, .setUDPPolicy, .onboardingCompleted, .setIncognito, .clearHistory,
              // 环自愈学到新排除也立即落盘:切语言是重启生效的,不落盘等于每次切语言都把
              // 学到的硬旁路清零、xray 类本地代理落回「走代理」真环重开。
              .loopWarningRaised:

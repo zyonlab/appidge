@@ -135,6 +135,34 @@ struct PersistenceStoreTests {
         #expect(loaded?.hasCompletedOnboarding == true)
     }
 
+    @Test("UDP 选项重启后还在", arguments: UDPPolicy.allCases)
+    func udpPolicySurvivesRelaunch(policy: UDPPolicy) async throws {
+        let url = makeTempFileURL()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let before = Reducer.reduce(AppState(), .setUDPPolicy(policy)).0
+        FilePersistenceStore(fileURL: url).saveSynchronously(PersistedConfiguration(from: before))
+        let saved = try #require(await FilePersistenceStore(fileURL: url).load())
+        let after = saved.restorationActions().reduce(AppState()) { Reducer.reduce($0, $1).0 }
+        #expect(after.udpPolicy == policy)
+    }
+
+    @Test("老文件没有 UDP 选项、或值认不出时,其余配置照常读出,UDP 不动")
+    func unknownUDPPolicyIsIgnored() throws {
+        let data = try JSONEncoder().encode(PersistedConfiguration(hasCompletedOnboarding: true, udpPolicy: .direct))
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for value in [nil, "future"] as [String?] {
+            json["udpPolicy"] = value
+            let config = try JSONDecoder().decode(PersistedConfiguration.self, from: JSONSerialization.data(withJSONObject: json))
+            #expect(config.udpPolicy == nil && config.restorationActions() == [.onboardingCompleted])
+        }
+    }
+
+    @Test("切换档案不改 UDP 选项")
+    func resetKeepsUDPPolicy() {
+        let state = Reducer.reduce(AppState(), .setUDPPolicy(.proxySOCKS5)).0
+        #expect(Reducer.reduce(state, .resetState).0.udpPolicy == .proxySOCKS5)
+    }
+
     @Test("load returns nil gracefully when the file doesn't exist yet (first launch)")
     func fileStoreMissingFileReturnsNil() async {
         let url = makeTempFileURL()

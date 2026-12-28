@@ -28,6 +28,8 @@ extension Reducer {
             // 落定标记跟随相位带过——切档案不该让授权门在会话中途再闪一次。
             fresh.isLicensePhaseResolved = state.isLicensePhaseResolved
             fresh.incognitoSince = state.incognitoSince
+            // UDP 选项是整个应用的设置,不属于档案:切档案不能悄悄改回「拦截」。
+            fresh.udpPolicy = state.udpPolicy
             return (fresh, [])
         case .setPacketCaptureEnabled(let enabled):
             var state = state

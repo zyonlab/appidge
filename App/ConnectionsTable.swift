@@ -43,11 +43,15 @@ struct ConnectionsTable: View {
             let name = entry.appName(in: store.state.catalog)
             let color = textColor(entry)
             var segments = [LiveCellContent.Segment(text: name, color: color)]
-            if name != entry.processID.value {
+            let chain = entry.launchChain
+            if let launcher = chain.app {
+                segments.insert(.init(text: "\(launcher) › ", color: Theme.muted), at: 0)
+            } else if name != entry.processID.value {
                 segments.append(.init(text: "（\(entry.processID.value)）", color: Theme.muted))
             }
             return LiveCellContent(
-                segments: segments, icon: AppIconCache.iconOrPlaceholder(store.state.catalog[entry.processID]?.executablePath)
+                segments: segments, icon: AppIconCache.iconOrPlaceholder(store.state.catalog[entry.processID]?.executablePath),
+                tooltip: chain.app == nil ? nil : chain.steps.joined(separator: " › ")
             )
         },
         LiveColumn(id: "host", title: String(localized: "目标"), width: 230, minWidth: 150, sortKey: "host") { entry, _ in

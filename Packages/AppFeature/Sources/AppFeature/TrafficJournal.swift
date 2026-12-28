@@ -38,6 +38,8 @@ public struct JournalEvent: Sendable, Equatable, Codable, Identifiable {
     public internal(set) var timesUsual: Double?
     /// `signerChanged`: team before and after ("" = none).
     public internal(set) var signers: [String]?
+    /// The app that started this process, if another one did.
+    public internal(set) var launcher: String?
 
     public var target: String { latestHost ?? host }
 }
@@ -304,7 +306,9 @@ public struct TrafficJournal: Sendable {
 
     @discardableResult
     private mutating func append(_ kind: JournalEvent.Kind, _ entry: ConnectionLogEntry, now: Date, reminds: Bool = true) -> Int {
-        append(kind, app: entry.processID, name: entry.processDisplayName, host: entry.host, port: entry.port, now: now, reminds: reminds)
+        let id = append(kind, app: entry.processID, name: entry.processDisplayName, host: entry.host, port: entry.port, now: now, reminds: reminds)
+        update(id) { $0.launcher = entry.launchChain.app }
+        return id
     }
 
     @discardableResult

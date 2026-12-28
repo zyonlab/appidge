@@ -402,7 +402,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         let isConfigured = isConfigured
 
         let sourceID = tcpFlow.metaData.sourceAppSigningIdentifier
-        let sourcePath = ProcessPathResolver.executablePath(from: tcpFlow.metaData.sourceAppAuditToken)
+        let processPaths = ProcessPathResolver.paths(from: tcpFlow.metaData.sourceAppAuditToken)
+        let sourcePath = processPaths.first
         let processID = ProcessIdentifierDTO(sourceID)
         let remoteEndpoint = tcpFlow.remoteFlowEndpoint
         // 原始主机名（app 用域名连的话 NE 会保留）——DNS-over-proxy 用它把域名交给代理去解析。
@@ -425,7 +426,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             // 不接管数据通路:记一条"观测"连接事件(0 字节)让活动栏看得到"这进程连了哪里",随即放行。
             // 展示优先域名(app 用域名连时 NE 保留),对齐 Proxifier 的 Target 列。
             emitObservedFlow(
-                processID: processID, displayName: name, host: remoteHostname ?? hostPort?.0, port: hostPort?.1,
+                processID: processID, processPaths: processPaths, host: remoteHostname ?? hostPort?.0, port: hostPort?.1,
                 insight: verdict.insight
             )
             return false
@@ -440,7 +441,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             let sourcePid = tcpFlow.metaData.sourceAppAuditToken.flatMap(ProcessPathResolver.pid(fromAuditToken:))
             beginHandledFlow(
                 tcpFlow: tcpFlow,
-                origin: FlowOrigin(processID: processID, displayName: name, executablePath: sourcePath,
+                origin: FlowOrigin(processID: processID, displayName: name, processPaths: processPaths,
                                    pid: sourcePid, rule: rule, proxyServerID: proxyServerID,
                                    insight: verdict.insight ?? ConnectionInsightDTO()),
                 to: remoteEndpoint, remoteHostname: remoteHostname
@@ -507,7 +508,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         let context = ConnectionContext(
             processID: processID, host: host, port: port, rule: rule,
             upstream: .init(proxyKind: proxyKind, label: upstream?.content, mode: upstream?.kind),
-            insight: origin.insight, capture: capture, processDisplayName: origin.displayName
+            insight: origin.insight, capture: capture, processDisplayName: origin.displayName, processPaths: origin.processPaths
         )
 
         // 命中 Block 规则:直接拒绝这条 flow,不建立任何远端连接。记一条 closed 事件

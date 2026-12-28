@@ -29,6 +29,7 @@ public struct ConnectionListQuery: Sendable, Equatable {
                 || entry.host.lowercased().contains(key)
                 || entry.insight?.serverName?.lowercased().contains(key) == true
                 || entry.appName(in: catalog).lowercased().contains(key)
+                || entry.launchChain.steps.contains { $0.lowercased().contains(key) }
         }
         switch sort {
         case .app: return sorted(kept) { $0.processID.value }

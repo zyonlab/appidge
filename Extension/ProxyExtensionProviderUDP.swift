@@ -16,7 +16,9 @@ import IPCContract
 /// 同 `FlowOrigin` 的既有先例,不是必须的抽象)。
 struct UDPRelayOrigin {
     let processID: ProcessIdentifierDTO
-    let displayName: String?
+    var displayName: String? { processPaths.first.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)) }
+    /// The process, then whatever started it.
+    let processPaths: [String]
     /// flow 的**初始**远端(UDP flow 可向多端点发包,连接行以首个端点代表,同 NE 的 flow 归组语义)。
     let host: String?
     let port: UInt16?
@@ -35,7 +37,8 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
     /// 跳过目的地硬闸,只按来源/规则判。
     func blockOrAllowUDPFlow(_ flow: NEAppProxyUDPFlow, remoteEndpoint: Network.NWEndpoint? = nil) -> Bool {
         let sourceID = flow.metaData.sourceAppSigningIdentifier
-        let sourcePath = ProcessPathResolver.executablePath(from: flow.metaData.sourceAppAuditToken)
+        let processPaths = ProcessPathResolver.paths(from: flow.metaData.sourceAppAuditToken)
+        let sourcePath = processPaths.first
         // 路径维度的来源排除先判(和 TCP 侧的 effectiveRuleSync 对称)——UDPFlowPolicy.disposition
         // 内部只判了签名标识那一路,这里补第二路信号。
         if let sourcePath, ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourcePath, ownIdentifiers: ownExecutablePaths) {
@@ -78,7 +81,7 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
         guard disposition != .allowDirect else { return false } // 不接管,UDP 原生直连。
         let origin = UDPRelayOrigin(
             processID: ProcessIdentifierDTO(sourceID),
-            displayName: sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
+            processPaths: processPaths,
             host: hostPort?.0, port: hostPort?.1,
             insight: UDPFlowPolicy.insight(
                 app: sourceID, matchRules: matchRules, perProcessRule: perProcessRules[sourceID], blocked: disposition == .block,
@@ -92,7 +95,7 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
     private func drop(_ flow: NEAppProxyUDPFlow, _ origin: UDPRelayOrigin) -> Bool {
         flowLogger.log("blocking UDP flow from \(origin.processID.value, privacy: .private)")
         emitObservedFlow(
-            processID: origin.processID, displayName: origin.displayName,
+            processID: origin.processID, processPaths: origin.processPaths,
             host: origin.host, port: origin.port, rule: .block, insight: origin.insight
         )
         flow.open(withLocalFlowEndpoint: nil) { error in
@@ -129,7 +132,7 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
         let context = ConnectionContext(
             id: id, processID: origin.processID, host: origin.host ?? "?", port: origin.port ?? 0,
             rule: .proxied, upstream: .init(proxyKind: .socks5, label: "\(proxy.host):\(proxy.port)", mode: .single),
-            insight: origin.insight, processDisplayName: origin.displayName
+            insight: origin.insight, processDisplayName: origin.displayName, processPaths: origin.processPaths
         )
         let relay = SOCKS5UDPRelay(
             flow: flow, proxy: proxy, context: context,

@@ -42,7 +42,9 @@ struct FlowOrigin {
     let displayName: String?
     /// 可执行文件路径(audit token 解出,可能为 nil)——环检测命中时随 loopDetected 上报,
     /// app 据此把来源进程双信号自动加入旁路排除(环自愈)。
-    let executablePath: String?
+    var executablePath: String? { processPaths.first }
+    /// The process, then whatever started it.
+    let processPaths: [String]
     /// 来源进程 pid(audit token 解出,可能为 nil)——「来源即上游」环判定用它采样进程家族
     /// (pid/ppid/pgid)与本机上游监听进程比对(见 `evaluateSelfForwardLoop`)。
     let pid: pid_t?
@@ -92,6 +94,8 @@ final class ConnectionContext: @unchecked Sendable {
     let capture: PacketCaptureWriter?
     /// 人类可读的进程名(见 `FlowOrigin.displayName` 的注释)。
     let processDisplayName: String?
+    /// See `ConnectionEventDTO.processPaths`.
+    let processPaths: [String]
     /// 弱引用:转发由自己挂起的读回调持有,这里只供 2 秒节拍收拾半关闭的连接。
     weak var relay: TCPRelay? {
         get { lock.withLock { storedRelay } }
@@ -112,7 +116,7 @@ final class ConnectionContext: @unchecked Sendable {
     init(
         id: String = UUID().uuidString, processID: ProcessIdentifierDTO, host: String, port: UInt16,
         rule: ProxyRuleDTO, upstream: Upstream, insight: ConnectionInsightDTO,
-        capture: PacketCaptureWriter? = nil, processDisplayName: String? = nil
+        capture: PacketCaptureWriter? = nil, processDisplayName: String? = nil, processPaths: [String] = []
     ) {
         self.id = id
         self.processID = processID
@@ -124,6 +128,7 @@ final class ConnectionContext: @unchecked Sendable {
         openedAt = Date()
         self.capture = capture
         self.processDisplayName = processDisplayName
+        self.processPaths = processPaths
     }
 
     var upstream: Upstream {
@@ -203,7 +208,8 @@ final class ConnectionContext: @unchecked Sendable {
                 id: id, processID: processID, targetHost: host, targetPort: port,
                 rule: rule, proxyKind: storedUpstream.proxyKind, phase: phase, bytesUp: up, bytesDown: down,
                 openedAt: openedAt, processDisplayName: processDisplayName,
-                upstreamLabel: storedUpstream.label, upstreamKind: storedUpstream.mode, insight: insight
+                upstreamLabel: storedUpstream.label, upstreamKind: storedUpstream.mode,
+                processPaths: processPaths, insight: insight
             )
         }
     }

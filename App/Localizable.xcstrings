@@ -7684,6 +7684,26 @@
           }
         }
       }
+    },
+    "由 %@ 启动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "started by %@"
+          }
+        }
+      }
+    },
+    "由谁启动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started by"
+          }
+        }
+      }
     }
   }
 }

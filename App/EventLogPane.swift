@@ -152,6 +152,7 @@ enum EventText {
         var segments: [LiveCellContent.Segment] = []
         if showsTime { segments.append(.init(text: time(event.date) + "  ", color: Theme.muted)) }
         let known = state.catalog[event.processID]
+        if let launcher = event.launcher { segments.append(.init(text: "\(launcher) › ", color: Theme.muted)) }
         segments.append(.init(text: appName(event, state) + "  ", color: Theme.ink))
         segments.append(.init(text: detail(event), color: Theme.muted))
         if event.kind == .proxyDown {

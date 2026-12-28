@@ -231,7 +231,7 @@ extension ProxyExtensionProvider {
     ///
     /// 被拦的 UDP 也走这里(`rule: .block`):应用会不停重试,同样需要合并。
     func emitObservedFlow(
-        processID: ProcessIdentifierDTO, displayName: String?, host: String?, port: UInt16?,
+        processID: ProcessIdentifierDTO, processPaths: [String], host: String?, port: UInt16?,
         rule: ProxyRuleDTO = .observe, insight: ConnectionInsightDTO?
     ) {
         guard let host, let port, let transport else { return }
@@ -243,7 +243,8 @@ extension ProxyExtensionProvider {
         let event = ConnectionEventDTO(
             id: id, processID: processID, targetHost: host, targetPort: port,
             rule: rule, proxyKind: nil, phase: .closed, bytesUp: 0, bytesDown: 0,
-            openedAt: Date(), processDisplayName: displayName, insight: insight
+            openedAt: Date(), processDisplayName: processPaths.first.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
+            processPaths: processPaths, insight: insight
         )
         Task { await transport.deliver(.connectionEvent(event)) }
     }

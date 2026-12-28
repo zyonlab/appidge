@@ -25,6 +25,10 @@ struct AppDetail: View {
                 Text(verbatim: name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
             }
             .padding(.trailing, 30)
+            let launchers = LaunchChain.apps(startingAnyOf: store.state.connectionLog, processID)
+            if !launchers.isEmpty {
+                Text("由 \(launchers.formatted(.list(type: .and, width: .narrow))) 启动").foregroundStyle(.theme(Theme.muted))
+            }
             UsageGrid(store.journal.usage(of: processID, in: period), title: UsageText.title(period))
             if store.state.isIncognito {
                 Text("无痕中，新的流量只计入总数，不计到应用").font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))

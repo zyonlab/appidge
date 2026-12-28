@@ -40,6 +40,8 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
     /// `sourceAppSigningIdentifier` 往往是没有意义的 `a.out`,这个字段给 UI 一个更可读的兜底。
     /// 解不出可执行文件路径时为 nil,调用方回落到 `processID.value`。
     public let processDisplayName: String?
+    /// Executable paths from the process outwards to whatever started it. Older extensions don't send it.
+    public let processPaths: [String]?
     /// 走法依据、耗时、失败原因。旧扩展不带这个字段,解码为 nil。
     public let insight: ConnectionInsightDTO?
 
@@ -57,6 +59,7 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
         processDisplayName: String? = nil,
         upstreamLabel: String? = nil,
         upstreamKind: UpstreamKindDTO? = nil,
+        processPaths: [String]? = nil,
         insight: ConnectionInsightDTO? = nil
     ) {
         self.id = id
@@ -72,6 +75,7 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
         self.processDisplayName = processDisplayName
         self.upstreamLabel = upstreamLabel
         self.upstreamKind = upstreamKind
+        self.processPaths = processPaths
         self.insight = insight
     }
 }

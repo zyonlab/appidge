@@ -75,7 +75,8 @@ final class Reminders {
 @MainActor
 enum ReminderText {
     static func message(_ event: JournalEvent, _ state: AppState) -> ReminderMessage {
-        let app = EventText.appName(event, state)
+        var app = EventText.appName(event, state)
+        if let launcher = event.launcher { app = "\(launcher) › \(app)" }
         var message = ReminderMessage(title: app, body: EventText.detail(event), isQuiet: event.kind == .firstSeen, app: event.processID.value)
         if event.kind == .proxyDown { message.body += String(localized: "走代理的连接会断开，不会改成直连。") }
         return message

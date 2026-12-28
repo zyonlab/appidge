@@ -78,6 +78,7 @@ public enum ExtensionMessageHandling {
         processDisplayName: event.processDisplayName,
         upstreamLabel: event.upstreamLabel,
         upstreamKind: event.upstreamKind.map(coreUpstreamKind(from:)),
+        processPaths: event.processPaths,
         insight: event.insight.map(Core.ConnectionInsight.init)
     )
     }

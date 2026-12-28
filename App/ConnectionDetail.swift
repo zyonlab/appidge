@@ -90,6 +90,8 @@ struct ConnectionDetail: View {
         if entry.insight?.isUDP == true { row("协议") { value("UDP") } }
         // 从首包读到了域名时,规则匹配的仍是实际地址,两个都要看得到。
         if entry.insight?.serverName != nil { row("实际地址") { value(entry.host, monospaced: true) } }
+        let chain = entry.launchChain
+        if chain.app != nil { row("由谁启动") { value(chain.steps.joined(separator: " › ")) } }
         row("应用标识") { value(entry.processID.value, monospaced: true) }
     }
 

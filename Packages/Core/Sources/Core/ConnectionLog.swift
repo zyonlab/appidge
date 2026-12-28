@@ -37,6 +37,8 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
     public var upstreamLabel: String?
     /// 上游路由模式(供 UI 本地化「代理链/故障转移/负载均衡」前缀);单台无前缀,直连/未知为 nil。
     public var upstreamKind: UpstreamKind?
+    /// Executable paths from the process outwards to whatever started it. Older entries have none.
+    public var processPaths: [String]?
     /// 走法依据、耗时、失败原因。旧条目没有。
     public var insight: ConnectionInsight?
 
@@ -45,7 +47,7 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
         rule: ProxyRule, proxyKind: ProxyKind?, phase: ConnectionPhase,
         bytesUp: Int64, bytesDown: Int64, openedAt: Date = Date(timeIntervalSince1970: 0),
         processDisplayName: String? = nil, upstreamLabel: String? = nil, upstreamKind: UpstreamKind? = nil,
-        insight: ConnectionInsight? = nil
+        processPaths: [String]? = nil, insight: ConnectionInsight? = nil
     ) {
         self.id = id
         self.processID = processID
@@ -60,6 +62,7 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
         self.processDisplayName = processDisplayName
         self.upstreamLabel = upstreamLabel
         self.upstreamKind = upstreamKind
+        self.processPaths = processPaths
         self.insight = insight
     }
 

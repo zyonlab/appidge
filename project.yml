@@ -110,8 +110,8 @@ targets:
         # 命令行注入、覆盖所有 target）。改了 Extension/、EngineKit、IPCContract 必须 bump
         # APPIDGE_EXT_BUILD_NUMBER 并跑 scripts/check-extension-version.sh --update；
         # 出包前置闸门（archive-and-notarize.sh §0.6）会对内容指纹硬校验兜底。
-        APPIDGE_EXT_MARKETING_VERSION: "0.2.42"
-        APPIDGE_EXT_BUILD_NUMBER: "92"   # 92: UDP 走 SOCKS5 时先打开流,之前从没转发成功过; 91: 小数据立刻发出;UDP 成批收发;给远程代理预备连接; 90: 无痕时不写日志和抓包,可清除已存的; 89: 会话刚起、配置未到时先扣住新连接,不再直连; 88: 规则要走代理却走不了时断开,不再直连;UDP 按目的地匹配规则;日志不记目的地; 87: 直连不通时不再退回系统代理; 86: 拨号限时+失败必关+半关闭修复;连接事件带依据/耗时/失败原因
+        APPIDGE_EXT_MARKETING_VERSION: "0.2.43"
+        APPIDGE_EXT_BUILD_NUMBER: "93"   # 93: 连接事件带上是谁启动了这个进程; 92: UDP 走 SOCKS5 时先打开流,之前从没转发成功过; 91: 小数据立刻发出;UDP 成批收发;给远程代理预备连接; 90: 无痕时不写日志和抓包,可清除已存的; 89: 会话刚起、配置未到时先扣住新连接,不再直连; 88: 规则要走代理却走不了时断开,不再直连;UDP 按目的地匹配规则;日志不记目的地; 87: 直连不通时不再退回系统代理; 86: 拨号限时+失败必关+半关闭修复;连接事件带依据/耗时/失败原因
     dependencies:
       - package: EngineKit
       - package: IPCContract

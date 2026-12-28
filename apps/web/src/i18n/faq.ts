@@ -49,6 +49,21 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
           '做的是同一类事：进程级代理转发。区别在于 Appidge 是基于现代 macOS 重新设计的——基于系统 Network Extension，活动页能实时看到被接管的进程，点一下就能改规则、马上生效，新规则自动覆盖旧的，代理回环也自动处理。装上对比着用最直观。',
       },
       {
+        q: '让 AI 排查时，它能看到什么？',
+        aHtml:
+          '这个功能<strong>默认关闭</strong>，由你在「设置 → MCP」里打开。打开后，AI 能看到哪些应用没连上、没连上的目标、你的规则，以及你主动选中让它分析的那条连接；目标默认只给主域名。它看不到连接日志、流量、代理地址和密码，也不能改规则、换代理或停止接管。它看到的内容会发给你使用的那家 AI 服务。',
+      },
+      {
+        q: '无痕模式会留下什么？',
+        aHtml:
+          '只留下流量总数。连接只显示在屏幕上，不写进磁盘，关闭无痕或退出后就没了，也不记录事件。规则和代理照常工作。无痕只管 Appidge 自己的记录，不会隐藏你的 IP，也不影响其他软件或你的代理留下的日志。',
+      },
+      {
+        q: '代理突然断了，流量会改成直连吗？',
+        aHtml:
+          '不会。按规则该走代理的连接会直接断开，代理恢复后自动恢复正常。你也可以开启提醒，代理连不上时会收到通知。',
+      },
+      {
         q: '要先买才能用吗？',
         aHtml:
           '不用。<a href="/zh/#download">先下载试用</a>，确认解决了你的问题再买。下载和购买是两回事，结账不会自动装 App。',
@@ -107,6 +122,21 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
         q: 'How is it different from Proxifier?',
         aHtml:
           'Same kind of job — per-process proxy forwarding — rebuilt for modern macOS: driven by the system’s Network Extension, with a live view of every intercepted process, one-click rule changes that take effect immediately, newest-rule-wins semantics, and automatic loopback handling. The quickest way to compare is to run them side by side.',
+      },
+      {
+        q: 'What can AI see when it troubleshoots for me?',
+        aHtml:
+          'It’s <strong>off by default</strong>; you turn it on in Settings → MCP. The AI can then see which apps failed to connect, the destinations that failed, your rules, and any single connection you pick for it. By default it gets only the main domain of a destination. It can’t see your connection log, traffic, or proxy addresses and passwords, and it can’t edit rules, switch proxies or stop Appidge. What it does see is sent to the AI service you use.',
+      },
+      {
+        q: 'What does Incognito leave behind?',
+        aHtml:
+          'Only traffic totals. Connections are shown on screen, never written to disk, and gone when you turn it off or quit; events aren’t recorded either. Rules and proxies keep working. Incognito covers Appidge’s own records only: it doesn’t hide your IP address or affect logs kept by other software or your proxy.',
+      },
+      {
+        q: 'If my proxy goes down, does traffic go direct?',
+        aHtml:
+          'No. Connections that your rules send through the proxy are closed, and everything recovers by itself once the proxy is back. You can also turn on a reminder for when the proxy stops answering.',
       },
       {
         q: 'Do I have to pay before trying it?',

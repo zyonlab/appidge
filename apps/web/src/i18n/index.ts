@@ -44,6 +44,7 @@ export const ui = {
     skipToContent: '跳到主内容',
     nav: {
       home: '首页',
+      features: '功能',
       download: '下载',
       pricing: '定价',
       faq: '常见问题',
@@ -77,6 +78,7 @@ export const ui = {
     skipToContent: 'Skip to content',
     nav: {
       home: 'Home',
+      features: 'Features',
       download: 'Download',
       pricing: 'Pricing',
       faq: 'FAQ',

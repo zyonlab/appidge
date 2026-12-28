@@ -11,8 +11,9 @@ interface Props {
 const { locale, path } = Astro.props;
 const t = ui[locale];
 
-// 单页信息架构：下载/定价/FAQ 是首页锚点；法务页仅从 footer Legal 进入。
+// 单页信息架构：功能/下载/定价/FAQ 是首页锚点；法务页仅从 footer Legal 进入。
 const nav = [
+  { href: '/#features', label: t.nav.features },
   { href: '/#download', label: t.nav.download },
   { href: '/#pricing', label: t.nav.pricing },
   { href: '/#faq', label: t.nav.faq },

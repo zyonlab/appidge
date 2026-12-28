@@ -43,6 +43,29 @@ export interface HomeCopy {
     sub: string;
     steps: { n: string; title: string; body: string }[];
   };
+  features: {
+    eyebrow: string;
+    h2: string;
+    sub: string;
+    ai: {
+      title: string;
+      body: string;
+      demoLabel: string;
+      steps: { name: string; state: 'passed' | 'failed' | 'skipped' }[];
+      verdict: string;
+      next: string;
+    };
+    launcher: {
+      title: string;
+      body: string;
+      demoLabel: string;
+      chain: string[];
+      chainNote: string;
+      rule: string;
+      ruleAction: string;
+    };
+    items: { title: string; body: string }[];
+  };
   compare: {
     eyebrow: string;
     h2: string;
@@ -169,6 +192,61 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           n: '03 · 放行',
           title: '点击进程，当场改规则',
           body: '活动页能看到每个被接管的进程，点一下就能改它的走向，马上生效。新规则自动覆盖旧的，不用回头清理。',
+        },
+      ],
+    },
+    features: {
+      eyebrow: '功能',
+      h2: '连不上时知道为什么，平时知道谁在联网',
+      sub: '除了转发，Appidge 还帮你查问题、看记录、管住隐私。',
+      ai: {
+        title: '让 AI 帮你查为什么连不上',
+        body: '点一下「MCP 分析」，把提示词发给 Claude Code、Codex 或其他支持 MCP 的 AI。它按固定顺序逐步检查，不会为了测试让该走代理的流量直连。它最多建议一条规则，你点「添加」才生效。',
+        demoLabel: '排查结果示例',
+        steps: [
+          { name: '本机网络', state: 'passed' },
+          { name: 'Appidge', state: 'passed' },
+          { name: 'DNS', state: 'passed' },
+          { name: '代理', state: 'skipped' },
+          { name: '目标', state: 'failed' },
+          { name: '应用', state: 'skipped' },
+        ],
+        verdict: '直连不行，走代理可以',
+        next: '建议给这个目标加一条代理规则，等你确认',
+      },
+      launcher: {
+        title: '看清是谁启动了它',
+        body: '列表里只写着 python3 或 node，看不出是谁在用？Appidge 会标出它由哪个应用启动。规则也可以写成「这个应用和它启动的所有程序」，不用一个个加。',
+        demoLabel: '启动关系与规则示例',
+        chain: ['iTerm', 'claude', 'python3'],
+        chainNote: 'python3 由 claude 启动，claude 由 iTerm 启动',
+        rule: 'iTerm 和它启动的程序',
+        ruleAction: '走代理',
+      },
+      items: [
+        {
+          title: '无痕模式',
+          body: '开启后，连接只显示在屏幕上，不写进磁盘，关闭无痕或退出后就没了。只累计流量总数，规则和代理照常工作。',
+        },
+        {
+          title: '代理断了，不会悄悄直连',
+          body: '代理没回应时，该走代理的连接会断开，不会改成直连。每条失败的连接都会说明断在哪一步。',
+        },
+        {
+          title: '只提醒，不替你动手',
+          body: '代理断开、AI 工具连了没见过的目标或在发遥测、上传量不寻常、应用签名变了，都可以提醒你。怎么处理由你决定。',
+        },
+        {
+          title: '每条连接都有记录',
+          body: '日志逐条列出谁连了哪里、命中哪条规则、结果如何。接管、代理和规则的变动也在里面，可以只看重要的。',
+        },
+        {
+          title: '流量用在哪，一眼看到',
+          body: '今天、本月和累计用量分开算，并标出其中多少走了代理。窗口顶部画出今天每半小时的流量。',
+        },
+        {
+          title: '配置档案与规则导入',
+          body: '把代理和规则存成档案，随时切换，载入前先检查有没有问题。别处的规则按示例转成 JSON 就能导入。',
         },
       ],
     },
@@ -332,6 +410,61 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           n: '03 · Forward',
           title: 'Click a process to reroute it',
           body: 'The activity view lists every intercepted process. Click one, change its route, done — new rules override old ones automatically.',
+        },
+      ],
+    },
+    features: {
+      eyebrow: 'Features',
+      h2: 'Know why an app won’t connect, and what the others are up to',
+      sub: 'Beyond forwarding, Appidge helps you troubleshoot, keep track and stay private.',
+      ai: {
+        title: 'Let AI find out why it won’t connect',
+        body: 'Click “Ask AI” and paste the prompt into Claude Code, Codex or any AI that supports MCP. It runs the same checks in the same order every time, and never sends proxied traffic direct just to test. The most it can do is suggest a rule, which applies only when you click Add.',
+        demoLabel: 'Example diagnosis',
+        steps: [
+          { name: 'Mac network', state: 'passed' },
+          { name: 'Appidge', state: 'passed' },
+          { name: 'DNS', state: 'passed' },
+          { name: 'Proxy', state: 'skipped' },
+          { name: 'Target', state: 'failed' },
+          { name: 'App', state: 'skipped' },
+        ],
+        verdict: 'Direct fails, the proxy works',
+        next: 'Suggests a proxy rule for this target and waits for you',
+      },
+      launcher: {
+        title: 'See which app started it',
+        body: 'The list says python3 or node, but who is running it? Appidge shows the app that launched it. A rule can also cover an app and everything it launches, so you don’t have to add each tool yourself.',
+        demoLabel: 'Example launch chain and rule',
+        chain: ['iTerm', 'claude', 'python3'],
+        chainNote: 'python3 was started by claude, which was started by iTerm',
+        rule: 'iTerm and everything it launches',
+        ruleAction: 'Proxy',
+      },
+      items: [
+        {
+          title: 'Incognito',
+          body: 'Connections are shown on screen only, never written to disk, and gone when you turn it off or quit. Only traffic totals are kept. Rules and proxies keep working.',
+        },
+        {
+          title: 'Never silently direct',
+          body: 'If your proxy stops answering, connections that should use it are closed, not sent direct. Every failed connection tells you which step broke.',
+        },
+        {
+          title: 'Reminders, not interference',
+          body: 'Get told when a proxy drops, an AI tool contacts somewhere new or sends telemetry, an upload looks unusual, or an app’s signature changes. What to do is up to you.',
+        },
+        {
+          title: 'Every connection on record',
+          body: 'The log lists who connected where, which rule matched and how it went, along with proxy and rule changes. Switch to Important to see only what matters.',
+        },
+        {
+          title: 'See where traffic goes',
+          body: 'Usage for today, this month and all time, with the proxied share shown separately. The top of the window charts today’s traffic by the half hour.',
+        },
+        {
+          title: 'Profiles and rule import',
+          body: 'Save proxies and rules as profiles and switch any time, with a check before loading. Bring rules from elsewhere by converting them to JSON with the example provided.',
         },
       ],
     },

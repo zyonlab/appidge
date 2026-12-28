@@ -100,8 +100,72 @@ const { locale, t } = Astro.props;
   </div>
 </section>
 
+<!-- 功能 -->
+<section class="section band" id="features">
+  <div class="container">
+    <div class="sec-head">
+      <p class="sec-eyebrow">{t.features.eyebrow}</p>
+      <h2>{t.features.h2}</h2>
+      <p class="sec-sub">{t.features.sub}</p>
+    </div>
+    <div class="feature-leads">
+      <article class="flead">
+        <h3>{t.features.ai.title}</h3>
+        <p>{t.features.ai.body}</p>
+        <div class="fdemo" role="group" aria-label={t.features.ai.demoLabel}>
+          <ol class="fsteps">
+            {
+              t.features.ai.steps.map((s) => (
+                <li class={s.state}>
+                  <i>{s.state === 'passed' ? '✓' : s.state === 'failed' ? '✗' : '–'}</i>
+                  {s.name}
+                </li>
+              ))
+            }
+          </ol>
+          <p class="fverdict">
+            <b>{t.features.ai.verdict}</b>
+            <span>{t.features.ai.next}</span>
+          </p>
+        </div>
+      </article>
+      <article class="flead">
+        <h3>{t.features.launcher.title}</h3>
+        <p>{t.features.launcher.body}</p>
+        <div class="fdemo" role="group" aria-label={t.features.launcher.demoLabel}>
+          <p class="fchain">
+            {
+              t.features.launcher.chain.map((name, i) => (
+                <>
+                  {i > 0 && <i aria-hidden="true">›</i>}
+                  <span>{name}</span>
+                </>
+              ))
+            }
+          </p>
+          <p class="fchain-note">{t.features.launcher.chainNote}</p>
+          <p class="frule">
+            {t.features.launcher.rule}
+            <em>{t.features.launcher.ruleAction}</em>
+          </p>
+        </div>
+      </article>
+    </div>
+    <div class="feature-grid">
+      {
+        t.features.items.map((f) => (
+          <article>
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
 <!-- 方案对比 -->
-<section class="section band" id="compare">
+<section class="section" id="compare">
   <div class="container">
     <div class="sec-head">
       <p class="sec-eyebrow">{t.compare.eyebrow}</p>

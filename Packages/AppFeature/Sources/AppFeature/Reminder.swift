@@ -74,7 +74,7 @@ extension JournalEvent {
     public var reminder: ReminderKind? {
         switch kind {
         case .firstSeen: .firstSeen
-        case .blocked: nil
+        case .blocked, .note: nil
         case .largeSend: timesUsual.map { $0 >= TrafficJournal.unusualFactor } ?? true ? .unusualUpload : nil
         case .newTarget: .aiNewTarget
         case .telemetry: .aiTelemetry

@@ -50,11 +50,24 @@ extension UITests {
             #expect(EventText.isBlocked(event, store.state))
         }
 
+        @Test("the log lists ordinary connections and appidge's own actions; \"important\" hides the connections") func everything() async {
+            let store = setup()
+            store.dispatch(.connectionEventsReceived([connection("1", app: "Safari", host: "example.org")]))
+            ActivityNotes.record(.addMatchRule(rule("mine", app: "com.apple.curl", host: "x.com")), in: store)
+            let screen = eventLog(store)
+            await screen.wait(for: "example.org:443")
+            await screen.wait(for: "代理 · SOCKS5")
+            await screen.wait(for: "加了规则：com.apple.curl → x.com")
+            await screen.press("重要")
+            await screen.wait("the connections to go") { !screen.shows("example.org:443") }
+            #expect(screen.shows("加了规则"))
+        }
+
         @Test("incognito is explained in the open log and can be turned off there") func incognito() async {
             let store = setup()
             store.dispatch(.setIncognito(true, now: Date()))
             let screen = eventLog(store)
-            await screen.wait(for: "无痕开着，现在发生的事不会记在这里。")
+            await screen.wait(for: "无痕开着，连接只显示不保存，也不记事件。")
             await screen.press("关闭无痕")
             #expect(!store.state.isIncognito)
             await screen.wait("the note to go away") { !screen.shows("无痕开着") }

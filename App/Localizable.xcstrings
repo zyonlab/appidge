@@ -2016,16 +2016,6 @@
         }
       }
     },
-    "新应用联网、拦截和大量发送会记在这里": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New apps, blocked connections and large uploads are logged here"
-          }
-        }
-      }
-    },
     "原始日志": {
       "localizations": {
         "en": {
@@ -4910,16 +4900,6 @@
         }
       }
     },
-    "正在认识你的应用，%@ 后有新应用联网会记在这里": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Getting to know your apps. New ones that go online after %@ appear here."
-          }
-        }
-      }
-    },
     "开启无痕？": {
       "localizations": {
         "en": {
@@ -7605,16 +7585,6 @@
         }
       }
     },
-    "还没有事件。新应用联网、连接被拦截、AI 工具发遥测、签名变化和大量上传会记在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No events yet. New apps going online, blocked connections, AI telemetry, signature changes and large uploads show up here."
-          }
-        }
-      }
-    },
     "这个文件不是 appidge 导出的档案。": {
       "localizations": {
         "en": {
@@ -7765,16 +7735,6 @@
         }
       }
     },
-    "无痕开着，现在发生的事不会记在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Incognito is on, so nothing new is recorded here."
-          }
-        }
-      }
-    },
     "关闭无痕": {
       "localizations": {
         "en": {
@@ -7865,16 +7825,6 @@
         }
       }
     },
-    "日志里会多一条“连接 %@ 被拦截”。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The log will show that a connection to %@ was blocked."
-          }
-        }
-      }
-    },
     "删掉测试规则": {
       "localizations": {
         "en": {
@@ -7901,6 +7851,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copied"
+          }
+        }
+      }
+    },
+    "全部": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "重要": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important"
+          }
+        }
+      }
+    },
+    "无痕开着，连接只显示不保存，也不记事件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito is on: connections are shown but not saved, and no events are recorded."
+          }
+        }
+      }
+    },
+    "还没有记录。连接、新应用、规则和代理的变动会一条条出现在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing yet. Connections, new apps, and rule and proxy changes appear here line by line."
+          }
+        }
+      }
+    },
+    "日志里会多一条到 %@ 的拦截记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The log gets a line for the blocked connection to %@."
+          }
+        }
+      }
+    },
+    "还没有事件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No events yet"
+          }
+        }
+      }
+    },
+    "开始接管": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Took over traffic"
+          }
+        }
+      }
+    },
+    "停止接管，应用全部直连": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped; all apps connect directly"
+          }
+        }
+      }
+    },
+    "网络扩展出问题了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network extension has a problem"
+          }
+        }
+      }
+    },
+    "代理恢复了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy works again"
+          }
+        }
+      }
+    },
+    "代理恢复了：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy works again: %@"
+          }
+        }
+      }
+    },
+    "没有选用代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No proxy selected"
+          }
+        }
+      }
+    },
+    "换用代理 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched to proxy %@"
+          }
+        }
+      }
+    },
+    "加了规则：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule added: %@"
+          }
+        }
+      }
+    },
+    "加了 %lld 条规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rules added"
+          }
+        }
+      }
+    },
+    "删了 %lld 条规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules removed: %lld"
+          }
+        }
+      }
+    },
+    "改了规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules changed"
+          }
+        }
+      }
+    },
+    "第一次联网": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First time online"
           }
         }
       }

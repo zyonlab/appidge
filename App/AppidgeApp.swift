@@ -300,6 +300,7 @@ struct AppidgeApp: App {
                 }
                 store.onAction = { action in
                     ProxyWatcher.shared.note(action)
+                    ActivityNotes.record(action, in: store)
                     if case .connectionEventsReceived(let entries) = action { SignerInspector.shared.note(entries, in: store) }
                     // 总流量平时只在切走 / 退出时存;隔 5 分钟也存一次,强杀最多丢这一段。
                     if case .connectionEventsReceived = action, Date().timeIntervalSince(journalSavedAt) > 300 {

@@ -19,6 +19,8 @@ final class ProxyWatcher {
     @ObservationIgnored private weak var store: Store?
     @ObservationIgnored private var probe: Task<Void, Never>?
     @ObservationIgnored private var recovery: Task<Void, Never>?
+    /// The outage that was logged, so its end can be logged too.
+    @ObservationIgnored private var loggedOutage: String?
     @ObservationIgnored private let network = NWPathMonitor()
 
     /// 重复调用无副作用(主窗口每次打开都会走到)。
@@ -75,7 +77,9 @@ final class ProxyWatcher {
     private func remind(_ verdict: ProxyWatch.Verdict, _ store: Store) {
         if store.state.isIncognito { Task { await Reminders.shared.deliverUnnamedProxyDown() } }
         let down = if case .down(let servers) = verdict { servers } else { [ProxyServer]() }
-        store.noteProxyDown(down.map { "\($0.host):\($0.port)" }.joined(separator: ", "))
+        let address = down.map { "\($0.host):\($0.port)" }.joined(separator: ", ")
+        loggedOutage = address
+        store.noteProxyDown(address)
     }
 
     private func conclude() {
@@ -84,6 +88,8 @@ final class ProxyWatcher {
         if verdict == .working, latest != .working, !TakeoverStatus.shared.isStopped { remind(latest, store) }
         if latest != verdict { verdict = latest }
         if latest == .working {
+            if let address = loggedOutage { store.note(.proxyBack, address) }
+            loggedOutage = nil
             recovery?.cancel()
             recovery = nil
         } else if recovery == nil {

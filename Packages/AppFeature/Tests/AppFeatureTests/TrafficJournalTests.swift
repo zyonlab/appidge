@@ -44,14 +44,15 @@ import Core
         #expect(journal.hits(of: RuleID("r")) == 2)
     }
 
-    @Test("新应用第一次联网记一条;头一天只学习不打扰") func firstSeen() {
+    @Test("新应用第一次联网记一条;头一天也记,但不提醒") func firstSeen() {
         var learned = journal()
         learned.remember(ProcessID("com.old"))
         learned.record([entry("1"), entry("2"), entry("3", app: "com.old")], rules: [], now: morning)
         #expect(learned.events.map(\.kind) == [.firstSeen])
         var fresh = journal(learned: false)
         fresh.record([entry("1")], rules: [], now: morning)
-        #expect(fresh.events.isEmpty)
+        #expect(fresh.events.map(\.kind) == [.firstSeen])
+        #expect(fresh.takeReminders().isEmpty)
     }
 
     @Test("拦截按应用 × 目标合并计数") func blocked() {
@@ -98,15 +99,32 @@ import Core
         #expect(journal.events.first?.reminder == .unusualUpload)
     }
 
-    @Test("头一天只认识应用,并说得出什么时候结束") func learning() {
+    @Test("头一天过后,新应用才会提醒") func learning() {
         var journal = TrafficJournal(startedAt: morning)
         let end = morning.addingTimeInterval(TrafficJournal.learningPeriod)
         journal.record([entry("1", app: "com.old")], rules: [], now: morning)
-        #expect(journal.events.isEmpty)
+        #expect(journal.takeReminders().isEmpty)
         #expect(journal.learningEnds(now: end.addingTimeInterval(-1)) == end)
         #expect(journal.learningEnds(now: end) == nil)
         journal.record([entry("2", app: "com.new")], rules: [], now: end)
-        #expect(journal.events.map(\.kind) == [.firstSeen])
+        #expect(journal.takeReminders().map(\.processID) == [ProcessID("com.new")])
+    }
+
+    @Test("rule changes in quick succession are one note, and notes never remind") func notes() {
+        var journal = journal()
+        journal.note(.takeoverOn, now: morning)
+        journal.note(.rulesAdded, "com.a", target: "x.com", now: morning)
+        #expect(journal.events.first?.target == "x.com")
+        journal.note(.rulesAdded, "com.b", target: "*", count: 2, now: morning.addingTimeInterval(30))
+        #expect(journal.events.map(\.note) == [.rulesAdded, .takeoverOn])
+        #expect(journal.events.first?.count == 3)
+        journal.note(.rulesAdded, "com.c", target: "*", now: morning.addingTimeInterval(90))
+        #expect(journal.events.count == 3)
+        journal.note(.proxyChanged, "a:1", now: morning.addingTimeInterval(91))
+        journal.note(.proxyChanged, "b:1", now: morning.addingTimeInterval(92))
+        journal.note(.proxyChanged, "b:1", now: morning.addingTimeInterval(93))
+        #expect(journal.events.prefix(2).map(\.host) == ["b:1", "a:1"])
+        #expect(journal.takeReminders().isEmpty)
     }
 
     @Test("本机地址不进日记") func loopback() {

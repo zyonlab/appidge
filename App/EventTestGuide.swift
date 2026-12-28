@@ -41,7 +41,7 @@ struct EventTestGuide: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.theme(Theme.field), in: RoundedRectangle(cornerRadius: 8))
                 .padding(.leading, 24)
-            step(isDone: isRecorded, isRecorded ? "日志里已经有这条了。" : "日志里会多一条“连接 \(Self.host) 被拦截”。") {
+            step(isDone: isRecorded, isRecorded ? "日志里已经有这条了。" : "日志里会多一条到 \(Self.host) 的拦截记录。") {
                 if !rules.isEmpty { Button("删掉测试规则") { store.dispatch(.removeMatchRules(rules.map(\.id))) } }
             }
         }

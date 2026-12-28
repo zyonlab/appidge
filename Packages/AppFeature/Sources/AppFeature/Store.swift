@@ -112,6 +112,12 @@ public final class Store {
         deliverReminders()
     }
 
+    public func note(_ note: JournalEvent.Note, _ subject: String = "", target: String? = nil, count: Int = 1) {
+        guard !storage.isIncognito else { return }
+        journal.note(note, subject, target: target, count: count, now: Date())
+        traffic.noteChange()
+    }
+
     private func deliverReminders() {
         let events = journal.takeReminders()
         guard !events.isEmpty else { return }

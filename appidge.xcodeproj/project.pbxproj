@@ -38,6 +38,7 @@
 		439F0E52A0F140E10314798A /* RulesEditorPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3502285178386167CBDC5B8 /* RulesEditorPaneView.swift */; };
 		497506A77E6DF66A7D607DA3 /* AppLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ECAC6131EAF25435DC2EF53 /* AppLinks.swift */; };
 		4C1EE24514C43608CEF0B1C8 /* ProxyEnvironmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809242278F25BD53EB570961 /* ProxyEnvironmentView.swift */; };
+		4DB1767DD7830BC23BDDC85E /* ActivityNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF8E76DD5F7CA85AA629CFA /* ActivityNotes.swift */; };
 		5011AD95E16B50A66FE35693 /* AppRelocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916639279162F87AB449A30E /* AppRelocation.swift */; };
 		552D5797BCE134EF6D6EE560 /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D18B41BB8F2680C6E5F6B9 /* MainWindow.swift */; };
 		586E6945675466F5FAEDBCE6 /* ProcessPathResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D71AD68E0D673791D64826 /* ProcessPathResolver.swift */; };
@@ -84,6 +85,7 @@
 		CD510BD7F2C9201A67B92257 /* ExitIPChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A87A795A5461972CB2EF668 /* ExitIPChecker.swift */; };
 		CEB6289185EA4E3CA070E696 /* AppsPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EEB3B3B4F5AE8205F1F7B3 /* AppsPaneView.swift */; };
 		CFD8C8396FCDE5D904349DB4 /* ProxyProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E8720798D21A45DC342B7E5 /* ProxyProbeTests.swift */; };
+		D4258F22662E63EA9A709FE3 /* EventLogRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7616C3EB412590E7D84B12DC /* EventLogRow.swift */; };
 		D65E0A98F6E2E196750EFA90 /* ConnectionStatsRefreshDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0DBBDCFF420D0CED00063EC /* ConnectionStatsRefreshDriver.swift */; };
 		D6A8FB762DDA1A702B6D9C2A /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 21C0C6E1F95B2B68AA48B60F /* Sparkle */; };
 		D81B1C44E7FA0F18207CF8AD /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = 070C87CD751D657AB4653E16 /* Core */; };
@@ -186,8 +188,10 @@
 		7211DFC8DDDD1053424E95FE /* EventLogPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLogPane.swift; sourceTree = "<group>"; };
 		73ABC1E7988DF83A003AD17D /* ConnectionDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionDetail.swift; sourceTree = "<group>"; };
 		75C502E5CAA43F383DD5F72A /* AgentSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentSettings.swift; sourceTree = "<group>"; };
+		7616C3EB412590E7D84B12DC /* EventLogRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLogRow.swift; sourceTree = "<group>"; };
 		78BA6F308F22BC03CA87FE43 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
 		7AADB654447DCB49FB372FAE /* AppidgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppidgeApp.swift; sourceTree = "<group>"; };
+		7AF8E76DD5F7CA85AA629CFA /* ActivityNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityNotes.swift; sourceTree = "<group>"; };
 		809242278F25BD53EB570961 /* ProxyEnvironmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyEnvironmentView.swift; sourceTree = "<group>"; };
 		82214866823FC59A53084BDE /* AppMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMain.swift; sourceTree = "<group>"; };
 		82D18B41BB8F2680C6E5F6B9 /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
@@ -329,6 +333,7 @@
 			isa = PBXGroup;
 			children = (
 				3152883759B12A704DFBD299 /* AboutView.swift */,
+				7AF8E76DD5F7CA85AA629CFA /* ActivityNotes.swift */,
 				FD253050851712FAA6AAF6AB /* AgentAnalyzeButton.swift */,
 				75C502E5CAA43F383DD5F72A /* AgentSettings.swift */,
 				3DF70C29327CD2B5EA92DC75 /* App.entitlements */,
@@ -350,6 +355,7 @@
 				E2A462FBBF9A236E13C062DA /* dove-flight.heic */,
 				706775126AB10E42358FB400 /* EnvironmentSignals.swift */,
 				7211DFC8DDDD1053424E95FE /* EventLogPane.swift */,
+				7616C3EB412590E7D84B12DC /* EventLogRow.swift */,
 				499D818132BADCCD0D2BA1B4 /* EventTestGuide.swift */,
 				9A87A795A5461972CB2EF668 /* ExitIPChecker.swift */,
 				F7BF41F9912F9053D52A2102 /* FlowPathView.swift */,
@@ -587,6 +593,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				974D1F9E56C8571306B17972 /* AboutView.swift in Sources */,
+				4DB1767DD7830BC23BDDC85E /* ActivityNotes.swift in Sources */,
 				5B049A63050D0187423412F3 /* AgentAnalyzeButton.swift in Sources */,
 				15A6A6124D2BEDB3733229C6 /* AgentSettings.swift in Sources */,
 				EF94828F6441E6A9F9FEE46F /* AppDetail.swift in Sources */,
@@ -606,6 +613,7 @@
 				70A50B81E49589C783D3FD3A /* ConnectionsTable.swift in Sources */,
 				2E70A0E048FDD7413A923B7B /* EnvironmentSignals.swift in Sources */,
 				0EACB721A74385FF9C5E9404 /* EventLogPane.swift in Sources */,
+				D4258F22662E63EA9A709FE3 /* EventLogRow.swift in Sources */,
 				0F3C5F5D575F008E698D656D /* EventTestGuide.swift in Sources */,
 				CD510BD7F2C9201A67B92257 /* ExitIPChecker.swift in Sources */,
 				7A070DD99DE029364A1D0418 /* FlowPathView.swift in Sources */,

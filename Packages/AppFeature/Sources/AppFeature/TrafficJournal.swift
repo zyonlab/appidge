@@ -1,57 +1,16 @@
 import Foundation
 import Core
 
-/// 日记里的一件事:只记「变化」,不记每条连接(每条连接在活动表和原始日志里)。
-public struct JournalEvent: Sendable, Equatable, Codable, Identifiable {
-    public enum Kind: String, Sendable, Codable {
-        /// 这个应用第一次联网。
-        case firstSeen
-        /// 到某个目标的连接被拦下(按天合并计数)。
-        case blocked
-        /// 当天往同一个目标累计发出超过 ``TrafficJournal/largeSendThreshold``。
-        case largeSend
-        /// An AI tool reached main domains it never used before (merged per tool and day; `count` = how many).
-        case newTarget
-        /// An AI tool contacted an analytics service (merged per tool, host and day).
-        case telemetry
-        /// The executable at a known path is now signed by someone else.
-        case signerChanged
-        /// The executable has no developer signature.
-        case unidentified
-        /// The proxy in use stopped answering. `host` is its address, empty when it runs but nothing gets out.
-        case proxyDown
-    }
-
-    public let id: Int
-    public let date: Date
-    public let kind: Kind
-    public let processID: ProcessID
-    /// 目录里查不到这个应用时的兜底名字。
-    public let fallbackName: String?
-    public let host: String
-    public let port: UInt16
-    public internal(set) var count: Int
-    public internal(set) var bytes: Int64
-    /// The latest target; differs from the first one only for merged events.
-    public internal(set) var latestHost: String?
-    /// Today's upload compared with this app's usual day. Nil until a week of history exists.
-    public internal(set) var timesUsual: Double?
-    /// `signerChanged`: team before and after ("" = none).
-    public internal(set) var signers: [String]?
-    /// The app that started this process, if another one did.
-    public internal(set) var launcher: String?
-
-    public var target: String { latestHost ?? host }
-}
-
 /// 每天的流量日记:每半小时发出多少、每条规则命中几次、发生了哪些变化。
 /// 只在事件到达时做几次字典读写,没有定时器;全部字段有界。
 public struct TrafficJournal: Sendable {
     public static let eventCap = 100
     public static let largeSendThreshold: Int64 = 50 << 20
-    /// 装上后的头一天只认识应用,不逐个报「第一次联网」。
+    /// On the first day every app is new: they are logged, but nothing reminds.
     static let learningPeriod: TimeInterval = 86_400
     private static let trackingCap = 5000
+    /// Repeated changes to the rules within this time are one event.
+    static let noteMergeInterval: TimeInterval = 60
     /// An AI tool's usual targets are learned this long before new ones are reported.
     static let aiLearningPeriod: TimeInterval = 7 * 86_400
     private static let domainCap = 1000
@@ -204,9 +163,11 @@ public struct TrafficJournal: Sendable {
         }
         let target = Target(app: entry.processID, host: entry.host)
         if counted == nil {
-            if saved.knownApps.insert(entry.processID.value).inserted,
-               learningEnds(now: now) == nil {
-                append(.firstSeen, entry, now: now)
+            if saved.knownApps.insert(entry.processID.value).inserted {
+                let isLearning = learningEnds(now: now) != nil
+                let id = append(.firstSeen, entry, now: now, reminds: !isLearning)
+                // Every app is new on the first day; that is no reason to keep where all of them connected.
+                if isLearning { update(id) { ($0.host, $0.port) = ("", 0) } }
             }
             if let rule = Self.hitRule(entry, rules: rules) { saved.ruleHits[rule, default: 0] += 1 }
             // 因为代理不了 UDP 而拦的不是用户要的拦截,量又大,不记进日记。
@@ -351,6 +312,21 @@ public struct TrafficJournal: Sendable {
 
 }
 
+extension TrafficJournal {
+    public mutating func note(_ note: JournalEvent.Note, _ subject: String = "", target: String? = nil, count: Int = 1, now: Date) {
+        startDayIfNeeded(now)
+        if let last = saved.events.first, last.note == note, now.timeIntervalSince(last.date) < Self.noteMergeInterval {
+            switch note {
+            case .rulesAdded, .rulesRemoved: return update(last.id) { $0.count += count }
+            case .rulesChanged: return
+            default: if last.host == subject { return }
+            }
+        }
+        let id = append(.note, app: ProcessID(""), name: nil, host: subject, now: now)
+        update(id) { ($0.note, $0.latestHost, $0.count) = (note, target, count) }
+    }
+}
+
 // MARK: - 存盘
 
 extension TrafficJournal {
@@ -375,7 +351,7 @@ extension TrafficJournal {
         for event in saved.events where event.date >= saved.day {
             let target = Target(app: event.processID, host: event.host)
             switch event.kind {
-            case .firstSeen, .signerChanged, .unidentified, .proxyDown: break
+            case .firstSeen, .signerChanged, .unidentified, .proxyDown, .note: break
             case .telemetry: telemetryEvents[target] = event.id
             case .newTarget: newTargetEvents[event.processID] = event.id
             case .blocked: blockedEvents[target] = event.id

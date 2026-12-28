@@ -3,8 +3,8 @@ import AppKit
 import Core
 import AppFeature
 
-/// 「活动」底部的事件日志:只记变化(新应用联网、被拦截、大量发送),不重复活动表里的每条连接。
-/// 默认收成一行,显示最近一件事;逐条连接的原始日志仍在磁盘上,用右侧按钮定位。
+/// The log at the bottom of Activity: every connection as one line, with what changed (new apps, rules, proxy, takeover)
+/// in between; "important" leaves only the changes. Collapsed, it shows the latest change. The raw log file has everything.
 struct EventLogPane: View {
     var store: Store
     /// 右侧被详情抽屉盖住多宽。
@@ -21,6 +21,7 @@ struct EventLogPane: View {
     /// The table above has given up its space. It is resized once, while the pane covers the difference, never during the slide.
     @State private var isSettled: Bool
     @State private var isShowingGuide = false
+    @State private var showsAll = ReminderSettings.defaults.object(forKey: Self.showsAllKey) as? Bool ?? true
     @State private var height: CGFloat = 196
     /// 拖拽起点的基准高度(translation 是相对起点的累计量)。
     @State private var dragBase: CGFloat?
@@ -33,6 +34,7 @@ struct EventLogPane: View {
         _isSettled = State(initialValue: isExpanded)
     }
 
+    private static let showsAllKey = "eventLogShowsAll"
     private static let expandedKey = "eventLogExpanded"
 
     /// The pane hangs from the bottom edge and slides as one picture; only its offset is animated.
@@ -61,6 +63,11 @@ struct EventLogPane: View {
         .overlay(alignment: .top) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
     }
 
+    private static func scopeTitle(_ showsAll: Bool) -> String {
+        if showsAll { return String(localized: "全部") }
+        return String(localized: "重要")
+    }
+
     private func toggle() {
         let opens = !isExpanded
         if !opens, let newest = store.journal.events.first { ReminderSettings.seen = newest.id }
@@ -84,7 +91,7 @@ struct EventLogPane: View {
     private var incognitoNote: some View {
         HStack(spacing: 8) {
             Image(systemName: "eye.slash")
-            Text("无痕开着，现在发生的事不会记在这里。")
+            Text("无痕开着，连接只显示不保存，也不记事件。")
             Spacer(minLength: 8)
             Button("关闭无痕") { IncognitoMode.binding(store).wrappedValue = false }.buttonStyle(SkyButtonStyle(height: 24))
         }
@@ -138,18 +145,25 @@ struct EventLogPane: View {
                 LiveLine(store: store) { store in
                     if store.state.isIncognito { return LiveCellContent(String(localized: "无痕中，不记录新事件"), color: Theme.muted) }
                     return store.journal.events.first.map { EventText.line($0, store.state, showsTime: true) }
-                        ?? LiveCellContent(EventText.empty(store.journal), color: Theme.muted)
+                        ?? LiveCellContent(String(localized: "还没有事件"), color: Theme.muted)
                 }
                 .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)
                 .shown(!isExpanded)
-                Button { isShowingGuide = true } label: { Label("试一条", systemImage: "play.circle") }
-                    .buttonStyle(.plain).clickable()
-                    .foregroundStyle(.theme(Theme.muted))
-                    .help("一步步触发一条真实的事件，看看日志怎么记")
-                    .popover(isPresented: $isShowingGuide, arrowEdge: .top) {
-                        LiveScope(store: store) { EventTestGuide(store: store) }
+                HStack(spacing: 12) {
+                    SkySegments(options: [true, false], title: Self.scopeTitle, selection: showsAll) {
+                        showsAll = $0
+                        ReminderSettings.defaults.set($0, forKey: Self.showsAllKey)
                     }
-                    .shown(isExpanded)
+                    Spacer(minLength: 0)
+                    Button { isShowingGuide = true } label: { Label("试一条", systemImage: "play.circle") }
+                        .buttonStyle(.plain).clickable()
+                        .foregroundStyle(.theme(Theme.muted))
+                        .help("一步步触发一条真实的事件，看看日志怎么记")
+                        .popover(isPresented: $isShowingGuide, arrowEdge: .top) {
+                            LiveScope(store: store) { EventTestGuide(store: store) }
+                        }
+                }
+                .shown(isExpanded)
             }
             Button(action: revealRawLog) { Label("原始日志", systemImage: "folder") }
                 .buttonStyle(.plain).clickable()
@@ -163,30 +177,31 @@ struct EventLogPane: View {
     private var list: some View {
         LiveTable(store: store, configuration: LiveTableConfiguration(
             columns: [
-                LiveColumn(id: "time", title: "", width: 84, minWidth: 84, maxWidth: 84) { event, _ in
-                    LiveCellContent(EventText.time(event.date), color: Theme.muted)
+                LiveColumn(id: "time", title: "", width: 84, minWidth: 84, maxWidth: 84) { row, _ in
+                    LiveCellContent(EventText.time(row.date, showsSeconds: true), color: Theme.muted)
                 },
-                LiveColumn(id: "event", title: "", width: 700, minWidth: 200, isVolatile: true) { event, store in
-                    EventText.line(event, store.state, showsTime: false)
+                LiveColumn(id: "event", title: "", width: 700, minWidth: 200, isVolatile: true) { row, store in
+                    row.line(store.state)
                 },
-                LiveColumn(id: "action", title: "", width: 96, minWidth: 96, maxWidth: 96, isVolatile: true) { event, store in
+                LiveColumn(id: "action", title: "", width: 96, minWidth: 96, maxWidth: 96, isVolatile: true) { row, store in
+                    guard let event = row.event else { return LiveCellContent("") }
                     if EventText.isBlocked(event, store.state) {
                         var done = LiveCellContent(String(localized: "已拦截"), color: Theme.block, icon: SymbolCache.image("nosign"), iconTint: Theme.block)
                         done.isClickable = false
                         return done
                     }
                     return EventText.canWriteRule(event) ? LiveCellContent(String(localized: "写规则…"), pill: Theme.field) : LiveCellContent("")
-                } onClick: { event, store in
-                    guard EventText.canWriteRule(event), !EventText.isBlocked(event, store.state) else { return }
+                } onClick: { row, store in
+                    guard let event = row.event, EventText.canWriteRule(event), !EventText.isBlocked(event, store.state) else { return }
                     draft = EventText.draft(event)
                 }
             ],
-            rows: { store, _, _ in store.journal.events },
+            rows: { [showsAll] store, _, _ in showsAll ? EventLogRow.all(store) : EventLogRow.important(store) },
             allowsMultipleSelection: false,
             showsHeader: false,
-            emptyMessage: String(localized: "还没有事件。新应用联网、连接被拦截、AI 工具发遥测、签名变化和大量上传会记在这里。"),
+            emptyMessage: String(localized: "还没有记录。连接、新应用、规则和代理的变动会一条条出现在这里。"),
             covered: covered,
-            onOpen: { onShowApp($0.processID.value) },
+            onOpen: { onShowApp($0.app.value) },
             rowHeight: 34,
             rowsRiseInTurn: true
         ))
@@ -215,12 +230,6 @@ private extension View {
 /// 事件的文案。
 @MainActor
 enum EventText {
-    /// 还没有事件时说清楚:是真没发生,还是第一天只认识应用。
-    static func empty(_ journal: TrafficJournal) -> String {
-        guard let end = journal.learningEnds(now: Date()) else { return String(localized: "新应用联网、拦截和大量发送会记在这里") }
-        return String(localized: "正在认识你的应用，\(end.formatted(date: .abbreviated, time: .shortened)) 后有新应用联网会记在这里")
-    }
-
     static func line(_ event: JournalEvent, _ state: AppState, showsTime: Bool) -> LiveCellContent {
         var segments: [LiveCellContent.Segment] = []
         if showsTime { segments.append(.init(text: time(event.date) + "  ", color: Theme.muted)) }
@@ -228,6 +237,9 @@ enum EventText {
         if let launcher = event.launcher { segments.append(.init(text: "\(launcher) › ", color: Theme.muted)) }
         segments.append(.init(text: appName(event, state) + "  ", color: Theme.ink))
         segments.append(.init(text: detail(event), color: Theme.muted))
+        if event.kind == .note {
+            return LiveCellContent(segments: segments, icon: SymbolCache.image("info.circle"), iconTint: Theme.muted)
+        }
         if event.kind == .proxyDown {
             return LiveCellContent(segments: segments, icon: SymbolCache.image("arrow.triangle.branch"), iconTint: Theme.muted)
         }
@@ -235,13 +247,13 @@ enum EventText {
     }
 
     static func appName(_ event: JournalEvent, _ state: AppState) -> String {
-        event.kind == .proxyDown ? String(localized: "代理")
+        event.kind == .note ? "appidge" : event.kind == .proxyDown ? String(localized: "代理")
             : state.catalog[event.processID]?.displayName ?? event.fallbackName ?? event.processID.value
     }
 
     static func detail(_ event: JournalEvent) -> String {
         switch event.kind {
-        case .firstSeen: String(localized: "第一次联网，连的是 \(event.host)")
+        case .firstSeen: firstSeen(event)
         case .blocked: String(localized: "连接 \(event.host) 被拦截，当天 \(event.count) 次")
         case .largeSend: sent(event)
         case .newTarget:
@@ -254,12 +266,44 @@ enum EventText {
         case .signerChanged: String(localized: "签名和上次不同：\(signer(event, 0)) → \(signer(event, 1))")
         case .unidentified: String(localized: "没有开发者签名")
         case .proxyDown:
-            if event.host.isEmpty {
-                String(localized: "代理在运行，但连出去都没有回应。")
-            } else {
-                String(localized: "\(event.host) 连不上。")
-            }
+            unreachable(event.host)
+        case .note: event.note.map { note(event, $0) } ?? ""
         }
+    }
+
+    private static func firstSeen(_ event: JournalEvent) -> String {
+        if event.host.isEmpty { return String(localized: "第一次联网") }
+        return String(localized: "第一次联网，连的是 \(event.host)")
+    }
+
+    private static func unreachable(_ proxy: String) -> String {
+        if proxy.isEmpty { return String(localized: "代理在运行，但连出去都没有回应。") }
+        return String(localized: "\(proxy) 连不上。")
+    }
+
+    private static func note(_ event: JournalEvent, _ note: JournalEvent.Note) -> String {
+        switch note {
+        case .takeoverOn: String(localized: "开始接管")
+        case .takeoverOff: String(localized: "停止接管，应用全部直连")
+        case .takeoverBroken: String(localized: "网络扩展出问题了")
+        case .proxyBack:
+            if event.host.isEmpty { String(localized: "代理恢复了") } else { String(localized: "代理恢复了：\(event.host)") }
+        case .proxyChanged:
+            if event.host.isEmpty { String(localized: "没有选用代理") } else { String(localized: "换用代理 \(event.host)") }
+        case .rulesAdded: rulesAdded(event)
+        case .rulesRemoved: String(localized: "删了 \(event.count) 条规则")
+        case .rulesChanged: String(localized: "改了规则")
+        }
+    }
+
+    private static func rulesAdded(_ event: JournalEvent) -> String {
+        if event.count == 1 { return String(localized: "加了规则：\(rule(event))") }
+        return String(localized: "加了 \(event.count) 条规则")
+    }
+
+    private static func rule(_ event: JournalEvent) -> String {
+        let app = event.host == "*" ? String(localized: "任意应用") : event.host
+        return event.target == "*" ? app : "\(app) → \(event.target)"
     }
 
     private static func sent(_ event: JournalEvent) -> String {
@@ -278,7 +322,7 @@ enum EventText {
     static func canWriteRule(_ event: JournalEvent) -> Bool {
         switch event.kind {
         case .largeSend, .newTarget, .telemetry, .signerChanged, .unidentified: true
-        case .firstSeen, .blocked, .proxyDown: false
+        case .firstSeen, .blocked, .proxyDown, .note: false
         }
     }
 
@@ -289,6 +333,7 @@ enum EventText {
     }
 
     private static let clock = formatter("Hmm")
+    private static let precise = formatter("Hmmss")
     private static let dated = formatter("MdHmm")
 
     private static func formatter(_ template: String) -> DateFormatter {
@@ -297,13 +342,14 @@ enum EventText {
         return formatter
     }
 
-    static func time(_ date: Date) -> String {
-        (Calendar.current.isDateInToday(date) ? clock : dated).string(from: date)
+    static func time(_ date: Date, showsSeconds: Bool = false) -> String {
+        guard Calendar.current.isDateInToday(date) else { return dated.string(from: date) }
+        return (showsSeconds ? precise : clock).string(from: date)
     }
 
     /// 现在的规则表会不会拦下它。
     static func isBlocked(_ event: JournalEvent, _ state: AppState) -> Bool {
-        guard event.kind != .proxyDown else { return false }
+        guard event.kind != .proxyDown, event.kind != .note else { return false }
         return RuleInspection.firstMatch(app: event.processID.value, host: event.target, port: event.port, in: state.rules)
             .map { state.rules[$0].action == .block } ?? false
     }

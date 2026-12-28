@@ -17,7 +17,7 @@ struct MenuBarIcon: View {
             .accessibilityLabel(Text(verbatim: "appidge ") + Text(verbatim: summary.title))
             .onChange(of: summary.level, initial: true) { _, level in
                 MenuBarStatusItem.shared.menu = { [store, openWindow, openSettings] in
-                    QuickMenu.make(store: store, openMain: { openWindow(id: "main") }, openSettings: { openSettings() })
+                    QuickMenu.make(store: store, openMain: { openWindow(id: AppWindowID.main) }, openSettings: { openSettings() })
                 }
                 MenuBarStatusItem.shared.show(level)
             }

@@ -74,6 +74,7 @@ where Row.ID: Hashable {
     private let empty = NSTextField(wrappingLabelWithString: "")
     /// 程序改选中 / 差分期间,屏蔽选中回调(否则会把"数据变化"误报成"用户点选")。
     private var isApplying = false
+    private lazy var fitter = ColumnFitter(table)
 
     init(store: Store, configuration: LiveTableConfiguration<Row>) {
         self.configuration = configuration
@@ -97,7 +98,6 @@ where Row.ID: Hashable {
         table.style = .fullWidth
         table.rowHeight = configuration.rowHeight
         table.intercellSpacing = NSSize(width: 10, height: 0)
-        table.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
         table.allowsMultipleSelection = configuration.allowsMultipleSelection
         table.backgroundColor = .clear
         table.usesAutomaticRowHeights = false
@@ -110,6 +110,7 @@ where Row.ID: Hashable {
         if let sort = configuration.initialSort {
             table.sortDescriptors = [NSSortDescriptor(key: sort.key, ascending: sort.ascending)]
         }
+        _ = fitter
         wireTable()
         buildScroll()
         empty.alignment = .center
@@ -168,6 +169,7 @@ where Row.ID: Hashable {
     override func layout() {
         super.layout()
         scroll.frame = bounds
+        fitter.fit(to: bounds.width)
         let width = min(bounds.width - 40, 420)
         let height = empty.sizeThatFits(NSSize(width: width, height: .greatestFiniteMagnitude)).height
         empty.frame = NSRect(x: (bounds.width - width) / 2, y: (bounds.height - height) / 2, width: width, height: height)
@@ -355,6 +357,8 @@ where Row.ID: Hashable {
     }
 
     func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) { refresh() }
+
+    func tableViewColumnDidResize(_ notification: Notification) { fitter.columnDidResize() }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
         guard !isApplying else { return }

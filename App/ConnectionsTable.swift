@@ -52,7 +52,7 @@ struct ConnectionsTable: View {
         },
         LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 108, minWidth: 96,
                    sortKey: "openedAt", isVolatile: true) { entry, _ in status(entry) },
-        LiveColumn(id: "route", title: String(localized: "规则 · 代理"), width: 160, minWidth: 110) { entry, _ in
+        LiveColumn(id: "route", title: String(localized: "规则 · 代理"), width: 160, minWidth: 126) { entry, _ in
             RouteText.cell(rule: entry.rule, kind: entry.proxyKind, isBypassed: entry.insight?.detour != nil)
         },
         // 观测行不接管数据通路,字节数本来就测不到——显示「—」,不显示误导性的 0。

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 稳定的窗口 id 常量：About / Manage License 由 App 菜单与启动弹窗共同引用，避免散落字符串。
 enum AppWindowID {
-    /// 现有主窗口（见 `WindowGroup(id: "main")`）。
+    /// 现有主窗口（见 `AppidgeApp` 的 `Window`）。
     static let main = "main"
     static let about = "about"
     static let manageLicense = "manage-license"

@@ -57,13 +57,15 @@ enum LanguageBootstrap {
 
     /// 启动最早期调用:把 `AppleLanguages` 对齐到所选语言;若本次进程实际加载的语言与目标不符,
     /// 重启一次让它生效(用户机器语言=目标时是 no-op,只有跨语言首启才会触发一次重启)。
-    static func applyAtLaunch() {
+    /// 返回 true = 正在重启,本实例马上退出。
+    static func applyAtLaunch() -> Bool {
         let desired = current.code
         UserDefaults.standard.set([desired], forKey: appleLanguagesKey)
         let effective = Bundle.main.preferredLocalizations.first ?? "en"
         guard effective != desired,
-              ProcessInfo.processInfo.environment[relaunchGuardEnv] == nil else { return }
+              ProcessInfo.processInfo.environment[relaunchGuardEnv] == nil else { return false }
         relaunch()
+        return true
     }
 
     /// 用户在设置里切语言:`@AppStorage` 已持久化选择,这里写 `AppleLanguages` 并重启生效。
@@ -86,10 +88,18 @@ enum LanguageBootstrap {
     /// 「app 退了 + 接班者没起来 + 会话还在跑且没有 UI 能停它」= 全系统断网只能重启电脑。
     /// 故失败时留在原地继续运行（语言下次启动仍会生效，`AppleLanguages` 已经写好了）。
     private static func relaunch() {
+        openSuccessor(at: Bundle.main.bundleURL) { error in
+            // 不退出、不交接：宁可语言这次没切成，也绝不留下无人管的接管。
+            NSLog("appidge: language relaunch aborted — successor did not launch (\(error?.localizedDescription ?? "unknown")); staying alive")
+        }
+    }
+
+    /// 打开接班实例;确认起来了才交接并退出,没起来就留在原地并回调 `onFailure`。
+    static func openSuccessor(at app: URL, onFailure: @escaping @MainActor ((any Error)?) -> Void) {
         let config = NSWorkspace.OpenConfiguration()
         config.createsNewApplicationInstance = true
         config.environment = [relaunchGuardEnv: "1"]
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { app, error in
+        NSWorkspace.shared.openApplication(at: app, configuration: config) { app, error in
             let launched = app != nil && error == nil
             Task { @MainActor in
                 switch RelaunchHandoff.decide(successorLaunched: launched) {
@@ -97,8 +107,7 @@ enum LanguageBootstrap {
                     AppTermination.isHandingOffToSuccessor = true
                     NSApp.terminate(nil)
                 case .abortStayRunning:
-                    // 不退出、不交接：宁可语言这次没切成，也绝不留下无人管的接管。
-                    NSLog("appidge: language relaunch aborted — successor did not launch (\(error?.localizedDescription ?? "unknown")); staying alive")
+                    onFailure(error)
                 }
             }
         }

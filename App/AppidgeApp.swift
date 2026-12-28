@@ -12,28 +12,36 @@ import Sparkle
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 启动最早期(UI 尚未构建、本地化尚未读取):把界面语言对齐到用户所选,必要时重启一次生效。
     func applicationWillFinishLaunching(_ notification: Notification) {
-        LanguageBootstrap.applyAtLaunch()
+        let isRelaunching = LanguageBootstrap.applyAtLaunch()
         AppAppearance.applyStored()
+        // 已有实例在跑时不问:下面的单实例检查会让这一份退出。
+        if !isRelaunching, incumbent == nil { AppRelocation.offerAtLaunch() }
     }
+
+    /// 主窗口是单个 `Window`,SwiftUI 默认关窗即退出;这是常驻菜单栏的应用,关窗后要继续接管。
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     /// 单实例强制:代理工具**不能多开**——两个实例会抢同一个扩展的 XPC 连接与透明代理会话
     /// (重复 resync、并发 start/stop 会话、活动栏重复/错乱)。已有一个更早启动的实例在跑,就激活它、
     /// 自己退出。**例外**:语言切换重启出的新实例带 `APPIDGE_LANG_RELAUNCHED`,是有意的接班者
     /// (旧实例正随即退出),不能自杀。
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard ProcessInfo.processInfo.environment["APPIDGE_LANG_RELAUNCHED"] == nil else { return }
-        guard let bundleID = Bundle.main.bundleIdentifier else { return }
+        guard let incumbent else { return }
+        incumbent.activate()
+        NSApp.terminate(nil)
+    }
+
+    private var incumbent: NSRunningApplication? {
+        guard ProcessInfo.processInfo.environment["APPIDGE_LANG_RELAUNCHED"] == nil else { return nil }
+        guard let bundleID = Bundle.main.bundleIdentifier else { return nil }
         let current = NSRunningApplication.current
         // 只在存在「更早启动」的实例时退让 → 存活者确定是最早那个,避免两个几乎同时启动互相退出。
-        let incumbent = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        return NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
             .first { other in
                 guard other != current else { return false }
                 guard let mine = current.launchDate, let theirs = other.launchDate else { return true }
                 return theirs < mine
             }
-        guard let incumbent else { return }
-        incumbent.activate()
-        NSApp.terminate(nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -214,7 +222,8 @@ struct AppidgeApp: App {
     }
 
     var body: some Scene {
-        WindowGroup(id: "main") {
+        // 单个窗口,不是 `WindowGroup`:后者每次 `openWindow` 都会新开一个。
+        Window("Appidge", id: AppWindowID.main) {
             RootContentView(store: store, agent: agent, profiles: profilesModel, tabSelection: tabSelection)
             .task {
                 // 退出强制存盘钩子:捕获 store,同步落地最新配置(见 AppTermination / applicationWillTerminate)。
@@ -346,6 +355,7 @@ struct AppidgeApp: App {
                 maybePresentTrialPrompt(newValue)
             }
         }
+        .defaultSize(width: 1100, height: 680)
         .onChange(of: scenePhase) { _, newPhase in
             store.traffic.isForeground = newPhase == .active
             if newPhase == .active {

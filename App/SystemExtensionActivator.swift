@@ -123,7 +123,8 @@ final class SystemExtensionActivator: NSObject, OSSystemExtensionRequestDelegate
         let detail = "activation FAILED: domain=\(ns.domain) code=\(ns.code) desc=\(ns.localizedDescription) userInfo=\(ns.userInfo)"
         FileHandle.standardError.write(Data((detail + "\n").utf8))
         activatorLogger.error("\(detail, privacy: .public)")
-        Task { @MainActor in self.report(.failed(reason: error.localizedDescription)) }
+        Task { @MainActor in self.report(.failed(reason: AppRelocation.isNeeded
+            ? String(localized: "系统只允许「应用程序」文件夹里的应用安装网络扩展。在这里打开，无法接管流量。") : error.localizedDescription)) }
     }
 
     nonisolated func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {

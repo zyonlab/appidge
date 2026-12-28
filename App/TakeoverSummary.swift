@@ -10,7 +10,7 @@ struct TakeoverSummary {
     /// `attention` = 等用户处理;`failed` = 坏了,连接可能受影响。
     enum Level { case working, starting, off, attention, failed }
     /// 这种状态下最该做的一件事。
-    enum Remedy { case manageLicense, resume, enableExtension, openSystemSettings, restart }
+    enum Remedy { case manageLicense, resume, enableExtension, moveToApplications, openSystemSettings, restart }
 
     let level: Level
     /// 已经是当前语言的文字,SwiftUI 和 AppKit 菜单都能用。
@@ -57,6 +57,15 @@ struct TakeoverSummary {
                       "在「登录项与扩展 → 网络扩展」里重新打开 appidge，最多 30 秒后自动恢复。",
                       remedy: .openSystemSettings)
         case .failed(let reason):
+            self.init(failure: reason)
+        }
+    }
+
+    private init(failure reason: String) {
+        if AppRelocation.isNeeded {
+            self.init(.failed, "扩展装不上", "系统只允许「应用程序」文件夹里的应用安装网络扩展。在这里打开，无法接管流量。",
+                      color: Theme.block, remedy: .moveToApplications)
+        } else {
             self.init(.failed, "扩展未安装", "\(reason)", color: Theme.block, remedy: .enableExtension)
         }
     }
@@ -87,6 +96,7 @@ struct RemedyButton: View {
         case .manageLicense: "输入许可证…"
         case .resume: "恢复接管"
         case .enableExtension: "启用扩展"
+        case .moveToApplications: "移到应用程序"
         case .openSystemSettings: "打开系统设置"
         case .restart: "重启接管"
         }
@@ -99,6 +109,7 @@ struct RemedyButton: View {
             NSApp.activate()
         case .resume: TransparentProxyController.start()
         case .enableExtension: SystemExtensionActivator.shared.activate()
+        case .moveToApplications: AppRelocation.run()
         case .openSystemSettings: SystemSettingsOpener.openExtensionsPane()
         case .restart: TakeoverActions.restart()
         }

@@ -203,7 +203,7 @@ struct MenuBarView: View {
     private func show(_ tab: MainWindow.MainTab, filter: String? = nil) {
         tabSelection.section = tab
         if let filter { tabSelection.filter = filter }
-        openWindow(id: "main")
+        openWindow(id: AppWindowID.main)
         NSApp.activate()
     }
 }

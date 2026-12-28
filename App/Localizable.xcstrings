@@ -6421,6 +6421,86 @@
           }
         }
       }
+    },
+    "把 Appidge 移到「应用程序」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Appidge to Applications"
+          }
+        }
+      }
+    },
+    "系统只允许「应用程序」文件夹里的应用安装网络扩展。在这里打开，无法接管流量。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS only lets apps in the Applications folder install a network extension. Opened from here, Appidge can’t manage traffic."
+          }
+        }
+      }
+    },
+    "移动并重新打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move and Reopen"
+          }
+        }
+      }
+    },
+    "暂不移动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Now"
+          }
+        }
+      }
+    },
+    "没能移到「应用程序」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Move to Applications"
+          }
+        }
+      }
+    },
+    "请退出 Appidge，在访达里把它拖进「应用程序」，再从那里打开。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Appidge, drag it into Applications in Finder, then open it from there."
+          }
+        }
+      }
+    },
+    "扩展装不上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension can’t be installed"
+          }
+        }
+      }
+    },
+    "移到应用程序": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Applications"
+          }
+        }
+      }
     }
   }
 }

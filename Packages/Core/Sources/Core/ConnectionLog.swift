@@ -39,6 +39,8 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
     public var upstreamKind: UpstreamKind?
     /// Executable paths from the process outwards to whatever started it. Older entries have none.
     public var processPaths: [String]?
+    /// Signing identifiers of whatever started it: ``processPaths`` without the first element, "" for unsigned programs.
+    public var launchers: [String]?
     /// 走法依据、耗时、失败原因。旧条目没有。
     public var insight: ConnectionInsight?
 
@@ -47,7 +49,7 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
         rule: ProxyRule, proxyKind: ProxyKind?, phase: ConnectionPhase,
         bytesUp: Int64, bytesDown: Int64, openedAt: Date = Date(timeIntervalSince1970: 0),
         processDisplayName: String? = nil, upstreamLabel: String? = nil, upstreamKind: UpstreamKind? = nil,
-        processPaths: [String]? = nil, insight: ConnectionInsight? = nil
+        processPaths: [String]? = nil, launchers: [String]? = nil, insight: ConnectionInsight? = nil
     ) {
         self.id = id
         self.processID = processID
@@ -63,6 +65,7 @@ public struct ConnectionLogEntry: Sendable, Equatable, Codable, Identifiable {
         self.upstreamLabel = upstreamLabel
         self.upstreamKind = upstreamKind
         self.processPaths = processPaths
+        self.launchers = launchers
         self.insight = insight
     }
 

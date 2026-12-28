@@ -7,7 +7,7 @@ public struct RuleImport: Sendable, Equatable {
     public enum Failure: Error, Equatable { case notJSON, noRules }
 
     public enum Reason: Sendable, Equatable, CaseIterable {
-        case noApp, noHost, hostHasScheme, addressRange, badHost, badPort, badAction, duplicate
+        case noApp, noHost, hostHasScheme, addressRange, badHost, badPort, badAction, badLaunched, duplicate
     }
 
     public struct Skipped: Sendable, Equatable, Identifiable {
@@ -29,14 +29,18 @@ public struct RuleImport: Sendable, Equatable {
       "rules": [
         { "app": "com.google.Chrome", "host": "*.example.com", "port": "443", "action": "block" },
         { "app": "com.apple.curl", "host": "api.example.com", "action": "proxy" },
+        { "app": "com.googlecode.iterm2", "includeLaunched": true, "host": "*", "action": "proxy" },
         { "app": "*", "host": "printer.example.net", "port": "9100-9103", "action": "direct" }
       ]
     }
     """
 
     private struct Key: Hashable {
-        let app: String, host: String, ports: ClosedRange<UInt16>?
-        init(_ rule: ProxyMatchRule) { (app, host, ports) = (rule.appPattern.lowercased(), rule.hostPattern.lowercased(), rule.portRange) }
+        let app: String, launched: Bool, host: String, ports: ClosedRange<UInt16>?
+        init(_ rule: ProxyMatchRule) {
+            (app, launched) = (rule.appPattern.lowercased(), rule.includesLaunched)
+            (host, ports) = (rule.hostPattern.lowercased(), rule.portRange)
+        }
     }
 
     public init(_ data: Data, existing: [ProxyMatchRule], makeID: () -> String = { UUID().uuidString }) throws {
@@ -49,7 +53,12 @@ public struct RuleImport: Sendable, Equatable {
             switch Self.read(app: app, host: host, port: Self.text(fields["port"]), action: Self.text(fields["action"]), id: makeID()) {
             case .failure(let reason):
                 skipped.append(Skipped(id: index + 1, app: app, host: host, reason: reason))
-            case .success(let rule):
+            case .success(var rule):
+                guard let launched = Self.flag(fields["includeLaunched"]) else {
+                    skipped.append(Skipped(id: index + 1, app: app, host: host, reason: .badLaunched))
+                    continue
+                }
+                rule.includesLaunched = launched && app != "*" // Any app already includes them.
                 guard seen.insert(Key(rule)).inserted else {
                     skipped.append(Skipped(id: index + 1, app: app, host: host, reason: .duplicate))
                     continue
@@ -66,6 +75,13 @@ public struct RuleImport: Sendable, Equatable {
         case let number as NSNumber: number.stringValue
         default: ""
         }
+    }
+
+    /// nil = present but not true or false.
+    private static func flag(_ value: Any?) -> Bool? {
+        guard let value else { return false }
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return nil }
+        return number.boolValue
     }
 
     private static func read(app: String, host: String, port: String, action: String, id: String) -> Result<ProxyMatchRule, Reason> {

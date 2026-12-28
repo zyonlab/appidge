@@ -42,6 +42,8 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
     public let processDisplayName: String?
     /// Executable paths from the process outwards to whatever started it. Older extensions don't send it.
     public let processPaths: [String]?
+    /// Signing identifiers of whatever started the process: `processPaths` without its first element, "" for unsigned ones.
+    public let launchers: [String]?
     /// 走法依据、耗时、失败原因。旧扩展不带这个字段,解码为 nil。
     public let insight: ConnectionInsightDTO?
 
@@ -60,6 +62,7 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
         upstreamLabel: String? = nil,
         upstreamKind: UpstreamKindDTO? = nil,
         processPaths: [String]? = nil,
+        launchers: [String]? = nil,
         insight: ConnectionInsightDTO? = nil
     ) {
         self.id = id
@@ -76,6 +79,7 @@ public struct ConnectionEventDTO: Sendable, Equatable, Codable {
         self.upstreamLabel = upstreamLabel
         self.upstreamKind = upstreamKind
         self.processPaths = processPaths
+        self.launchers = launchers
         self.insight = insight
     }
 }

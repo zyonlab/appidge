@@ -29,7 +29,7 @@ enum RouteReason {
         }
         // 3) 用户规则表:进程 × 主机 × 端口首个命中的**启用**规则(停用的从不下发,故跳过)。
         // 静态部分(「命中规则」/「任意端口」)走 String Catalog;模式串是动态数据,以插值 %@ 传入。
-        if let index = RuleInspection.firstMatch(app: identifier, host: entry.host, port: entry.port, in: state.rules) {
+        if let index = RuleInspection.firstMatch(app: identifier, launchers: entry.launchers ?? [], host: entry.host, port: entry.port, in: state.rules) {
             return ruleText(state.rules[index], state)
         }
         // 4) 规则表不命中、实际又走了直连 → 默认直连。
@@ -56,7 +56,7 @@ enum RouteReason {
     /// 「规则：所有应用 · 所有目标 · 80 端口」。
     private static func ruleText(_ rule: ProxyMatchRule, _ state: AppState) -> String {
         let app = rule.appPattern == "*" ? String(localized: "所有应用")
-            : state.catalog[ProcessID(rule.appPattern)]?.displayName ?? rule.appPattern
+            : KnownApp.name(of: rule, state)
         let host = rule.hostPattern == "*" ? String(localized: "所有目标") : rule.hostPattern
         guard let range = rule.portRange else { return String(localized: "规则：\(app) · \(host)") }
         return String(localized: "规则：\(app) · \(host) · \(portLabel(range)) 端口")

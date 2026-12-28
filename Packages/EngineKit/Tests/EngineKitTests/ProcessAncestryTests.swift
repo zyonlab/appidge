@@ -43,3 +43,25 @@ import EngineKit
         #expect(paths.dropFirst().first == mine.first)
     }
 }
+
+@Suite("Identifiers of launching processes")
+struct ProcessAncestryIdentifierTests {
+    @Test("aligned with the paths, empty when unsigned") func aligned() {
+        let ancestry = ProcessAncestry(
+            path: { "/bin/\($0)" }, identifier: { $0 == 20 ? nil : "id.\($0)" },
+            parent: { [30: 20, 20: 10, 10: 1][$0] }, responsible: { _ in nil }
+        )
+        let members = ancestry.members(ofPid: 30)
+        #expect(members.paths == ["/bin/30", "/bin/20", "/bin/10"])
+        #expect(members.launchers == ["", "id.10"])
+    }
+
+    @Test("the system knows the identifier of a signed process") func system() {
+        let shell = Process()
+        shell.executableURL = URL(filePath: "/bin/sleep")
+        shell.arguments = ["5"]
+        guard (try? shell.run()) != nil else { return }
+        defer { shell.terminate() }
+        #expect(ProcessAncestry.system.members(ofPid: shell.processIdentifier).first?.identifier == "com.apple.sleep")
+    }
+}

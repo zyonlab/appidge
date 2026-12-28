@@ -51,3 +51,15 @@ import Core
         #expect(ConnectionListQuery(filter: "applications").rows(from: [entry], catalog: [:]).isEmpty)
     }
 }
+
+@Suite("Identifier of the launching app")
+struct LaunchChainIdentifierTests {
+    private let paths = ["/usr/bin/curl", "/bin/zsh", "/Applications/A.app/Contents/Helpers/h", "/Applications/A.app/Contents/MacOS/A"]
+
+    @Test("comes from the app itself, not from its helper; unknown stays unknown") func identifier() {
+        #expect(LaunchChain(paths, launchers: ["com.apple.zsh", "com.a.helper", "com.a"]).appIdentifier == "com.a")
+        #expect(LaunchChain(paths, launchers: ["com.apple.zsh", "com.a.helper", ""]).appIdentifier == nil)
+        #expect(LaunchChain(paths).appIdentifier == nil)
+        #expect(LaunchChain(["/usr/bin/curl"], launchers: []).appIdentifier == nil)
+    }
+}

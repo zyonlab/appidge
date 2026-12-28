@@ -27,7 +27,8 @@ public enum RuleSetMapping {
             hostPattern: rule.hostPattern,
             portRange: rule.portRange,
             rule: dtoRule(from: rule.action),
-            proxyServerID: rule.proxyServerID?.value
+            proxyServerID: rule.proxyServerID?.value,
+            includesLaunched: rule.includesLaunched
         )
     }
 

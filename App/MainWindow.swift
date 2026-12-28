@@ -114,7 +114,9 @@ struct MainWindow: View {
         return ZStack(alignment: .trailing) {
             VStack(spacing: 0) {
                 activityFilterBar
-                ConnectionsTable(store: store, filter: tabSelection.filter, showActiveOnly: showActiveOnly, covered: covered, selection: $selection)
+                ConnectionsTable(store: store, filter: tabSelection.filter, showActiveOnly: showActiveOnly, covered: covered, selection: $selection) {
+                    ruleDraft = $0
+                }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 EventLogPane(store: store, covered: covered, draft: $ruleDraft) { tabSelection.filter = $0 }
             }
@@ -122,7 +124,7 @@ struct MainWindow: View {
                 SideDrawer { selection.removeAll() } content: {
                     LiveScope(store: store) {
                         if let entry = selectedConnection {
-                            ConnectionDetail(store: store, agent: agent, entry: entry, onManageProxies: showProxies)
+                            ConnectionDetail(store: store, agent: agent, entry: entry, onDraft: { ruleDraft = $0 }, onManageProxies: showProxies)
                         }
                     }
                 }

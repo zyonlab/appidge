@@ -115,3 +115,40 @@ struct RuleMatcherTests {
         #expect(RuleMatcher.firstMatchRule([], app: "x", host: "h", port: 1) == nil)
     }
 }
+
+@Suite("Rules that also cover launched processes")
+struct LaunchedProcessRuleTests {
+    private let iTerm = MatchRuleDTO(
+        id: "1", appPattern: "com.googlecode.iterm2", hostPattern: "*", portRange: nil, rule: .proxied, includesLaunched: true
+    )
+    private let chain = ["com.apple.zsh", "com.apple.login", "com.googlecode.iterm2"]
+
+    @Test("matches the app and anything below it, at any depth") func matches() {
+        #expect(RuleMatcher.firstMatch([iTerm], app: "com.googlecode.iterm2", host: "a.com", port: 443) == .proxied)
+        #expect(RuleMatcher.firstMatch([iTerm], app: "python3", launchers: chain, host: "a.com", port: 443) == .proxied)
+        #expect(RuleMatcher.firstMatch([iTerm], app: "python3", launchers: ["com.apple.Terminal"], host: "a.com", port: 443) == nil)
+        #expect(RuleMatcher.firstMatch([iTerm], app: "python3", host: "a.com", port: 443) == nil, "unknown launcher: no guess")
+    }
+
+    @Test("an ordinary rule never looks at launchers") func ordinary() {
+        let plain = MatchRuleDTO(id: "1", appPattern: "com.googlecode.iterm2", hostPattern: "*", portRange: nil, rule: .proxied)
+        #expect(RuleMatcher.firstMatch([plain], app: "python3", launchers: chain, host: "a.com", port: 443) == nil)
+    }
+
+    @Test("host, port and order still count") func order() {
+        let direct = MatchRuleDTO(id: "0", appPattern: "python3", hostPattern: "*.local.example", portRange: nil, rule: .direct)
+        #expect(RuleMatcher.firstMatch([direct, iTerm], app: "python3", launchers: chain, host: "x.local.example", port: 1) == .direct)
+        #expect(RuleMatcher.firstMatch([direct, iTerm], app: "python3", launchers: chain, host: "a.com", port: 1) == .proxied)
+    }
+
+    @Test("UDP follows the same rule, so QUIC doesn't slip past the proxy", arguments: [UInt16?.none, 443]) func udp(port: UInt16?) {
+        let host = port == nil ? nil : "a.com"
+        #expect(UDPFlowPolicy.disposition(
+            sourceIdentifier: "python3", launchers: chain, ownIdentifiers: [], matchRules: [iTerm], perProcessRule: nil,
+            udpPolicy: .block, upstreamIsSOCKS5: false, host: host, port: port
+        ) == .block)
+        #expect(UDPFlowPolicy.insight(
+            app: "python3", launchers: chain, matchRules: [iTerm], perProcessRule: nil, blocked: false, host: host, port: port
+        ).ruleID == "1")
+    }
+}

@@ -50,14 +50,17 @@ public struct TargetCheckRequestDTO: Sendable, Equatable, Codable {
     public let serverName: String?
     /// 出问题时它本来就是直连的。否则就算规则现在算出来是直连也不试。
     public let mayGoDirect: Bool
+    /// What started the app, so that rules covering launched processes are applied here too.
+    public let launchers: [String]?
 
-    public init(id: String, app: String, host: String, port: UInt16, serverName: String? = nil, mayGoDirect: Bool) {
+    public init(id: String, app: String, host: String, port: UInt16, serverName: String? = nil, mayGoDirect: Bool, launchers: [String]? = nil) {
         self.id = id
         self.app = app
         self.host = host
         self.port = port
         self.serverName = serverName
         self.mayGoDirect = mayGoDirect
+        self.launchers = launchers
     }
 }
 

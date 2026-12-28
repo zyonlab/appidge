@@ -13,34 +13,92 @@ struct EventLogPane: View {
     @Binding var draft: ProxyMatchRule?
     /// 点一条事件 → 活动表只看这个应用。
     let onShowApp: (String) -> Void
-    @AppStorage("eventLogExpanded") private var isExpanded = false
+    private static let headerHeight: CGFloat = 33
+    /// What the person chose; the header follows it at once.
+    @State private var isExpanded: Bool
+    /// The list exists from the start of the slide up to the end of the slide down.
+    @State private var isMounted: Bool
+    /// The table above has given up its space. It is resized once, while the pane covers the difference, never during the slide.
+    @State private var isSettled: Bool
+    @State private var isShowingGuide = false
     @State private var height: CGFloat = 196
     /// 拖拽起点的基准高度(translation 是相对起点的累计量)。
     @State private var dragBase: CGFloat?
 
+    init(store: Store, covered: CGFloat, draft: Binding<ProxyMatchRule?>, onShowApp: @escaping (String) -> Void) {
+        (self.store, self.covered, _draft, self.onShowApp) = (store, covered, draft, onShowApp)
+        let isExpanded = UserDefaults.standard.bool(forKey: Self.expandedKey)
+        _isExpanded = State(initialValue: isExpanded)
+        _isMounted = State(initialValue: isExpanded)
+        _isSettled = State(initialValue: isExpanded)
+    }
+
+    private static let expandedKey = "eventLogExpanded"
+
+    /// The pane hangs from the bottom edge and slides as one picture; only its offset is animated.
     var body: some View {
+        Color.clear
+            .frame(height: Self.headerHeight + (isSettled ? height : 0))
+            .overlay(alignment: .bottom) {
+                pane
+                    .frame(height: Self.headerHeight, alignment: .top)
+                    .offset(y: isExpanded ? -height : 0)
+            }
+    }
+
+    private var pane: some View {
         VStack(spacing: 0) {
-            if isExpanded { resizeHandle }
-            header
-            if isExpanded {
+            header.overlay(alignment: .top) { resizeHandle.shown(isExpanded) }
+            if isMounted {
                 Rectangle().fill(.theme(Theme.line)).frame(height: 1)
-                list.frame(height: height)
+                if store.state.isIncognito { incognitoNote }
+                list
             }
         }
-        .background(.theme(Theme.bar))
+        .frame(height: isMounted ? Self.headerHeight + height : Self.headerHeight, alignment: .top)
+        // Reaches below the window edge, so the small overshoot of the spring doesn't open a gap.
+        .background { Rectangle().fill(.theme(Theme.bar)).padding(.bottom, -24) }
         .overlay(alignment: .top) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
     }
 
     private func toggle() {
-        if isExpanded, let newest = store.journal.events.first { ReminderSettings.seen = newest.id }
-        isExpanded.toggle()
+        let opens = !isExpanded
+        if !opens, let newest = store.journal.events.first { ReminderSettings.seen = newest.id }
+        UserDefaults.standard.set(opens, forKey: Self.expandedKey)
+        Motion.tap()
+        if opens { isMounted = true } else { isSettled = false }
+        guard let slide = Motion.slide else {
+            (isExpanded, isMounted, isSettled) = (opens, opens, opens)
+            return
+        }
+        // One step later: otherwise the changes above would be animated along with it.
+        Task { @MainActor in
+            withAnimation(slide, completionCriteria: .logicallyComplete) { isExpanded = opens } completion: {
+                // Toggled again meanwhile: the later slide decides.
+                guard isExpanded == opens else { return }
+                (isMounted, isSettled) = (opens, opens)
+            }
+        }
+    }
+
+    private var incognitoNote: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "eye.slash")
+            Text("无痕开着，现在发生的事不会记在这里。")
+            Spacer(minLength: 8)
+            Button("关闭无痕") { IncognitoMode.binding(store).wrappedValue = false }.buttonStyle(SkyButtonStyle(height: 24))
+        }
+        .font(.system(size: 13))
+        .padding(.leading, 14).padding(.trailing, 12 + covered)
+        .frame(height: 36)
+        .background(.theme(Theme.observeFill))
     }
 
     private var resizeHandle: some View {
         Capsule()
             .fill(.theme(Theme.muted).opacity(0.5))
             .frame(width: 36, height: 4)
-            .frame(maxWidth: .infinity, minHeight: 10)
+            .frame(width: 120, height: 12)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(coordinateSpace: .global)
@@ -56,12 +114,11 @@ struct EventLogPane: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            // 展开收起不加动画:抽屉高度逐帧变化会让上面整张表逐帧重排。
             Button(action: toggle) {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
-                        .animation(Motion.slide) { $0.rotationEffect(.degrees(isExpanded ? 90 : 0)) }
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .frame(width: 12)
                     Text("事件日志").fontWeight(.semibold)
                 }
@@ -76,15 +133,23 @@ struct EventLogPane: View {
                 )
             }
             .frame(width: 104, height: 26)
-            if isExpanded {
-                Spacer()
-            } else {
+            // Both are always there: a view inserted during the slide would appear at its end position, apart from the pane.
+            ZStack(alignment: .trailing) {
                 LiveLine(store: store) { store in
                     if store.state.isIncognito { return LiveCellContent(String(localized: "无痕中，不记录新事件"), color: Theme.muted) }
                     return store.journal.events.first.map { EventText.line($0, store.state, showsTime: true) }
                         ?? LiveCellContent(EventText.empty(store.journal), color: Theme.muted)
                 }
                 .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)
+                .shown(!isExpanded)
+                Button { isShowingGuide = true } label: { Label("试一条", systemImage: "play.circle") }
+                    .buttonStyle(.plain).clickable()
+                    .foregroundStyle(.theme(Theme.muted))
+                    .help("一步步触发一条真实的事件，看看日志怎么记")
+                    .popover(isPresented: $isShowingGuide, arrowEdge: .top) {
+                        LiveScope(store: store) { EventTestGuide(store: store) }
+                    }
+                    .shown(isExpanded)
             }
             Button(action: revealRawLog) { Label("原始日志", systemImage: "folder") }
                 .buttonStyle(.plain).clickable()
@@ -92,7 +157,7 @@ struct EventLogPane: View {
                 .help("在访达中打开逐条连接的原始日志（JSONL）")
         }
         .padding(.horizontal, 12)
-        .frame(height: 33)
+        .frame(height: Self.headerHeight)
     }
 
     private var list: some View {
@@ -122,7 +187,8 @@ struct EventLogPane: View {
             emptyMessage: String(localized: "还没有事件。新应用联网、连接被拦截、AI 工具发遥测、签名变化和大量上传会记在这里。"),
             covered: covered,
             onOpen: { onShowApp($0.processID.value) },
-            rowHeight: 34
+            rowHeight: 34,
+            rowsRiseInTurn: true
         ))
     }
 
@@ -136,6 +202,13 @@ struct EventLogPane: View {
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             NSWorkspace.shared.activateFileViewerSelecting([directory])
         }
+    }
+}
+
+private extension View {
+    /// Fades instead of being added and removed; while faded out it can't be clicked or read aloud.
+    func shown(_ isShown: Bool) -> some View {
+        opacity(isShown ? 1 : 0).allowsHitTesting(isShown).accessibilityHidden(!isShown)
     }
 }
 

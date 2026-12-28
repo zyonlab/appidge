@@ -19,21 +19,21 @@ enum ProcessPathResolver {
     // `nonisolated(unsafe)`:这个全局可变字典完全由上面那把 NSLock 保护(每次读写都在
     // lock/unlock 之间),我们自己担起这份线程安全——同 `NEFlowTransport`/`ProxyExtensionProvider`
     // 里其它 `@unchecked Sendable`/锁保护全局态的既有先例,不是绕过检查。
-    private static nonisolated(unsafe) var cache: [Data: [String]] = [:]
+    private static nonisolated(unsafe) var cache: [Data: [ProcessAncestry.Member]] = [:]
     private static let cacheMaxSize = 512
 
-    /// Path of the process first, then of whatever started it; see ``ProcessAncestry``. Empty when it has already quit.
+    /// The process first, then whatever started it; see ``ProcessAncestry``. Empty when it has already quit.
     /// Cached per audit token, which unlike a bare pid is never reused for another process.
-    static func paths(from auditToken: Data?) -> [String] {
+    static func members(from auditToken: Data?) -> [ProcessAncestry.Member] {
         guard let auditToken, let pid = pid(fromAuditToken: auditToken) else { return [] }
         if let cached = lock.withLock({ cache[auditToken] }) { return cached }
-        let paths = ProcessAncestry.system.paths(ofPid: pid)
-        guard !paths.isEmpty else { return [] }
+        let members = ProcessAncestry.system.members(ofPid: pid)
+        guard !members.isEmpty else { return [] }
         lock.withLock {
             if cache.count >= cacheMaxSize { cache.removeAll(keepingCapacity: true) }
-            cache[auditToken] = paths
+            cache[auditToken] = members
         }
-        return paths
+        return members
     }
 
     /// 从可执行文件路径取最后一段路径分量,作为人类可读的进程名——比如

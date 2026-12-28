@@ -7,7 +7,7 @@ extension Reducer {
     /// 规则匹配是"从上到下、首个命中生效",所以用户刚为某条连接建的规则会**立刻压过**已有的宽泛
     /// 规则(比如 `*→*→代理`)——这正是"手动修改进程连接策略必须生效"的要求。
     ///
-    /// 去重键:进程 glob × 主机 glob × 端口区间三者全同就算"同一条规则"(动作不算在键里)。
+    /// 去重键:进程 glob(连同是否包括它启动的程序)× 主机 glob × 端口区间全同就算"同一条规则"(动作不算在键里)。
     /// 命中去重键时:动作也一样 = 纯重复,直接把它**移到表首**(体现"最近又点了一次");动作不同 =
     /// 用户想改判定,更新动作后同样移到表首。都不新增第二条同键规则。
     static func addMatchRule(_ rule: ProxyMatchRule, _ state: AppState) -> (AppState, [Effect]) {
@@ -18,9 +18,7 @@ extension Reducer {
     /// upsert 的共同实现:`addMatchRule` 与 `assignRule`(派生规则)共用同一套去重/置顶语义。
     static func upsertingMatchRule(_ rule: ProxyMatchRule, _ state: AppState) -> AppState {
         var state = state
-        if let index = state.rules.firstIndex(where: {
-            $0.appPattern == rule.appPattern && $0.hostPattern == rule.hostPattern && $0.portRange == rule.portRange
-        }) {
+        if let index = state.rules.firstIndex(where: { $0.hasSameScope(as: rule) }) {
             var existing = state.rules.remove(at: index)
             existing.action = rule.action  // 动作以最新一次为准(相同则无变化)
             state.rules.insert(existing, at: 0)
@@ -36,7 +34,17 @@ extension Reducer {
     static func updateMatchRule(_ updated: ProxyMatchRule, _ state: AppState) -> (AppState, [Effect]) {
         var state = state
         guard let index = state.rules.firstIndex(where: { $0.id == updated.id }) else { return (state, []) }
+        // A derived rule stands for "this app, everything". Narrowed or widened, it becomes an ordinary rule; keeping its id
+        // would bring the original back next to it on the next launch.
+        if let processID = derivedProcessID(from: updated.id), !state.rules[index].hasSameScope(as: updated) {
+            state.processes[processID]?.rule = .direct
+            var id = "edited:\(updated.id.value)"
+            while state.rules.contains(where: { $0.id.value == id }) { id += "+" }
+            state.rules[index] = ProxyMatchRule(id: RuleID(id), appPattern: "", hostPattern: "", portRange: nil, action: updated.action,
+                                                isEnabled: state.rules[index].isEnabled)
+        }
         state.rules[index].appPattern = updated.appPattern
+        state.rules[index].includesLaunched = updated.includesLaunched
         state.rules[index].hostPattern = updated.hostPattern
         state.rules[index].portRange = updated.portRange
         state.rules[index].action = updated.action

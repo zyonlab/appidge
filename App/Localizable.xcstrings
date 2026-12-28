@@ -6436,13 +6436,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Convert my firewall or proxy rules to appidge’s JSON format. Output only the JSON.\n\nExample:\n{example}\n\nFields:\n- app: code-signing identifier, e.g. com.google.Chrome; * means any app\n- host: one domain or IP; *.example.com covers subdomains but not example.com itself; * means everything\n- port: optional; 443 or 80-443\n- action: proxy, direct or block\n\nRequirements:\n- Rules are checked from top to bottom and the first match wins, so put narrower rules first.\n- “Deny” becomes block. “Allow” only means the app may connect. Don’t turn it into direct, which would bypass the proxy; skip it and tell me at the end.\n- To match a domain together with its subdomains, write two rules: example.com and *.example.com.\n- Split several domains or port ranges into several rules.\n- Rules for incoming connections, address ranges, or only TCP or UDP aren’t supported. Skip them and tell me at the end.\n\nMy rules:\n"
+            "value": "Convert my firewall or proxy rules to appidge’s JSON format. Output only the JSON.\n\nExample:\n{example}\n\nFields:\n- app: code-signing identifier, e.g. com.google.Chrome; * means any app\n- includeLaunched: optional; true also covers every program this app starts, such as commands run in a terminal\n- host: one domain or IP; *.example.com covers subdomains but not example.com itself; * means everything\n- port: optional; 443 or 80-443\n- action: proxy, direct or block\n\nRequirements:\n- Rules are checked from top to bottom and the first match wins, so put narrower rules first.\n- “Deny” becomes block. “Allow” only means the app may connect. Don’t turn it into direct, which would bypass the proxy; skip it and tell me at the end.\n- To match a domain together with its subdomains, write two rules: example.com and *.example.com.\n- Split several domains or port ranges into several rules.\n- Rules for incoming connections, address ranges, or only TCP or UDP aren’t supported. Skip them and tell me at the end.\n\nMy rules:\n"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把我的防火墙或代理规则转换成 appidge 的 JSON 格式，只输出 JSON。\n\n格式示例：\n{example}\n\n字段：\n- app：应用标识，例如 com.google.Chrome；* 表示任意应用\n- host：一个域名或 IP；*.example.com 只含子域名，不含 example.com；* 表示所有目标\n- port：可以不写；443 或 80-443\n- action：proxy 走代理，direct 直连，block 拦截\n\n要求：\n- 从上到下，首个命中生效，所以范围小的规则放前面。\n- “拒绝”转成 block。“允许”只表示放行，不要转成 direct，那会绕过代理；跳过它，并在最后告诉我。\n- 一个域名要连子域名一起匹配时，写成两条：example.com 和 *.example.com。\n- 多个域名或多段端口，拆成多条。\n- 入站、地址段、只限 TCP 或 UDP 的规则不支持，跳过，并在最后告诉我。\n\n我的规则：\n"
+            "value": "把我的防火墙或代理规则转换成 appidge 的 JSON 格式，只输出 JSON。\n\n格式示例：\n{example}\n\n字段：\n- app：应用标识，例如 com.google.Chrome；* 表示任意应用\n- includeLaunched：可以不写；true 表示连同这个应用启动的所有程序，例如终端里运行的命令\n- host：一个域名或 IP；*.example.com 只含子域名，不含 example.com；* 表示所有目标\n- port：可以不写；443 或 80-443\n- action：proxy 走代理，direct 直连，block 拦截\n\n要求：\n- 从上到下，首个命中生效，所以范围小的规则放前面。\n- “拒绝”转成 block。“允许”只表示放行，不要转成 direct，那会绕过代理；跳过它，并在最后告诉我。\n- 一个域名要连子域名一起匹配时，写成两条：example.com 和 *.example.com。\n- 多个域名或多段端口，拆成多条。\n- 入站、地址段、只限 TCP 或 UDP 的规则不支持，跳过，并在最后告诉我。\n\n我的规则：\n"
           }
         }
       }
@@ -7701,6 +7701,206 @@
           "stringUnit": {
             "state": "translated",
             "value": "Started by"
+          }
+        }
+      }
+    },
+    "包括它启动的程序": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include programs it starts"
+          }
+        }
+      }
+    },
+    "例如在终端里运行的 curl、git、python3，隔了几层也算。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Such as curl, git or python3 run in a terminal."
+          }
+        }
+      }
+    },
+    "%@ 和它启动的程序": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and what it starts"
+          }
+        }
+      }
+    },
+    "；由 %@ 启动时命中第 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "; if started by %1$@, rule %2$lld"
+          }
+        }
+      }
+    },
+    "为 %@ 启动的所有程序建规则…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule for everything %@ starts…"
+          }
+        }
+      }
+    },
+    "includeLaunched 只能是 true 或 false": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "includeLaunched must be true or false"
+          }
+        }
+      }
+    },
+    "无痕开着，现在发生的事不会记在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito is on, so nothing new is recorded here."
+          }
+        }
+      }
+    },
+    "关闭无痕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off incognito"
+          }
+        }
+      }
+    },
+    "试一条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try it"
+          }
+        }
+      }
+    },
+    "一步步触发一条真实的事件，看看日志怎么记": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trigger a real event step by step and see how it’s logged"
+          }
+        }
+      }
+    },
+    "试一条事件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try an event"
+          }
+        }
+      }
+    },
+    "先关闭无痕。开着时不记录事件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off incognito first. No events are recorded while it’s on."
+          }
+        }
+      }
+    },
+    "加一条规则，拦截测试专用地址 %@。它不对应任何网站。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a rule that blocks %@, an address reserved for testing. No website uses it."
+          }
+        }
+      }
+    },
+    "加上规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add rule"
+          }
+        }
+      }
+    },
+    "在终端运行这条命令：": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run this command in a terminal:"
+          }
+        }
+      }
+    },
+    "日志里已经有这条了。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s in the log."
+          }
+        }
+      }
+    },
+    "日志里会多一条“连接 %@ 被拦截”。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The log will show that a connection to %@ was blocked."
+          }
+        }
+      }
+    },
+    "删掉测试规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete test rule"
+          }
+        }
+      }
+    },
+    "拷贝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
+    "已拷贝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
           }
         }
       }

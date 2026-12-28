@@ -13,6 +13,8 @@ struct ConnectionsTable: View {
     /// 右侧被详情抽屉盖住多宽。
     let covered: CGFloat
     @Binding var selection: Set<ConnectionLogEntry.ID>
+    /// Opens the rule form with this filled in; nothing is added until it is confirmed there.
+    let onDraft: (ProxyMatchRule) -> Void
 
     var body: some View {
         LiveTable(store: store, configuration: configuration, selection: selection)
@@ -31,7 +33,7 @@ struct ConnectionsTable: View {
             initialSort: (ConnectionListQuery.Column.openedAt.rawValue, false),
             emptyTitle: String(localized: "还没有连接"),
             emptyMessage: String(localized: "扩展被批准并有流量后，每条连接会实时出现在这里。"),
-            menu: { Self.menu(for: $0, store: store) },
+            menu: { [onDraft] in Self.menu(for: $0, store: store, onDraft: onDraft) },
             onSelect: { selection.wrappedValue = $0 },
             opensOnSelect: true,
             covered: covered
@@ -99,7 +101,7 @@ struct ConnectionsTable: View {
         )
     }
 
-    private static func menu(for entries: [ConnectionLogEntry], store: Store) -> NSMenu? {
+    private static func menu(for entries: [ConnectionLogEntry], store: Store, onDraft: @escaping (ProxyMatchRule) -> Void) -> NSMenu? {
         guard let first = entries.first else { return nil }
         let menu = NSMenu()
         menu.addItem(.sectionHeader(title: String(localized: "为 \(first.host):\(first.port) 建规则")))
@@ -107,6 +109,10 @@ struct ConnectionsTable: View {
             menu.addItem(ActionMenuItem(route: action) {
                 for entry in entries { store.dispatch(.addMatchRule(entry.exactRule(action))) }
             })
+        }
+        if let draft = first.launcherRule, let launcher = first.launchChain.app {
+            menu.addItem(.separator())
+            menu.addItem(ActionMenuItem(String(localized: "为 \(launcher) 启动的所有程序建规则…")) { onDraft(draft) })
         }
         return menu
     }
@@ -130,6 +136,13 @@ enum RuleMenuText {
 }
 
 extension ConnectionLogEntry {
+    /// A rule for everything started by the app that started this process; a draft, because it covers far more than this connection.
+    var launcherRule: ProxyMatchRule? {
+        launchChain.appIdentifier.map {
+            ProxyMatchRule(id: RuleID("draft"), appPattern: $0, hostPattern: "*", portRange: nil, action: .proxied, includesLaunched: true)
+        }
+    }
+
     /// 从这条连接现拼的精确规则:进程 × 主机 × 端口。
     func exactRule(_ action: ProxyRule) -> ProxyMatchRule {
         ProxyMatchRule(

@@ -185,18 +185,30 @@ extension Verdict where Action == EmptyView {
     init(text: String, color: NSColor) { self.init(text: text, color: color) { EmptyView() } }
 }
 
+/// Where an app connects to, and what started it: together they decide which rule applies.
+struct RouteTarget {
+    let host: String
+    let port: UInt16
+    let launchers: [String]?
+
+    init(_ entry: ConnectionLogEntry) { (host, port, launchers) = (entry.host, entry.port, entry.launchers) }
+    init(_ check: TargetCheck) { (host, port, launchers) = (check.host, check.port, check.launchers) }
+}
+
 /// 「让某应用走代理 / 直连」。这些目标已经会这么走时,改成提示回去再试。
 struct RouteFixButton: View {
     var store: Store
     let processID: ProcessID
     let appName: String
-    let targets: [(host: String, port: UInt16)]
+    let targets: [RouteTarget]
     let action: ProxyRule
 
     private var isDone: Bool {
         let rules = store.state.rules
         return targets.allSatisfy { target in
-            let match = RuleInspection.firstMatch(app: processID.value, host: target.host, port: target.port, in: rules)
+            let match = RuleInspection.firstMatch(
+                app: processID.value, launchers: target.launchers ?? [], host: target.host, port: target.port, in: rules
+            )
             return (match.map { rules[$0].action } ?? .direct) == action
         }
     }

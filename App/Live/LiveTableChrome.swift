@@ -72,12 +72,19 @@ final class CopyableTableView: NSTableView {
 
 /// 换到这一页时轻轻浮上来的滚动区。
 final class FloatingScrollView: NSScrollView {
+    var rowsRiseInTurn = false
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window != nil else { return }
         // 图层要先在,动画才有东西可加。
         wantsLayer = true
-        floatIn()
+        guard rowsRiseInTurn, let table = documentView as? NSTableView else { return floatIn() }
+        // Rows exist only after the first layout.
+        DispatchQueue.main.async {
+            let first = table.rows(in: table.visibleRect).location
+            table.enumerateAvailableRowViews { view, row in view.floatIn(delay: Double(min(max(row - first, 0), 8)) * 0.03) }
+        }
     }
 }
 

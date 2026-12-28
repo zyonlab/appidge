@@ -239,7 +239,8 @@ final class AgentTools {
         let rules = store.state.rules.prefix(200).enumerated().map { index, rule -> Object in
             let ports = rule.portRange.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)-\($0.upperBound)" }
             return ["rule": index + 1, "app": rule.appPattern, "destination": shown(rule.hostPattern, access),
-                    "port": ports ?? "any", "action": route(rule.action), "enabled": rule.isEnabled]
+                    "port": ports ?? "any", "action": route(rule.action), "enabled": rule.isEnabled,
+                    "includes_processes_started_by_app": rule.includesLaunched]
         }
         return ["rules": rules, "note": "The first matching enabled rule wins. If none matches, the connection goes direct."]
     }
@@ -279,7 +280,7 @@ extension AgentTools {
 
     private func trial(_ target: Target, _ entry: ConnectionLogEntry) async -> TargetCheck.Result? {
         let check = TargetCheck(id: "agent-\(UUID().uuidString)", processID: target.app, host: target.host, port: target.port,
-                                serverName: target.serverName, mayGoDirect: entry.rule == .direct)
+                                serverName: target.serverName, mayGoDirect: entry.rule == .direct, launchers: entry.launchers)
         store.dispatch(.agentCheckRequested(check))
         defer { store.dispatch(.agentCheckFinished(id: check.id)) }
         let deadline = ContinuousClock.now + checkTimeout
@@ -315,9 +316,7 @@ extension AgentTools {
         )
         let rule = proposal.rule
         // 同样范围的规则已经有了:加进去等于改用户的规则,只能由用户自己改。
-        if let index = store.state.rules.firstIndex(where: {
-            $0.appPattern == rule.appPattern && $0.hostPattern == rule.hostPattern && $0.portRange == rule.portRange
-        }) {
+        if let index = store.state.rules.firstIndex(where: { $0.hasSameScope(as: rule) }) {
             throw AgentToolError(message: "Rule \(index + 1) already covers exactly this. You can't change existing rules; ask the user to edit it.")
         }
         if proposals.count >= 50 { proposals.removeFirst() }

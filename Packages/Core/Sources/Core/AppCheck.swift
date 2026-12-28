@@ -46,16 +46,19 @@ public struct TargetCheck: Sendable, Equatable, Identifiable {
     public let port: UInt16
     public let serverName: String?
     public let mayGoDirect: Bool
+    /// Rules may depend on what started the app, so the check has to know it as well.
+    public let launchers: [String]?
     public internal(set) var result: Result?
     public var displayHost: String { serverName ?? host }
 
-    public init(id: String, processID: ProcessID, host: String, port: UInt16, serverName: String?, mayGoDirect: Bool) {
+    public init(id: String, processID: ProcessID, host: String, port: UInt16, serverName: String?, mayGoDirect: Bool, launchers: [String]? = nil) {
         self.id = id
         self.processID = processID
         self.host = host
         self.port = port
         self.serverName = serverName
         self.mayGoDirect = mayGoDirect
+        self.launchers = launchers
     }
 }
 
@@ -162,7 +165,7 @@ extension Reducer {
         .prefix(AppCheck.limit)
         .map {
             TargetCheck(id: $0.id, processID: check.processID, host: $0.host, port: $0.port,
-                        serverName: $0.insight?.serverName, mayGoDirect: $0.rule == .direct)
+                        serverName: $0.insight?.serverName, mayGoDirect: $0.rule == .direct, launchers: $0.launchers)
         }
         check.phase = check.checks.isEmpty ? .done : .comparing
         var state = state

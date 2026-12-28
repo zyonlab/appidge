@@ -248,3 +248,22 @@ struct CodableRoundTripTests {
         #expect(try roundTrip(message) == message)
     }
 }
+
+@Suite("Launched processes on the wire")
+struct LaunchedProcessWireTests {
+    private func rule(_ launched: Bool) -> MatchRuleDTO {
+        MatchRuleDTO(id: "1", appPattern: "a", hostPattern: "*", portRange: nil, rule: .proxied, includesLaunched: launched)
+    }
+
+    @Test("survives the trip; when off, nothing extra is sent") func rules() throws {
+        #expect(try JSONDecoder().decode(MatchRuleDTO.self, from: JSONEncoder().encode(rule(true))) == rule(true))
+        #expect(try String(bytes: JSONEncoder().encode(rule(false)), encoding: .utf8)?.contains("launched") == false)
+        let on = ConfigFingerprint.compute(.init(ruleSet: .init(assignments: [], matchRules: [rule(true)])))
+        #expect(on != ConfigFingerprint.compute(.init(ruleSet: .init(assignments: [], matchRules: [rule(false)]))))
+    }
+
+    @Test("checks carry the launchers") func check() throws {
+        let request = TargetCheckRequestDTO(id: "1", app: "python3", host: "a.com", port: 443, mayGoDirect: false, launchers: ["com.a"])
+        #expect(try JSONDecoder().decode(TargetCheckRequestDTO.self, from: JSONEncoder().encode(request)) == request)
+    }
+}

@@ -25,7 +25,7 @@ public enum Action: Sendable, Equatable {
     /// 时 no-op。
     case updateMatchRule(
         id: RuleID, appPattern: String, hostPattern: String,
-        portRange: ClosedRange<UInt16>?, action: ProxyRule, proxyServerID: ProxyServerID? = nil
+        portRange: ClosedRange<UInt16>?, action: ProxyRule, proxyServerID: ProxyServerID? = nil, includesLaunched: Bool = false
     )
     case removeMatchRule(RuleID)
     /// Puts a batch on top in the given order, with one push to the extension. Used by rule import.

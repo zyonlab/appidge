@@ -46,7 +46,7 @@ extension ProxyExtensionProvider {
 
     /// 给 AI 排查用:只走规则指定的那条路。走法由这里按真正转发用的规则表算,不听 app 或 AI 的。
     private func checkTarget(_ request: TargetCheckRequestDTO) async -> TargetCheckResultDTO {
-        let action = resolveAction(sourceID: request.app, hosts: [request.host], port: request.port)
+        let action = resolveAction(sourceID: request.app, launchers: request.launchers ?? [], hosts: [request.host], port: request.port)
         func viaProxy(_ serverID: String?) async -> RouteTrialDTO {
             // 没有代理可用时,openRemote 会抛错,不会改成直连。
             await trial(request, rule: .proxied, serverID: serverID)

@@ -11,8 +11,8 @@ import Core
     @Test("the example we show can be imported as is") func example() throws {
         let result = try read(RuleImport.example)
         #expect(result.skipped.isEmpty)
-        #expect(result.rules.map(\.action) == [.block, .proxied, .direct])
-        #expect(result.rules.map(\.portRange) == [443...443, nil, 9100...9103])
+        #expect(result.rules.map(\.action) == [.block, .proxied, .proxied, .direct])
+        #expect(result.rules.map(\.portRange) == [443...443, nil, nil, 9100...9103])
         #expect(result.catchAll == nil)
     }
 
@@ -62,5 +62,21 @@ import Core
         let (undone, undo) = Reducer.reduce(imported, .removeMatchRules(rules.map(\.id)))
         #expect(undone.rules == [mine])
         #expect(undo.count == 1)
+    }
+}
+
+@Suite("Importing rules that cover launched processes")
+struct RuleImportLaunchedTests {
+    private func read(_ flag: String, app: String = "com.a") throws -> RuleImport {
+        try RuleImport(Data(#"[{"app":"\#(app)","host":"*","action":"proxy"\#(flag)}]"#.utf8), existing: [])
+    }
+
+    @Test("only true or false; anything else is reported instead of guessed") func flag() throws {
+        #expect(try read(#","includeLaunched":true"#).rules.first?.includesLaunched == true)
+        #expect(try read(#","includeLaunched":false"#).rules.first?.includesLaunched == false)
+        #expect(try read("").rules.first?.includesLaunched == false)
+        #expect(try read(#","includeLaunched":"yes""#).skipped.map(\.reason) == [.badLaunched])
+        #expect(try read(#","includeLaunched":1"#).skipped.map(\.reason) == [.badLaunched])
+        #expect(try read(#","includeLaunched":true"#, app: "*").rules.first?.includesLaunched == false)
     }
 }

@@ -7,6 +7,8 @@ struct ConnectionDetail: View {
     var store: Store
     let agent: AgentCenter
     let entry: ConnectionLogEntry
+    /// Opens the rule form with this filled in; nothing is added until it is confirmed there.
+    let onDraft: (ProxyMatchRule) -> Void
     let onManageProxies: () -> Void
     private var outcome: ConnectionOutcome { ConnectionOutcome(entry) }
 
@@ -40,7 +42,7 @@ struct ConnectionDetail: View {
             Verdict(text: outcome.explanation ?? outcome.title, color: Theme.blockFill) {
                 nextSteps {
                     if entry.rule == .direct {
-                        RouteFixButton(store: store, processID: entry.processID, appName: appName, targets: [(entry.host, entry.port)], action: .proxied)
+                        RouteFixButton(store: store, processID: entry.processID, appName: appName, targets: [RouteTarget(entry)], action: .proxied)
                     }
                     analyzeButton
                 }
@@ -106,6 +108,12 @@ struct ConnectionDetail: View {
                     }
                     .buttonStyle(SkyButtonStyle(height: 28))
                 }
+            }
+            if let draft = entry.launcherRule, let launcher = entry.launchChain.app {
+                Button { onDraft(draft) } label: {
+                    Text("为 \(launcher) 启动的所有程序建规则…").lineLimit(1).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(SkyButtonStyle(height: 28))
             }
         }
     }

@@ -4,7 +4,7 @@ import AppKit
 /// 全部交互动效。三条规矩,为了不占资源:
 /// 1. 只由用户的操作触发;例外是速率(``RateBar`` 与状态栏数字),跟着每次刷新动一下;
 /// 2. 播一次就停,没有循环,静止时零开销;
-/// 3. 只动位移 / 缩放 / 透明度,不逐帧改布局(抽屉高度、横幅高度都不做动画)。
+/// 3. 只动位移 / 缩放 / 透明度,不逐帧改布局(抽屉滑动时上面的表只在滑完后改一次高度)。
 /// 系统打开「减弱动态效果」时全部关闭。
 @MainActor
 enum Motion {
@@ -35,7 +35,7 @@ extension View {
 
 extension NSView {
     /// 换页时内容轻轻浮上来。交给系统合成,不触发重绘。
-    func floatIn() {
+    func floatIn(delay: TimeInterval = 0) {
         guard !Motion.isReduced, let layer else { return }
         let rise = CABasicAnimation(keyPath: "transform.translation.y")
         rise.fromValue = layer.isGeometryFlipped || isFlipped ? 8 : -8
@@ -44,6 +44,7 @@ extension NSView {
         let group = CAAnimationGroup()
         group.animations = [rise, fade]
         group.duration = 0.2
+        if delay > 0 { (group.beginTime, group.fillMode) = (layer.convertTime(CACurrentMediaTime(), from: nil) + delay, .backwards) }
         group.timingFunction = CAMediaTimingFunction(name: .easeOut)
         // 固定的键:连点时替换上一段,不会叠起来。
         layer.add(group, forKey: "floatIn")

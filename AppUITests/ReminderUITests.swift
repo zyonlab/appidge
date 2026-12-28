@@ -50,6 +50,46 @@ extension UITests {
             #expect(EventText.isBlocked(event, store.state))
         }
 
+        @Test("incognito is explained in the open log and can be turned off there") func incognito() async {
+            let store = setup()
+            store.dispatch(.setIncognito(true, now: Date()))
+            let screen = eventLog(store)
+            await screen.wait(for: "无痕开着，现在发生的事不会记在这里。")
+            await screen.press("关闭无痕")
+            #expect(!store.state.isIncognito)
+            await screen.wait("the note to go away") { !screen.shows("无痕开着") }
+        }
+
+        @Test("the guide leads to a real event") func guide() async {
+            let store = setup()
+            let screen = Screen(LiveScope(store: store) { EventTestGuide(store: store) }, size: NSSize(width: 440, height: 300))
+            await screen.wait(for: EventTestGuide.command)
+            await screen.press("加上规则")
+            #expect(store.state.rules.first?.hostPattern == EventTestGuide.host)
+            #expect(store.state.rules.first?.action == .block)
+            let entry = connection("t", app: "com.apple.curl", host: EventTestGuide.host, .block)
+            store.dispatch(.connectionEventsReceived([entry]))
+            // Live parts only refresh in a visible window; a new one starts with the current state.
+            let after = Screen(EventTestGuide(store: store), size: NSSize(width: 440, height: 300))
+            await after.wait(for: "日志里已经有这条了。")
+            await after.press("删掉测试规则")
+            #expect(store.state.rules == [rule("all")])
+        }
+
+        @Test("opening and closing ends with the right height, also when toggled again mid-way") func slide() async {
+            let store = setup()
+            sendTelemetry(store)
+            UserDefaults.standard.set(false, forKey: "eventLogExpanded")
+            let screen = Screen(EventLogPane(store: store, covered: 0, draft: .constant(nil)) { _ in }, size: NSSize(width: 1000, height: 260))
+            await screen.press("事件日志")
+            await screen.wait(for: "写规则…")
+            await screen.press("事件日志")
+            await screen.press("事件日志")
+            await screen.press("事件日志")
+            await screen.wait("the list to go away") { !screen.shows("写规则…") }
+            #expect(!UserDefaults.standard.bool(forKey: "eventLogExpanded"))
+        }
+
         @Test("switched-off kinds aren't counted, and folding the log marks the rest as seen") func pending() async {
             let store = setup()
             sendTelemetry(store)

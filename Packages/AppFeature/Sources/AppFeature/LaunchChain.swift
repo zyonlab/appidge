@@ -7,13 +7,19 @@ public struct LaunchChain: Sendable, Equatable {
     public let app: String?
     /// Bundle of ``app``, for its icon.
     public let appPath: String?
+    /// Signing identifier of ``app``, to write a rule for it; nil when unknown.
+    public let appIdentifier: String?
     /// Everything worth naming, outermost first, ending with the process itself: iTerm, claude, python3.
     public let steps: [String]
 
-    public init(_ paths: [String]) {
+    public init(_ paths: [String], launchers: [String] = []) {
         let own = paths.first.flatMap(Self.bundle)
-        appPath = paths.dropFirst().lazy.compactMap(Self.bundle).first { $0 != own }
+        let appPath = paths.dropFirst().lazy.compactMap(Self.bundle).first { $0 != own }
+        self.appPath = appPath
         app = appPath.map(Self.name)
+        // The outermost process of the bundle is the app itself; inner ones are its helpers.
+        let main = appPath.flatMap { app in paths.lastIndex { Self.bundle($0) == app } }
+        appIdentifier = main.flatMap { launchers.indices.contains($0 - 1) ? launchers[$0 - 1] : nil }.flatMap { $0.isEmpty ? nil : $0 }
         var steps: [String] = []
         for path in paths {
             let name = Self.name(Self.bundle(path) ?? path)
@@ -50,5 +56,5 @@ public struct LaunchChain: Sendable, Equatable {
 }
 
 extension ConnectionLogEntry {
-    public var launchChain: LaunchChain { LaunchChain(processPaths ?? []) }
+    public var launchChain: LaunchChain { LaunchChain(processPaths ?? [], launchers: launchers ?? []) }
 }

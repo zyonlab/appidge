@@ -19,10 +19,14 @@ public struct MatchRuleDTO: Sendable, Equatable, Codable {
     /// `rule == .proxied` 时走哪个上游 server 的 id;nil = 跟随全局活动 server / 路由模式。
     /// Optional → 合成 Decodable 用 decodeIfPresent,旧 wire 数据无此键解码为 nil。
     public let proxyServerID: String?
+    /// Kept off the wire when off, so nothing changes for rules that don't use it.
+    private let launched: Bool?
+    /// The rule also covers every process started by the app it names, however deep.
+    public var includesLaunched: Bool { launched == true }
 
     public init(
         id: String, appPattern: String, hostPattern: String,
-        portRange: ClosedRange<UInt16>?, rule: ProxyRuleDTO, proxyServerID: String? = nil
+        portRange: ClosedRange<UInt16>?, rule: ProxyRuleDTO, proxyServerID: String? = nil, includesLaunched: Bool = false
     ) {
         self.id = id
         self.appPattern = appPattern
@@ -30,6 +34,7 @@ public struct MatchRuleDTO: Sendable, Equatable, Codable {
         self.portRange = portRange
         self.rule = rule
         self.proxyServerID = proxyServerID
+        launched = includesLaunched ? true : nil
     }
 }
 

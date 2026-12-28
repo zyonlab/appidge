@@ -46,10 +46,10 @@ public enum Reducer {
         switch action {
         case .addMatchRule(let rule):
             return addMatchRule(rule, state)
-        case .updateMatchRule(let id, let appPattern, let hostPattern, let portRange, let action, let proxyServerID):
+        case .updateMatchRule(let id, let appPattern, let hostPattern, let portRange, let action, let proxyServerID, let includesLaunched):
             return updateMatchRule(
                 ProxyMatchRule(id: id, appPattern: appPattern, hostPattern: hostPattern,
-                               portRange: portRange, action: action, proxyServerID: proxyServerID),
+                               portRange: portRange, action: action, proxyServerID: proxyServerID, includesLaunched: includesLaunched),
                 state
             )
         case .removeMatchRule(let id):

@@ -34,6 +34,6 @@ extension Core.RouteTrial {
 
 public extension Core.TargetCheck {
     var requestMessage: IPCContract.AppToExtensionMessage {
-        .checkTarget(.init(id: id, app: processID.value, host: host, port: port, serverName: serverName, mayGoDirect: mayGoDirect))
+        .checkTarget(.init(id: id, app: processID.value, host: host, port: port, serverName: serverName, mayGoDirect: mayGoDirect, launchers: launchers))
     }
 }

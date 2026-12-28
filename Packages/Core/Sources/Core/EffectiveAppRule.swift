@@ -10,6 +10,7 @@
 /// 这边对 Core 模型、给 UI 展示;B2 不变量禁止两包互相依赖,所以是镜像不是复用)。两边都有
 /// 测试钉住关键用例,改任何一边的语义必须同步改另一边。
 public enum EffectiveAppRule {
+    /// Rules that also cover launched processes count only for the app they name: one process here may have had many launchers.
     public static func action(forProcess id: ProcessID, rules: [ProxyMatchRule]) -> ProxyRule? {
         for rule in rules where rule.isEnabled && rule.hostPattern == "*" && rule.portRange == nil
             && Glob.matches(pattern: rule.appPattern, text: id.value) {

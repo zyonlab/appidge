@@ -59,15 +59,15 @@ extension ProxyExtensionProvider {
     /// 用户从连接现拼的规则记录的是当时观测到的字面 host(常是 IP),同一域名下次解析到另一个
     /// IP、或 NE 这次给的是域名,规则就"时灵时不灵";按两路候选匹配后,域名规则和 IP 规则都稳定生效。
     func effectiveRuleSync(
-        sourceID: String, sourcePath: String?, host: String?, hostname: String?, port: UInt16?
+        sourceID: String, lineage: [ProcessAncestry.Member], host: String?, hostname: String?, port: UInt16?
     ) -> FlowVerdict {
         let verdict = resolveDecision(
-            sourceID: sourceID, sourcePath: sourcePath, host: host, hostname: hostname, port: port
+            sourceID: sourceID, lineage: lineage, host: host, hostname: hostname, port: port
         )
         // 每条 flow 的判定都记一笔(不只是被接管的)——如果这里连日志都没有,说明 handleNewFlow
         // 根本没被 NE 调用;如果有但全是 bypass,说明拦截到了但规则/排除判定把它放行了。
         ExtDiag.log(
-            "handleNewTCPFlow src=\(sourceID) path=\(sourcePath ?? "-") port=\(port?.description ?? "-") decision=\(verdict.log)"
+            "handleNewTCPFlow src=\(sourceID) path=\(lineage.first?.path ?? "-") port=\(port?.description ?? "-") decision=\(verdict.log)"
         )
         return verdict
     }
@@ -80,8 +80,9 @@ extension ProxyExtensionProvider {
     }
 
     private func resolveDecision(
-        sourceID: String, sourcePath: String?, host: String?, hostname: String?, port: UInt16?
+        sourceID: String, lineage: [ProcessAncestry.Member], host: String?, hostname: String?, port: UInt16?
     ) -> FlowVerdict {
+        let sourcePath = lineage.first?.path
         let candidates = hostCandidates(host: host, hostname: hostname)
         // ① 自身组件硬 bypass(接管自己必然自套死循环)。
         if let reason = selfBypassReason(sourceID: sourceID, sourcePath: sourcePath) {
@@ -124,7 +125,7 @@ extension ProxyExtensionProvider {
         }
         // ⑥ 解出动作:细粒度规则表(首个命中)优先于每进程规则;都没有 → 默认 .direct(策略 A:
         //    默认就接管并直连计量,活动栏能看到每条连接)。
-        let resolved = resolveAction(sourceID: sourceID, hosts: candidates, port: port)
+        let resolved = resolveAction(sourceID: sourceID, launchers: lineage.launchers, hosts: candidates, port: port)
         let action = resolved.rule
         let ruleSource = resolved.source
         switch action {
@@ -182,11 +183,11 @@ extension ProxyExtensionProvider {
     }
 
     /// 规则表(首个命中,hostname/endpoint host 两候选各试一次)→ 每进程规则 → 默认 `.direct`(策略 A)。
-    func resolveAction(sourceID: String, hosts: [String], port: UInt16?) -> ResolvedAction {
+    func resolveAction(sourceID: String, launchers: [String], hosts: [String], port: UInt16?) -> ResolvedAction {
         if let port {
             for host in hosts {
                 // firstMatchRule(非 firstMatch)拿到整条规则,才能读出它指定的 proxyServerID。
-                if let matched = RuleMatcher.firstMatchRule(matchRules, app: sourceID, host: host, port: port) {
+                if let matched = RuleMatcher.firstMatchRule(matchRules, app: sourceID, launchers: launchers, host: host, port: port) {
                     return ResolvedAction(rule: matched.rule, serverID: matched.proxyServerID, source: "matchRule(\(matched.id))",
                                           insight: ConnectionInsightDTO(decision: .matchRule, ruleID: matched.id))
                 }
@@ -231,7 +232,7 @@ extension ProxyExtensionProvider {
     ///
     /// 被拦的 UDP 也走这里(`rule: .block`):应用会不停重试,同样需要合并。
     func emitObservedFlow(
-        processID: ProcessIdentifierDTO, processPaths: [String], host: String?, port: UInt16?,
+        processID: ProcessIdentifierDTO, lineage: [ProcessAncestry.Member], host: String?, port: UInt16?,
         rule: ProxyRuleDTO = .observe, insight: ConnectionInsightDTO?
     ) {
         guard let host, let port, let transport else { return }
@@ -243,8 +244,8 @@ extension ProxyExtensionProvider {
         let event = ConnectionEventDTO(
             id: id, processID: processID, targetHost: host, targetPort: port,
             rule: rule, proxyKind: nil, phase: .closed, bytesUp: 0, bytesDown: 0,
-            openedAt: Date(), processDisplayName: processPaths.first.flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
-            processPaths: processPaths, insight: insight
+            openedAt: Date(), processDisplayName: (lineage.first?.path).flatMap(ProcessPathResolver.displayName(fromExecutablePath:)),
+            processPaths: lineage.paths, launchers: lineage.launchers, insight: insight
         )
         Task { await transport.deliver(.connectionEvent(event)) }
     }

@@ -271,7 +271,7 @@ public struct TrafficJournal: Sendable {
         if let insight = entry.insight, insight.decision != nil { return insight.ruleID }
         guard entry.rule != .observe else { return nil }
         return RuleInspection.firstMatch(
-            app: entry.processID.value, host: entry.host, port: entry.port, in: rules
+            app: entry.processID.value, launchers: entry.launchers ?? [], host: entry.host, port: entry.port, in: rules
         ).map { rules[$0].id.value }
     }
 

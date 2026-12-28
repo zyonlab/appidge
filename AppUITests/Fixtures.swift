@@ -39,8 +39,8 @@ func proxy(_ id: String, user: String? = nil) -> ProxyServer {
     ProxyServer(id: ProxyServerID(id), host: "\(id).example.com", port: 1080, kind: .socks5, username: user, password: nil)
 }
 
-func connection(_ id: String, app: String, host: String, up: Int64 = 0) -> ConnectionLogEntry {
-    ConnectionLogEntry(id: id, processID: ProcessID(app), host: host, port: 443, rule: .proxied, proxyKind: .socks5, phase: .opened,
+func connection(_ id: String, app: String, host: String, up: Int64 = 0, _ rule: ProxyRule = .proxied) -> ConnectionLogEntry {
+    ConnectionLogEntry(id: id, processID: ProcessID(app), host: host, port: 443, rule: rule, proxyKind: .socks5, phase: .opened,
                        bytesUp: up, bytesDown: 0, openedAt: Date(), processDisplayName: app)
 }
 

@@ -70,11 +70,11 @@ struct RulesEditorPaneView: View {
         LiveColumn(id: "app", title: String(localized: "应用"), width: 260, minWidth: 150) { rule, store in
             let known = KnownApp.find(rule.appPattern, store.state)
             return LiveCellContent(
-                rule.appPattern == "*" ? String(localized: "任意应用") : known?.name ?? rule.appPattern,
+                KnownApp.name(of: rule, store.state),
                 color: ink(rule),
                 icon: rule.appPattern == "*" ? SymbolCache.image("square.stack.3d.up") : AppIconCache.iconOrPlaceholder(known?.path),
                 iconTint: rule.appPattern == "*" || known?.path == nil ? Theme.muted : nil,
-                tooltip: rule.appPattern
+                tooltip: KnownApp.name(of: rule, store.state) + "\n" + rule.appPattern
             )
         },
         LiveColumn(id: "target", title: String(localized: "目标"), width: 260, minWidth: 140) { rule, _ in
@@ -272,7 +272,7 @@ private struct RuleTrialStrip: View {
 
     @ViewBuilder private var result: some View {
         if let target {
-            let state = store.state
+            let state = store.state, index = RuleInspection.firstMatch(app: app, host: target.host, port: target.port, in: state.rules)
             let path = KnownApp.find(app, state)?.path
             if EffectiveAppRule.action(
                 forProcess: ProcessID(app), executablePath: path, rules: [],
@@ -280,12 +280,18 @@ private struct RuleTrialStrip: View {
             ) == .observe {
                 RouteChip(rule: .observe, isShort: true)
                 Text("本地代理进程，自动旁路")
-            } else if let index = RuleInspection.firstMatch(app: app, host: target.host, port: target.port, in: state.rules) {
-                RouteChip(rule: state.rules[index].action, isShort: true)
-                Text("命中第 \(index + 1) 条")
             } else {
-                RouteChip(rule: .direct, isShort: true)
-                Text("没有命中规则，默认直连")
+                RouteChip(rule: index.map { state.rules[$0].action } ?? .direct, isShort: true)
+                HStack(spacing: 0) {
+                    if let index { Text("命中第 \(index + 1) 条") } else { Text("没有命中规则，默认直连") }
+                    // The answer above holds for the app on its own; one started by another app may go elsewhere.
+                    if let other = RuleInspection.firstLaunchMatch(before: index, host: target.host, port: target.port, in: state.rules) {
+                        let launcher = KnownApp.find(state.rules[other].appPattern, state)?.name ?? state.rules[other].appPattern
+                        Text("；由 \(launcher) 启动时命中第 \(other + 1) 条").foregroundStyle(.theme(Theme.muted))
+                            .help("；由 \(launcher) 启动时命中第 \(other + 1) 条")
+                    }
+                }
+                .lineLimit(1)
             }
         } else {
             Text("填一个网址，看它会怎么走").foregroundStyle(.theme(Theme.muted))

@@ -18,6 +18,7 @@ public enum UDPFlowPolicy {
 
     /// - Parameters:
     ///   - sourceIdentifier: flow 的来源进程身份(`sourceAppSigningIdentifier`)。
+    ///   - launchers: signing identifiers of whatever started the process.
     ///   - ownIdentifiers: 我们自己组件的身份集合;命中则放行(转发环硬化,同 TCP)。
     ///   - matchRules: 细粒度规则表,知道目的地时与 TCP 完全一样地匹配(先域名、后 IP),否则「443
     ///     端口走代理」这类规则管不到 QUIC,流量悄悄直连。目的地未知时只看主机 `*`、端口任意的规则
@@ -42,6 +43,7 @@ public enum UDPFlowPolicy {
     ///     proxySOCKS5→上游是 SOCKS5 则 `.proxy`,否则 `.block`(没法代理就止漏)。
     public static func disposition(
         sourceIdentifier: String,
+        launchers: [String] = [],
         ownIdentifiers: Set<String>,
         matchRules: [MatchRuleDTO] = [],
         perProcessRule: ProxyRuleDTO?,
@@ -55,7 +57,7 @@ public enum UDPFlowPolicy {
             return .allowDirect
         }
         if destinationIsHardAllowed(host: host, port: port) { return .allowDirect }
-        let effectiveRule = matchedRule(matchRules, app: sourceIdentifier, hosts: [hostname, host], port: port)?.rule ?? perProcessRule
+        let effectiveRule = matchedRule(matchRules, app: sourceIdentifier, launchers: launchers, hosts: [hostname, host], port: port)?.rule ?? perProcessRule
         switch effectiveRule {
         case .some(.block):
             return .block
@@ -73,20 +75,22 @@ public enum UDPFlowPolicy {
 
     /// 一条被拦或走代理的 UDP 为什么这样:规则直接要拦的归规则;规则要代理、却因 UDP 策略拦下的归策略。
     public static func insight(
-        app: String, matchRules: [MatchRuleDTO], perProcessRule: ProxyRuleDTO?, blocked: Bool,
+        app: String, launchers: [String] = [], matchRules: [MatchRuleDTO], perProcessRule: ProxyRuleDTO?, blocked: Bool,
         host: String? = nil, hostname: String? = nil, port: UInt16? = nil
     ) -> ConnectionInsightDTO {
-        let matched = matchedRule(matchRules, app: app, hosts: [hostname, host], port: port)
+        let matched = matchedRule(matchRules, app: app, launchers: launchers, hosts: [hostname, host], port: port)
         if blocked, (matched?.rule ?? perProcessRule) != .block {
             return ConnectionInsightDTO(decision: .udpPolicy, isUDP: true)
         }
         return ConnectionInsightDTO(decision: matched == nil ? .processRule : .matchRule, ruleID: matched?.id, isUDP: true)
     }
 
-    private static func matchedRule(_ rules: [MatchRuleDTO], app: String, hosts: [String?], port: UInt16?) -> MatchRuleDTO? {
+    private static func matchedRule(
+        _ rules: [MatchRuleDTO], app: String, launchers: [String], hosts: [String?], port: UInt16?
+    ) -> MatchRuleDTO? {
         let hosts = hosts.compactMap(\.self)
-        guard let port, !hosts.isEmpty else { return RuleMatcher.firstAppLevelRule(rules, app: app) }
-        return hosts.lazy.compactMap { RuleMatcher.firstMatchRule(rules, app: app, host: $0, port: port) }.first
+        guard let port, !hosts.isEmpty else { return RuleMatcher.firstAppLevelRule(rules, app: app, launchers: launchers) }
+        return hosts.lazy.compactMap { RuleMatcher.firstMatchRule(rules, app: app, launchers: launchers, host: $0, port: port) }.first
     }
 
     /// 目的地类硬闸(见 `disposition` 文档的「目的地硬闸先于一切规则」):DNS(53)/回环/

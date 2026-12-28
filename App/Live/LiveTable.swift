@@ -42,6 +42,8 @@ struct LiveTableConfiguration<Row: Identifiable & Equatable> where Row.ID: Hasha
     /// 拖动排序:把第 from 行移到第 to 行(移走后的下标)。nil = 不可拖。
     var onMove: (@MainActor (_ from: Int, _ to: Int) -> Void)?
     var rowHeight: CGFloat = 31
+    /// When the table appears, its rows float in one after another instead of all together.
+    var rowsRiseInTurn = false
 }
 
 /// 承载高频数据的表格:`NSTableView` + 单元复用 + 差分更新。流量变化不经过 SwiftUI,
@@ -146,6 +148,7 @@ where Row.ID: Hashable {
 
     private func buildScroll() {
         scroll.documentView = table
+        scroll.rowsRiseInTurn = configuration.rowsRiseInTurn
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false

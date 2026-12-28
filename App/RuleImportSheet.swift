@@ -154,7 +154,7 @@ struct RuleImportSheet: View {
 
     private func row(_ rule: ProxyMatchRule) -> some View {
         line {
-            Text(verbatim: rule.appPattern == "*" ? String(localized: "任意应用") : KnownApp.find(rule.appPattern, store.state)?.name ?? rule.appPattern)
+            Text(verbatim: KnownApp.name(of: rule, store.state))
                 .lineLimit(1).truncationMode(.middle).frame(width: 220, alignment: .leading)
             HStack(spacing: 10) {
                 Text(verbatim: rule.hostPattern == "*" ? String(localized: "所有目标") : rule.hostPattern).lineLimit(1).truncationMode(.middle)
@@ -189,6 +189,7 @@ struct RuleImportSheet: View {
         case .badHost: "host 只能写一个域名或 IP"
         case .badPort: "端口要写成 443 或 80-443"
         case .badAction: "action 只能是 proxy、direct 或 block"
+        case .badLaunched: "includeLaunched 只能是 true 或 false"
         case .duplicate: "已经有这条了"
         }
     }

@@ -25,11 +25,19 @@ public struct ProxyMatchRule: Sendable, Equatable, Codable, Identifiable {
     /// 规则是否启用。禁用的规则**保留在表里**(停用 ≠ 删除),但在下发给扩展前会被过滤掉
     /// (见 `AppFeature.RuleSetMapping`),从不参与匹配——求值自然落到下一条(或默认)。默认启用。
     public var isEnabled: Bool
+    /// nil when off, so configurations written before this existed decode unchanged.
+    private var launched: Bool?
+    /// Also covers every process started by the app that ``appPattern`` names, however deep: a `python3` run in iTerm.
+    public var includesLaunched: Bool {
+        get { launched == true }
+        set { launched = newValue ? true : nil }
+    }
 
     public init(
         id: RuleID, appPattern: String, hostPattern: String,
         portRange: ClosedRange<UInt16>?, action: ProxyRule,
-        proxyServerID: ProxyServerID? = nil, isEnabled: Bool = true
+        proxyServerID: ProxyServerID? = nil, isEnabled: Bool = true,
+        includesLaunched: Bool = false
     ) {
         self.id = id
         self.appPattern = appPattern
@@ -38,5 +46,17 @@ public struct ProxyMatchRule: Sendable, Equatable, Codable, Identifiable {
         self.action = action
         self.proxyServerID = proxyServerID
         self.isEnabled = isEnabled
+        launched = includesLaunched ? true : nil
+    }
+
+    /// Covers exactly the same connections; such a rule is updated rather than added twice.
+    public func hasSameScope(as other: ProxyMatchRule) -> Bool {
+        appPattern == other.appPattern && hostPattern == other.hostPattern && portRange == other.portRange
+            && includesLaunched == other.includesLaunched
+    }
+
+    func covers(app: String, launchers: [String]) -> Bool {
+        Glob.matches(pattern: appPattern, text: app)
+            || includesLaunched && launchers.contains { Glob.matches(pattern: appPattern, text: $0) }
     }
 }

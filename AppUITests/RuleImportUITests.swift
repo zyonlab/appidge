@@ -17,11 +17,11 @@ extension UITests {
             await screen.wait(for: "格式示例")
             await screen.type(RuleImport.example)
             await screen.press("检查")
-            await screen.wait(for: "会导入 3 条")
+            await screen.wait(for: "会导入 4 条")
             #expect(store.state.rules == [rule("all")])
-            await screen.press("导入 3 条")
-            #expect(store.state.rules.map(\.action) == [.block, .proxied, .direct, .proxied])
-            #expect(added == store.state.rules.prefix(3).map(\.id))
+            await screen.press("导入 4 条")
+            #expect(store.state.rules.map(\.action) == [.block, .proxied, .proxied, .direct, .proxied])
+            #expect(added == store.state.rules.prefix(4).map(\.id))
         }
 
         @Test("mistakes are explained and the pasted text stays") func mistakes() async {

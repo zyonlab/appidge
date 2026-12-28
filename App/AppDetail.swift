@@ -59,7 +59,8 @@ struct AppDetail: View {
         return Verdict(text: text, color: Theme.blockFill) {
             if entry.insight?.detour != nil, entry.rule == .direct {
                 RouteFixButton(
-                    store: store, processID: processID, appName: name, targets: group.map { ($0.latest.host, $0.latest.port) }, action: .proxied
+                    store: store, processID: processID, appName: name,
+                    targets: group.map { RouteTarget($0.latest) }, action: .proxied
                 )
             } else if entry.insight?.failure?.step == .proxyConnect || entry.insight?.failure?.step == .proxyHandshake {
                 Button("查看代理", action: onManageProxies).buttonStyle(SkyButtonStyle(height: 28))
@@ -155,7 +156,7 @@ private struct AppCheckPanel: View {
                 if conclusion != .noAnswer { trials(check) }
                 VStack(alignment: .leading, spacing: 8) {
                     if conclusion == .onlyProxyWorks {
-                        let targets = check.checks.filter { $0.conclusion == .onlyProxyWorks }.map { ($0.host, $0.port) }
+                        let targets = check.checks.filter { $0.conclusion == .onlyProxyWorks }.map { RouteTarget($0) }
                         RouteFixButton(store: store, processID: processID, appName: appName, targets: targets, action: .proxied)
                     } else if conclusion == .proxyDown {
                         Button("查看代理", action: onManageProxies).buttonStyle(SkyButtonStyle(prominent: true, height: 28))

@@ -2,12 +2,22 @@
 /// 匹配语义镜像 `EngineKit.RuleMatcher.firstMatchRule`(B2 不变量禁止跨包依赖,原因见
 /// ``EffectiveAppRule``),改任何一边都要同步另一边。
 public enum RuleInspection {
+    /// `launchers`: signing identifiers of whatever started the process, see ``ConnectionLogEntry/launchers``.
     /// 自上而下首个「进程 × 主机 × 端口」都命中的**启用**规则的下标;没有则 nil(= 默认直连)。
-    public static func firstMatch(app: String, host: String, port: UInt16, in rules: [ProxyMatchRule]) -> Int? {
+    public static func firstMatch(app: String, launchers: [String] = [], host: String, port: UInt16, in rules: [ProxyMatchRule]) -> Int? {
         rules.firstIndex { rule in
             rule.isEnabled && (rule.portRange?.contains(port) ?? true)
                 && Glob.matches(pattern: rule.hostPattern, text: host)
-                && Glob.matches(pattern: rule.appPattern, text: app)
+                && rule.covers(app: app, launchers: launchers)
+        }
+    }
+
+    /// Whether a connection would be routed differently if some app had started it: the first launch-aware rule
+    /// that covers the target and comes before `index` (nil = no rule matched).
+    public static func firstLaunchMatch(before index: Int?, host: String, port: UInt16, in rules: [ProxyMatchRule]) -> Int? {
+        rules[..<(index ?? rules.count)].firstIndex { rule in
+            rule.isEnabled && rule.includesLaunched && (rule.portRange?.contains(port) ?? true)
+                && Glob.matches(pattern: rule.hostPattern, text: host)
         }
     }
 
@@ -24,6 +34,8 @@ public enum RuleInspection {
                 guard let own = rule.portRange, range.lowerBound <= own.lowerBound, own.upperBound <= range.upperBound
                 else { return false }
             }
+            // Children can have any identifier, so only "any app" covers them without being launch-aware itself.
+            if rule.includesLaunched, !earlier.includesLaunched, earlier.appPattern != "*" { return false }
             return Glob.matches(pattern: earlier.appPattern, text: rule.appPattern)
                 && Glob.matches(pattern: earlier.hostPattern, text: rule.hostPattern)
         }

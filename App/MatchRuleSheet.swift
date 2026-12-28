@@ -14,6 +14,8 @@ struct MatchRuleSheet: View {
     @State private var appPattern: String
     /// 手写标识或通配(`com.google.*`),而不是从列表里选。
     @State private var isCustomApp: Bool
+    /// Also what the app starts, such as a python3 run in iTerm.
+    @State private var includesLaunched: Bool
     @State private var hostPattern: String
     @State private var portText: String
     @State private var action: ProxyRule
@@ -29,6 +31,7 @@ struct MatchRuleSheet: View {
         let app = source?.appPattern ?? "*"
         _appPattern = State(initialValue: app)
         _isCustomApp = State(initialValue: app != "*" && KnownApp.find(app, store.state) == nil)
+        _includesLaunched = State(initialValue: source?.includesLaunched ?? false)
         _hostPattern = State(initialValue: source.map { $0.hostPattern == "*" ? "" : $0.hostPattern } ?? "")
         _portText = State(initialValue: source?.portRange.map(PortText.format) ?? "")
         _action = State(initialValue: source?.action ?? .proxied)
@@ -37,7 +40,16 @@ struct MatchRuleSheet: View {
 
     private var canSave: Bool {
         guard !app.isEmpty, case .some(let range) = PortText.parse(portText) else { return false }
-        return copying.map { !($0.appPattern == app && $0.hostPattern == host && $0.portRange == range) } ?? true
+        return copying.map { !$0.hasSameScope(as: rule(range)) } ?? true
+    }
+
+    private func rule(_ range: ClosedRange<UInt16>?) -> ProxyMatchRule {
+        ProxyMatchRule(
+            id: RuleID(UUID().uuidString), appPattern: app, hostPattern: host, portRange: range, action: action,
+            // 只有代理动作带上游;切到直连 / 拦截时清掉,避免残留误导。
+            proxyServerID: action == .proxied ? proxyServerID : nil,
+            includesLaunched: includesLaunched && app != "*"
+        )
     }
 
     private var app: String { appPattern.trimmingCharacters(in: .whitespaces) }
@@ -69,6 +81,15 @@ struct MatchRuleSheet: View {
             if isCustomApp {
                 SheetRow("标识") { TextField("com.google.* 或进程名", text: $appPattern).textFieldStyle(SheetFieldStyle()) }
             }
+            if app != "*" {
+                SheetRow("") {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Toggle("包括它启动的程序", isOn: $includesLaunched).toggleStyle(.checkbox).clickable()
+                        Text("例如在终端里运行的 curl、git、python3，隔了几层也算。")
+                            .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
+                    }
+                }
+            }
             SheetRow("目标") { TextField("留空表示所有目标，或 *.google.com", text: $hostPattern).textFieldStyle(SheetFieldStyle()) }
             SheetRow("端口") { TextField("留空表示任意，或 443，或 80-443", text: $portText).textFieldStyle(SheetFieldStyle()).focused($isPortFocused) }
             SheetRow("动作") {
@@ -95,17 +116,14 @@ struct MatchRuleSheet: View {
 
     private func save() {
         guard case .some(let range) = PortText.parse(portText) else { return }
-        // 只有代理动作带上游;切到直连 / 拦截时清掉,避免残留误导。
-        let server = action == .proxied ? proxyServerID : nil
+        let rule = rule(range)
         if let editing {
             store.dispatch(.updateMatchRule(
-                id: editing.id, appPattern: app, hostPattern: host, portRange: range, action: action, proxyServerID: server
+                id: editing.id, appPattern: app, hostPattern: host, portRange: range, action: action,
+                proxyServerID: rule.proxyServerID, includesLaunched: rule.includesLaunched
             ))
         } else {
-            store.dispatch(.addMatchRule(ProxyMatchRule(
-                id: RuleID(UUID().uuidString), appPattern: app, hostPattern: host, portRange: range,
-                action: action, proxyServerID: server
-            )))
+            store.dispatch(.addMatchRule(rule))
         }
         dismiss()
     }
@@ -143,6 +161,13 @@ struct KnownApp: Identifiable, Equatable {
         let id = ProcessID(identifier)
         if let entry = state.catalog[id] { return KnownApp(id: identifier, name: entry.displayName, path: entry.executablePath) }
         return state.processes[id].map { KnownApp(id: identifier, name: $0.displayName, path: $0.executablePath) }
+    }
+
+    /// Whom a rule is for, in words.
+    static func name(of rule: ProxyMatchRule, _ state: AppState) -> String {
+        if rule.appPattern == "*" { return String(localized: "任意应用") }
+        let name = find(rule.appPattern, state)?.name ?? rule.appPattern
+        return rule.includesLaunched ? String(localized: "\(name) 和它启动的程序") : name
     }
 }
 
@@ -222,7 +247,7 @@ struct SheetRow<Content: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title).frame(width: 64, alignment: .leading)
+            Text(title).lineLimit(1).fixedSize().frame(width: 76, alignment: .leading)
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: 30)

@@ -20,7 +20,6 @@ const { locale, t } = Astro.props;
 <!-- Hero -->
 <section class="hero">
   <div class="container">
-    <p class="hero-chip">{t.hero.chip}</p>
     <h1><span class="pain">{t.hero.h1Pain}</span><em>{t.hero.h1Em}</em></h1>
     <p class="hero-sub" set:html={t.hero.subHtml} />
     <div class="cta-row">
@@ -78,30 +77,8 @@ const { locale, t } = Astro.props;
   </div>
 </section>
 
-<!-- 工作原理 -->
-<section class="section" id="how">
-  <div class="container">
-    <div class="sec-head">
-      <p class="sec-eyebrow">{t.how.eyebrow}</p>
-      <h2>{t.how.h2}</h2>
-      <p class="sec-sub">{t.how.sub}</p>
-    </div>
-    <div class="steps">
-      {
-        t.how.steps.map((s) => (
-          <div class="step">
-            <span class="n">{s.n}</span>
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
-          </div>
-        ))
-      }
-    </div>
-  </div>
-</section>
-
 <!-- 功能 -->
-<section class="section band" id="features">
+<section class="section" id="features">
   <div class="container">
     <div class="sec-head">
       <p class="sec-eyebrow">{t.features.eyebrow}</p>
@@ -163,73 +140,3 @@ const { locale, t } = Astro.props;
     </div>
   </div>
 </section>
-
-<!-- 方案对比 -->
-<section class="section" id="compare">
-  <div class="container">
-    <div class="sec-head">
-      <p class="sec-eyebrow">{t.compare.eyebrow}</p>
-      <h2>{t.compare.h2}</h2>
-    </div>
-    <div class="compare-wrap">
-      <table class="compare">
-        <thead>
-          <tr>
-            <th>{t.compare.thApproach}</th>
-            <th>{t.compare.thCoverage}</th>
-            <th>{t.compare.thGranularity}</th>
-            <th>{t.compare.thCost}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            t.compare.rows.map((r) => {
-              const cls = r.highlight ? 'col-hl' : '';
-              const mark = (m: 'yes' | 'no' | 'part') =>
-                m === 'yes' ? '✓' : m === 'no' ? '✗' : '△';
-              return (
-                <tr>
-                  <td class={cls}>{r.name}</td>
-                  <td class={cls}>
-                    <span class={`mark-${r.coverageMark}`}>{mark(r.coverageMark)}</span> {r.coverage}
-                  </td>
-                  <td class={cls}>
-                    <span class={`mark-${r.granularityMark}`}>{mark(r.granularityMark)}</span>{' '}
-                    {r.granularity}
-                  </td>
-                  <td class={cls}>{r.cost}</td>
-                </tr>
-              );
-            })
-          }
-        </tbody>
-      </table>
-    </div>
-    <p class="compare-note" set:html={t.compare.noteHtml} />
-  </div>
-</section>
-
-<!-- 非 VPN 声明 -->
-<section class="section" id="not-vpn">
-  <div class="container">
-    <div class="sec-head">
-      <p class="sec-eyebrow">{t.notvpn.eyebrow}</p>
-      <h2>{t.notvpn.h2}</h2>
-      <p class="sec-sub">{t.notvpn.sub}</p>
-    </div>
-    <div class="notvpn-points">
-      {
-        t.notvpn.points.map((p) => (
-          <div class="nv">
-            <span class={`sign sign-${p.sign}`} aria-hidden="true">
-              {p.sign === 'no' ? '✗' : '✓'}
-            </span>
-            <b>{p.title}</b>
-            <span>{p.body}</span>
-          </div>
-        ))
-      }
-    </div>
-  </div>
-</section>
-

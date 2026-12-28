@@ -25,24 +25,9 @@ const { t } = Astro.props;
         <p>{t.tunNoticeBody}</p>
       </aside>
     </div>
-
-    <div class="steps">
-      <div class="step">
-        <span class="n">{t.requirementsTitle}</span>
-        <ul class="step-list">
-          {t.requirements.map((r) => <li>{r}</li>)}
-        </ul>
-      </div>
-      <div class="step">
-        <span class="n">{t.installTitle}</span>
-        <ol class="steps-inline">
-          {t.installSteps.map((s) => <li>{s}</li>)}
-        </ol>
-      </div>
-      <div class="step">
-        <span class="n">{t.updatesTitle}</span>
-        <p>{t.updatesBody}</p>
-      </div>
-    </div>
+    <p class="download-notes">
+      <b>{t.requirements}</b>
+      {t.install}
+    </p>
   </div>
 </section>

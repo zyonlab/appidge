@@ -347,21 +347,6 @@ h2 {
   }
 }
 
-.hero-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  padding: 6px 16px;
-  margin-bottom: 26px;
-  background: rgba(255, 255, 255, 0.6);
-}
-
 .hero h1 {
   max-width: 21em;
   margin: 0 auto 18px;
@@ -1408,43 +1393,6 @@ h2 {
   padding: 2px 9px;
 }
 
-/* ── 三步 ────────────────────────────────── */
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px;
-  margin-top: 50px;
-}
-
-@media (max-width: 800px) {
-  .steps {
-    grid-template-columns: 1fr;
-    gap: 30px;
-  }
-}
-
-.step .n {
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--primary);
-  letter-spacing: 0.1em;
-  display: block;
-  margin-bottom: 12px;
-}
-
-.step h3 {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 8px;
-}
-
-.step p {
-  font-size: 14px;
-  color: var(--muted);
-}
-
 /* ── 功能 ────────────────────────────────── */
 .feature-leads {
   display: grid;
@@ -1615,175 +1563,34 @@ h2 {
   }
 }
 
-/* ── 对比表 ──────────────────────────────── */
-.compare-wrap {
-  margin-top: 46px;
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.compare {
-  width: 100%;
-  border-collapse: collapse;
+/* ── 下载 ────────────────────────────────── */
+.download-notes {
+  max-width: 44em;
+  margin: 24px auto 0;
+  text-align: center;
   font-size: 14px;
-  min-width: 660px;
+  color: var(--muted);
+  text-wrap: balance;
 }
 
-.compare th,
-.compare td {
-  padding: 15px 20px;
-  text-align: left;
-  border-bottom: 1px solid var(--border-soft);
-  vertical-align: top;
-}
-
-.compare thead th {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--faint);
-  font-weight: 500;
-  background: var(--surface-soft);
-}
-
-.compare tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.compare td:first-child {
+.download-notes b {
+  display: block;
   color: var(--ink);
   font-weight: 600;
 }
 
-.compare td {
-  color: var(--muted);
-}
-
-.compare .col-hl {
-  background: var(--primary-soft);
-}
-
-.compare td.col-hl {
-  color: var(--ink);
-}
-
-.mark-yes {
-  color: var(--good);
-  font-weight: 700;
-}
-
-.mark-no {
-  color: var(--bad);
-  font-weight: 700;
-}
-
-.mark-part {
-  color: var(--warn);
-  font-weight: 700;
-}
-
-.compare-note {
-  margin: 20px auto 0;
-  font-size: 13.5px;
-  color: var(--muted);
-  max-width: 46em;
-  text-align: center;
-}
-
-.compare-note strong {
-  color: var(--ink);
-}
-
-/* ── 非 VPN 声明 ─────────────────────────── */
-.notvpn-points {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
-  max-width: 980px;
-  margin: 40px auto 0;
-}
-
-@media (max-width: 860px) {
-  .notvpn-points {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-}
-
-.nv {
-  text-align: center;
-}
-
-.nv .sign {
-  width: 34px;
-  height: 34px;
-  border-radius: 99px;
-  display: inline-grid;
-  place-items: center;
-  margin-bottom: 12px;
-  font-family: var(--mono);
-  font-weight: 700;
-  font-size: 15px;
-  border: 1px solid var(--border);
-}
-
-.sign-no {
-  color: var(--bad);
-  background: var(--bad-soft);
-}
-
-.sign-yes {
-  color: var(--good);
-  background: var(--good-soft);
-}
-
-.nv b {
-  display: block;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 6px;
-}
-
-.nv span {
-  font-size: 13.5px;
-  color: var(--muted);
-}
-
 /* ── 定价 ────────────────────────────────── */
-.price-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 56px;
-  align-items: center;
-  margin-top: 50px;
-}
-
-@media (max-width: 900px) {
-  .price-grid {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-}
-
 .price-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 48px;
+  max-width: 920px;
+  margin: 46px auto 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 34px 32px;
   box-shadow: var(--shadow);
-}
-
-.price-card .tag {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--primary);
-  font-weight: 600;
 }
 
 .price-card h2,
@@ -1822,6 +1629,24 @@ h2 {
   gap: 10px;
 }
 
+.price-notvpn {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.price-notvpn b {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .price-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 28px 24px;
+  }
+}
+
 .price-feats li {
   display: flex;
   gap: 10px;
@@ -1851,47 +1676,6 @@ h2 {
   margin-top: 8px;
   font-size: 12px;
   color: var(--faint);
-}
-
-.activate {
-  list-style: none;
-  counter-reset: step;
-  display: grid;
-  gap: 22px;
-}
-
-.activate li {
-  counter-increment: step;
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.activate li::before {
-  content: counter(step);
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--primary);
-  background: var(--primary-soft);
-  border-radius: 99px;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  display: grid;
-  place-items: center;
-}
-
-.activate b {
-  display: block;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.activate span {
-  font-size: 13.5px;
-  color: var(--muted);
 }
 
 /* ── FAQ ─────────────────────────────────── */
@@ -1964,9 +1748,8 @@ h2 {
   padding: 96px 0;
 }
 
-.final .sec-sub {
-  margin: 0 auto 34px;
-  max-width: 34em;
+.final h2 {
+  margin-bottom: 28px;
 }
 
 /* ── 法律/文档页 prose ───────────────────── */

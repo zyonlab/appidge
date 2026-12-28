@@ -54,6 +54,10 @@ public enum Reducer {
             )
         case .removeMatchRule(let id):
             return removeMatchRule(id, state)
+        case .importMatchRules(let rules):
+            return importMatchRules(rules, state)
+        case .removeMatchRules(let ids):
+            return removeMatchRules(ids, state)
         case .reorderMatchRules(let order):
             return reorderMatchRules(order, state)
         case .setMatchRuleEnabled(let id, let enabled):

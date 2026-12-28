@@ -22,6 +22,9 @@ struct RulesEditorPaneView: View {
 
     @State private var selection: Set<ProxyMatchRule.ID> = []
     @State private var editor: Editor?
+    @State private var isImporting = false
+    /// The last import, until it is undone or the page is left.
+    @State private var imported: [RuleID] = []
     @Environment(\.undoManager) private var undoManager
 
     private var selected: ProxyMatchRule? { selection.first.flatMap { id in store.state.rules.first { $0.id == id } } }
@@ -40,6 +43,7 @@ struct RulesEditorPaneView: View {
             case .copy(let rule): MatchRuleSheet(store: store, editing: nil, copying: rule)
             }
         }
+        .sheet(isPresented: $isImporting) { RuleImportSheet(store: store) { imported = $0 } }
     }
 
     // MARK: 表
@@ -150,6 +154,16 @@ struct RulesEditorPaneView: View {
                 .disabled(!canShift(by: -1)).help("上移（优先级更高）")
             Button { if let selected { shift(selected, by: 1) } } label: { Label("下移", systemImage: "arrow.down") }
                 .disabled(!canShift(by: 1)).help("下移")
+            Button { isImporting = true } label: { Label("导入规则", systemImage: "square.and.arrow.down") }.help("导入规则…")
+            let remaining = imported.filter { id in store.state.rules.contains { $0.id == id } }
+            if !remaining.isEmpty {
+                Text("已导入 \(remaining.count) 条").foregroundStyle(.theme(Theme.muted)).padding(.leading, 8).padding(.trailing, 6)
+                Button("撤销导入") {
+                    store.dispatch(.removeMatchRules(remaining))
+                    imported = []
+                }
+                .buttonStyle(SkyButtonStyle())
+            }
             Spacer()
             Text("从上到下，首个命中生效").foregroundStyle(.theme(Theme.muted))
         }

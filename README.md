@@ -90,6 +90,7 @@ pnpm check                       # lint + typecheck + test + build（web/api）
 
 ```bash
 pnpm check:swift                 # 五个 Swift package tests
+scripts/test-ui.sh               # 界面测试：不显示窗口、不签名、不启动扩展
 xcodebuild -project appidge.xcodeproj -scheme App -configuration Debug build
 ```
 

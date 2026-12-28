@@ -1086,16 +1086,6 @@
         }
       }
     },
-    "新档案名（同名则更新那个档案）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Profile name (an existing name is updated)"
-          }
-        }
-      }
-    },
     "存为新档案": {
       "localizations": {
         "en": {
@@ -2062,16 +2052,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blocked"
-          }
-        }
-      }
-    },
-    "还没有事件。新应用第一次联网、连接被拦截、往一处发出超过 50 MB 时会记在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No events yet. An app's first connection, blocked connections, and more than 50 MB sent to one place are logged here."
           }
         }
       }
@@ -5700,26 +5680,6 @@
         }
       }
     },
-    "把现在的代理、规则和应用设置存成档案，随时切换": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save your proxies, rules and app settings as a profile, and switch any time"
-          }
-        }
-      }
-    },
-    "把现在的代理、规则和应用设置存成档案，随时切换。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save your proxies, rules and app settings as a profile, and switch any time."
-          }
-        }
-      }
-    },
     "只显示还在进行的连接，隐藏已关闭和失败的": {
       "localizations": {
         "en": {
@@ -6261,6 +6221,1466 @@
           "stringUnit": {
             "state": "translated",
             "value": "The proxy is reachable, but nothing sent through it lately got a reply. Its server may be down."
+          }
+        }
+      }
+    },
+    "%@ 副本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ copy"
+          }
+        }
+      }
+    },
+    "%@ 的密码不在这台 Mac 上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The password for %@ isn’t on this Mac"
+          }
+        }
+      }
+    },
+    "%@ 的规则指向已经删除的代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rule for %@ points to a proxy that was deleted"
+          }
+        }
+      }
+    },
+    "%@ 能连上，%lld 毫秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ answers, %2$lld ms"
+          }
+        }
+      }
+    },
+    "%@ 连不上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach %@"
+          }
+        }
+      }
+    },
+    "%@ 连不上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach %@. "
+          }
+        }
+      }
+    },
+    "%lld 个问题": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld problem"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld problems"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld 条规则被更靠前的挡住，不会生效": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rule is covered by an earlier one and never applies"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rules are covered by earlier ones and never apply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 条规则都有效": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rule, no problems"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "All %lld rules are fine"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 条规则，%lld 台代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules: %1$lld, proxies: %2$lld"
+          }
+        }
+      }
+    },
+    "AI 工具在发遥测": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An AI tool sends telemetry"
+          }
+        }
+      }
+    },
+    "AI 工具连了没见过的目标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An AI tool contacts somewhere new"
+          }
+        }
+      }
+    },
+    "action 只能是 proxy、direct 或 block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "action must be proxy, direct or block"
+          }
+        }
+      }
+    },
+    "host 只写域名，不要带 https://": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "host is just the domain, without https://"
+          }
+        }
+      }
+    },
+    "host 只能写一个域名或 IP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "host takes one domain or IP"
+          }
+        }
+      }
+    },
+    "proxy 走代理，direct 直连，block 拦截": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "proxy, direct or block"
+          }
+        }
+      }
+    },
+    "rule.import.guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert my firewall or proxy rules to appidge’s JSON format. Output only the JSON.\n\nExample:\n{example}\n\nFields:\n- app: code-signing identifier, e.g. com.google.Chrome; * means any app\n- host: one domain or IP; *.example.com covers subdomains but not example.com itself; * means everything\n- port: optional; 443 or 80-443\n- action: proxy, direct or block\n\nRequirements:\n- Rules are checked from top to bottom and the first match wins, so put narrower rules first.\n- “Deny” becomes block. “Allow” only means the app may connect. Don’t turn it into direct, which would bypass the proxy; skip it and tell me at the end.\n- To match a domain together with its subdomains, write two rules: example.com and *.example.com.\n- Split several domains or port ranges into several rules.\n- Rules for incoming connections, address ranges, or only TCP or UDP aren’t supported. Skip them and tell me at the end.\n\nMy rules:\n"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把我的防火墙或代理规则转换成 appidge 的 JSON 格式，只输出 JSON。\n\n格式示例：\n{example}\n\n字段：\n- app：应用标识，例如 com.google.Chrome；* 表示任意应用\n- host：一个域名或 IP；*.example.com 只含子域名，不含 example.com；* 表示所有目标\n- port：可以不写；443 或 80-443\n- action：proxy 走代理，direct 直连，block 拦截\n\n要求：\n- 从上到下，首个命中生效，所以范围小的规则放前面。\n- “拒绝”转成 block。“允许”只表示放行，不要转成 direct，那会绕过代理；跳过它，并在最后告诉我。\n- 一个域名要连子域名一起匹配时，写成两条：example.com 和 *.example.com。\n- 多个域名或多段端口，拆成多条。\n- 入站、地址段、只限 TCP 或 UDP 的规则不支持，跳过，并在最后告诉我。\n\n我的规则：\n"
+          }
+        }
+      }
+    },
+    "上传量不寻常": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An app uploads unusually much"
+          }
+        }
+      }
+    },
+    "不导入 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not importing %lld"
+          }
+        }
+      }
+    },
+    "不支持地址段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address ranges aren’t supported"
+          }
+        }
+      }
+    },
+    "不是有效的 JSON，检查一下逗号、引号和括号。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn’t valid JSON. Check the commas, quotes and brackets."
+          }
+        }
+      }
+    },
+    "什么时候提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me when"
+          }
+        }
+      }
+    },
+    "代理在运行，但连出去都没有回应。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy is running, but nothing gets a reply. "
+          }
+        }
+      }
+    },
+    "代理改过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "proxies edited"
+          }
+        }
+      }
+    },
+    "代理连不上或没有回应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy is down or not responding"
+          }
+        }
+      }
+    },
+    "代理链，%lld 台": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chain, %lld"
+          }
+        }
+      }
+    },
+    "会变成这样": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What changes"
+          }
+        }
+      }
+    },
+    "会导入 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing %lld"
+          }
+        }
+      }
+    },
+    "允许…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow…"
+          }
+        }
+      }
+    },
+    "先把现在的改动存进「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save current changes to “%@” first"
+          }
+        }
+      }
+    },
+    "先把现在的配置存成「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the current setup as “%@” first"
+          }
+        }
+      }
+    },
+    "先粘贴规则，或选一个文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste your rules or choose a file first."
+          }
+        }
+      }
+    },
+    "先认识 7 天；同一个工具一天合并成一条。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learns for 7 days first. One reminder per tool and day."
+          }
+        }
+      }
+    },
+    "写规则…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Rule…"
+          }
+        }
+      }
+    },
+    "出口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exit"
+          }
+        }
+      }
+    },
+    "出口改过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "exit changed"
+          }
+        }
+      }
+    },
+    "删除「%@」？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
+          }
+        }
+      }
+    },
+    "加入别的 Mac 导出的档案，不会立刻载入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a profile exported on another Mac. It isn’t loaded right away."
+          }
+        }
+      }
+    },
+    "包含代理地址、用户名和规则，不含密码。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contains proxy addresses, user names and rules. No passwords."
+          }
+        }
+      }
+    },
+    "包含格式和转换要求，和你的规则一起发给 AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes the format and conversion rules. Send it to an AI together with your rules."
+          }
+        }
+      }
+    },
+    "单台，%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single, %@"
+          }
+        }
+      }
+    },
+    "发一条试试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a Test"
+          }
+        }
+      }
+    },
+    "只提醒，不会自动拦截，也不会改规则。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders only inform. They never block anything or change your rules."
+          }
+        }
+      }
+    },
+    "只进通知中心，不弹横幅。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to Notification Center without a banner."
+          }
+        }
+      }
+    },
+    "可以不写；443 或 80-443": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "optional; 443 or 80-443"
+          }
+        }
+      }
+    },
+    "在发遥测：%@，当天 %lld 次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent telemetry to %1$@, %2$lld× that day"
+          }
+        }
+      }
+    },
+    "在访达中显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        }
+      }
+    },
+    "域名或 IP；*.example.com 只含子域名，不含 example.com；* 表示所有目标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "one domain or IP; *.example.com covers subdomains but not example.com; * means everything"
+          }
+        }
+      }
+    },
+    "复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate"
+          }
+        }
+      }
+    },
+    "复制示例": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Example"
+          }
+        }
+      }
+    },
+    "复制给 AI 的转换说明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Instructions for AI"
+          }
+        }
+      }
+    },
+    "多 %lld 台代理": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more proxy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more proxies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "多 %lld 条规则": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more rule"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more rules"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "始终": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        }
+      }
+    },
+    "导入 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import %lld"
+          }
+        }
+      }
+    },
+    "导入…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        }
+      }
+    },
+    "导入的档案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported Profile"
+          }
+        }
+      }
+    },
+    "导入的规则排在最上面，次序不变。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported rules go on top, in this order."
+          }
+        }
+      }
+    },
+    "导入规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Rules"
+          }
+        }
+      }
+    },
+    "导入规则…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import rules…"
+          }
+        }
+      }
+    },
+    "导出…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export…"
+          }
+        }
+      }
+    },
+    "少 %lld 台代理": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fewer proxy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fewer proxies"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "少 %lld 条规则": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fewer rule"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld fewer rules"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "已导入 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %lld"
+          }
+        }
+      }
+    },
+    "已有同名档案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name already in use"
+          }
+        }
+      }
+    },
+    "已经有这条了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your rules"
+          }
+        }
+      }
+    },
+    "应用标识，例如 com.google.Chrome；* 表示任意应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "code-signing identifier, e.g. com.google.Chrome; * means any app"
+          }
+        }
+      }
+    },
+    "应用签名变了，或没有开发者签名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An app’s signature changed or has no developer"
+          }
+        }
+      }
+    },
+    "当天往 %@ 发出 %@，全天上传是平时的 %lld 倍": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent %2$@ to %1$@ that day; total upload is %3$lld× the usual"
+          }
+        }
+      }
+    },
+    "当天第一次连 %lld 个目标，最近是 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contacted %1$lld new places that day, most recently %2$@"
+          }
+        }
+      }
+    },
+    "怎么提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How"
+          }
+        }
+      }
+    },
+    "所有事件都记在「活动」页底部，打开的会标成值得看。无痕时不记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every event is listed at the bottom of Activity; the kinds you turn on are highlighted. Nothing is recorded in Incognito."
+          }
+        }
+      }
+    },
+    "把现在的代理、规则和出口存成档案，随时切换。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the current proxies, rules and exit as a profile and switch any time."
+          }
+        }
+      }
+    },
+    "把现在的代理、规则和出口存进这个档案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the current proxies, rules and exit to this profile"
+          }
+        }
+      }
+    },
+    "按公开的遥测地址表判断；每个工具每天最多一条。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on public analytics addresses. At most one per tool and day."
+          }
+        }
+      }
+    },
+    "提醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "提醒会这样出现": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is what a reminder looks like"
+          }
+        }
+      }
+    },
+    "撤销导入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Import"
+          }
+        }
+      }
+    },
+    "故障转移，%lld 台": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failover, %lld"
+          }
+        }
+      }
+    },
+    "断开一次只提醒一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once per outage."
+          }
+        }
+      }
+    },
+    "新档案名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New profile name"
+          }
+        }
+      }
+    },
+    "无痕时只提醒代理断开，不写应用和目标。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Incognito, only proxy outages are shown, without naming apps or targets."
+          }
+        }
+      }
+    },
+    "普通应用第一次联网": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An app goes online for the first time"
+          }
+        }
+      }
+    },
+    "更新存档": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        }
+      }
+    },
+    "有改动：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed: %@"
+          }
+        }
+      }
+    },
+    "有规则要走代理，但没有选代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some rules use the proxy, but no proxy is selected"
+          }
+        }
+      }
+    },
+    "有问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem"
+          }
+        }
+      }
+    },
+    "格式示例": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example"
+          }
+        }
+      }
+    },
+    "档案名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile name"
+          }
+        }
+      }
+    },
+    "档案文件损坏，读不出来。原文件没有覆盖，另存成了 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The profiles file is damaged and can’t be read. It wasn’t overwritten; it’s kept as %@."
+          }
+        }
+      }
+    },
+    "检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        }
+      }
+    },
+    "检查中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking"
+          }
+        }
+      }
+    },
+    "检查结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks"
+          }
+        }
+      }
+    },
+    "正在用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In use"
+          }
+        }
+      }
+    },
+    "正在连 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to %@"
+          }
+        }
+      }
+    },
+    "正常": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "没在用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in use"
+          }
+        }
+      }
+    },
+    "没有开发者签名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has no developer signature"
+          }
+        }
+      }
+    },
+    "没有找到 rules 列表。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s no “rules” list in it."
+          }
+        }
+      }
+    },
+    "没有签名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no signature"
+          }
+        }
+      }
+    },
+    "没有能导入的规则。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here can be imported."
+          }
+        }
+      }
+    },
+    "没有选代理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No proxy selected"
+          }
+        }
+      }
+    },
+    "没能写进磁盘，档案没有改动。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t write to disk. Your profiles are unchanged."
+          }
+        }
+      }
+    },
+    "点开会回到「活动」页，看是哪条连接。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clicking it opens Activity and shows the connection."
+          }
+        }
+      }
+    },
+    "现在用的代理和规则不受影响。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxies and rules in use aren’t affected."
+          }
+        }
+      }
+    },
+    "现在用的代理和规则不变，只是不再对应任何档案。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxies and rules in use stay; they just won’t belong to a profile any more."
+          }
+        }
+      }
+    },
+    "留意": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        }
+      }
+    },
+    "端口要写成 443 或 80-443": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write the port as 443 or 80-443"
+          }
+        }
+      }
+    },
+    "第 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No. %lld"
+          }
+        }
+      }
+    },
+    "第 %lld 条对所有应用和目标生效，排在它后面的规则都不会命中。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule %lld matches every app and target, so no rule after it will ever apply."
+          }
+        }
+      }
+    },
+    "第一次连 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First contact with %@"
+          }
+        }
+      }
+    },
+    "签名和上次不同：%@ → %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed by someone else than before: %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "粘贴到上面，或选一个 .json 文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste above, or choose a .json file."
+          }
+        }
+      }
+    },
+    "系统设置里关掉了 appidge 的通知。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications for appidge are turned off in System Settings."
+          }
+        }
+      }
+    },
+    "系统通知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System notifications"
+          }
+        }
+      }
+    },
+    "缺少 app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "app is missing"
+          }
+        }
+      }
+    },
+    "缺少 host": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "host is missing"
+          }
+        }
+      }
+    },
+    "联网时才检查；同一个文件只提醒一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked when the app goes online. Once per file."
+          }
+        }
+      }
+    },
+    "规则改过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rules edited"
+          }
+        }
+      }
+    },
+    "负载均衡，%lld 台": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load balancing, %lld"
+          }
+        }
+      }
+    },
+    "走代理的连接会断开，不会改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxied connections are dropped. They don’t go direct."
+          }
+        }
+      }
+    },
+    "转换好的规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converted rules"
+          }
+        }
+      }
+    },
+    "载入…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load…"
+          }
+        }
+      }
+    },
+    "载入「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load “%@”"
+          }
+        }
+      }
+    },
+    "载入前的配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before loading"
+          }
+        }
+      }
+    },
+    "载入后，有问题的连接会断开，不会改成直连。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After loading, affected connections are dropped. They don’t go direct."
+          }
+        }
+      }
+    },
+    "达到这个应用平时一天的 3 倍；记录不满 7 天时，超过 50 MB 就提醒。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three times the app’s usual day. Until 7 days are recorded, anything over 50 MB to one place counts."
+          }
+        }
+      }
+    },
+    "返回修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "还没有事件。新应用联网、连接被拦截、AI 工具发遥测、签名变化和大量上传会记在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No events yet. New apps going online, blocked connections, AI telemetry, signature changes and large uploads show up here."
+          }
+        }
+      }
+    },
+    "这个文件不是 appidge 导出的档案。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file isn’t a profile exported from appidge."
+          }
+        }
+      }
+    },
+    "这个文件读不出来。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file can’t be read."
+          }
+        }
+      }
+    },
+    "选文件…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose File…"
+          }
+        }
+      }
+    },
+    "重命名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        }
+      }
+    },
+    "重命名…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename…"
+          }
+        }
+      }
+    },
+    "重命名「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename “%@”"
+          }
+        }
+      }
+    },
+    "重新检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
           }
         }
       }

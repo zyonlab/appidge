@@ -9,6 +9,8 @@ struct EventLogPane: View {
     var store: Store
     /// 右侧被详情抽屉盖住多宽。
     let covered: CGFloat
+    /// Filled in from an event; the main window shows it in the rule form, and only confirming there adds it.
+    @Binding var draft: ProxyMatchRule?
     /// 点一条事件 → 活动表只看这个应用。
     let onShowApp: (String) -> Void
     @AppStorage("eventLogExpanded") private var isExpanded = false
@@ -27,6 +29,11 @@ struct EventLogPane: View {
         }
         .background(.theme(Theme.bar))
         .overlay(alignment: .top) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
+    }
+
+    private func toggle() {
+        if isExpanded, let newest = store.journal.events.first { ReminderSettings.seen = newest.id }
+        isExpanded.toggle()
     }
 
     private var resizeHandle: some View {
@@ -50,7 +57,7 @@ struct EventLogPane: View {
     private var header: some View {
         HStack(spacing: 8) {
             // 展开收起不加动画:抽屉高度逐帧变化会让上面整张表逐帧重排。
-            Button { isExpanded.toggle() } label: {
+            Button(action: toggle) {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 10, weight: .semibold))
@@ -97,26 +104,22 @@ struct EventLogPane: View {
                 LiveColumn(id: "event", title: "", width: 700, minWidth: 200, isVolatile: true) { event, store in
                     EventText.line(event, store.state, showsTime: false)
                 },
-                LiveColumn(id: "action", title: "", width: 88, minWidth: 88, maxWidth: 88, isVolatile: true) { event, store in
-                    guard event.isNotable else { return LiveCellContent("") }
+                LiveColumn(id: "action", title: "", width: 96, minWidth: 96, maxWidth: 96, isVolatile: true) { event, store in
                     if EventText.isBlocked(event, store.state) {
                         var done = LiveCellContent(String(localized: "已拦截"), color: Theme.block, icon: SymbolCache.image("nosign"), iconTint: Theme.block)
                         done.isClickable = false
                         return done
                     }
-                    return LiveCellContent(String(localized: "拦截"), icon: SymbolCache.image("nosign"), iconTint: Theme.block, pill: Theme.field)
+                    return EventText.canWriteRule(event) ? LiveCellContent(String(localized: "写规则…"), pill: Theme.field) : LiveCellContent("")
                 } onClick: { event, store in
-                    guard event.isNotable, !EventText.isBlocked(event, store.state) else { return }
-                    store.dispatch(.addMatchRule(ProxyMatchRule(
-                        id: RuleID(UUID().uuidString), appPattern: event.processID.value, hostPattern: event.host,
-                        portRange: nil, action: .block
-                    )))
+                    guard EventText.canWriteRule(event), !EventText.isBlocked(event, store.state) else { return }
+                    draft = EventText.draft(event)
                 }
             ],
             rows: { store, _, _ in store.journal.events },
             allowsMultipleSelection: false,
             showsHeader: false,
-            emptyMessage: String(localized: "还没有事件。新应用第一次联网、连接被拦截、往一处发出超过 50 MB 时会记在这里。"),
+            emptyMessage: String(localized: "还没有事件。新应用联网、连接被拦截、AI 工具发遥测、签名变化和大量上传会记在这里。"),
             covered: covered,
             onOpen: { onShowApp($0.processID.value) },
             rowHeight: 34
@@ -149,17 +152,66 @@ enum EventText {
         var segments: [LiveCellContent.Segment] = []
         if showsTime { segments.append(.init(text: time(event.date) + "  ", color: Theme.muted)) }
         let known = state.catalog[event.processID]
-        segments.append(.init(text: (known?.displayName ?? event.fallbackName ?? event.processID.value) + "  ", color: Theme.ink))
+        segments.append(.init(text: appName(event, state) + "  ", color: Theme.ink))
         segments.append(.init(text: detail(event), color: Theme.muted))
+        if event.kind == .proxyDown {
+            return LiveCellContent(segments: segments, icon: SymbolCache.image("arrow.triangle.branch"), iconTint: Theme.muted)
+        }
         return LiveCellContent(segments: segments, icon: AppIconCache.iconOrPlaceholder(known?.executablePath))
     }
 
-    private static func detail(_ event: JournalEvent) -> String {
+    static func appName(_ event: JournalEvent, _ state: AppState) -> String {
+        event.kind == .proxyDown ? String(localized: "代理")
+            : state.catalog[event.processID]?.displayName ?? event.fallbackName ?? event.processID.value
+    }
+
+    static func detail(_ event: JournalEvent) -> String {
         switch event.kind {
         case .firstSeen: String(localized: "第一次联网，连的是 \(event.host)")
         case .blocked: String(localized: "连接 \(event.host) 被拦截，当天 \(event.count) 次")
-        case .largeSend: String(localized: "当天往 \(event.host) 发出 \(TrafficFormat.bytes(event.bytes))")
+        case .largeSend: sent(event)
+        case .newTarget:
+            if event.count == 1 {
+                String(localized: "第一次连 \(event.target)")
+            } else {
+                String(localized: "当天第一次连 \(event.count) 个目标，最近是 \(event.target)")
+            }
+        case .telemetry: String(localized: "在发遥测：\(event.host)，当天 \(event.count) 次")
+        case .signerChanged: String(localized: "签名和上次不同：\(signer(event, 0)) → \(signer(event, 1))")
+        case .unidentified: String(localized: "没有开发者签名")
+        case .proxyDown:
+            if event.host.isEmpty {
+                String(localized: "代理在运行，但连出去都没有回应。")
+            } else {
+                String(localized: "\(event.host) 连不上。")
+            }
         }
+    }
+
+    private static func sent(_ event: JournalEvent) -> String {
+        if let times = event.timesUsual, times >= TrafficJournal.unusualFactor {
+            String(localized: "当天往 \(event.host) 发出 \(TrafficFormat.bytes(event.bytes))，全天上传是平时的 \(Int(times)) 倍")
+        } else {
+            String(localized: "当天往 \(event.host) 发出 \(TrafficFormat.bytes(event.bytes))")
+        }
+    }
+
+    private static func signer(_ event: JournalEvent, _ index: Int) -> String {
+        let team = event.signers.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? ""
+        return team.isEmpty ? String(localized: "没有签名") : team
+    }
+
+    static func canWriteRule(_ event: JournalEvent) -> Bool {
+        switch event.kind {
+        case .largeSend, .newTarget, .telemetry, .signerChanged, .unidentified: true
+        case .firstSeen, .blocked, .proxyDown: false
+        }
+    }
+
+    /// Starts at "proxy": what to do with it is the person's choice.
+    static func draft(_ event: JournalEvent) -> ProxyMatchRule {
+        ProxyMatchRule(id: RuleID("draft"), appPattern: event.processID.value, hostPattern: event.target.isEmpty ? "*" : event.target,
+                       portRange: nil, action: .proxied)
     }
 
     private static let clock = formatter("Hmm")
@@ -177,11 +229,17 @@ enum EventText {
 
     /// 现在的规则表会不会拦下它。
     static func isBlocked(_ event: JournalEvent, _ state: AppState) -> Bool {
-        RuleInspection.firstMatch(app: event.processID.value, host: event.host, port: event.port, in: state.rules)
+        guard event.kind != .proxyDown else { return false }
+        return RuleInspection.firstMatch(app: event.processID.value, host: event.target, port: event.port, in: state.rules)
             .map { state.rules[$0].action == .block } ?? false
     }
 
     static func pendingCount(_ store: Store) -> Int {
-        store.journal.events.count { $0.isNotable && !isBlocked($0, store.state) }
+        let seen = ReminderSettings.seen
+        return store.journal.events.prefix { Calendar.current.isDateInToday($0.date) }
+            .count { isNotable($0) && $0.id > seen && !isBlocked($0, store.state) }
+    }
+
+    static func isNotable(_ event: JournalEvent) -> Bool { event.reminder.map(ReminderSettings.isOn) ?? false
     }
 }

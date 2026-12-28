@@ -66,8 +66,26 @@ targets:
       - target: ProxyExtension
         embed: true
     scheme:
-      testTargets: []
+      testTargets: [AppUITests]
       gatherCoverageData: false
+
+  # Drives the real screens inside the app process, in windows that are never shown.
+  # Run it with scripts/test-ui.sh, which gives the host its own bundle id so it can't touch real settings.
+  AppUITests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppUITests
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.appidge.uitests.bundle
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/appidge.app/Contents/MacOS/appidge
+        BUNDLE_LOADER: $(TEST_HOST)
+    dependencies:
+      - target: App
 
   ProxyExtension:
     type: system-extension
@@ -106,5 +124,8 @@ schemes:
         ProxyExtension: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets: [AppUITests]
     archive:
       config: Release

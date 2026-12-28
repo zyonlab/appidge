@@ -40,7 +40,7 @@ final class ProxyWatcher {
             if watch.record(entries) { check() }
             conclude()
         case .setActiveProxyServer, .setProxyRoutingMode, .updateProxyServer, .removeProxyServer, .addProxyServer,
-             .addMatchRule, .removeMatchRule, .setMatchRuleEnabled:
+             .addMatchRule, .updateMatchRule, .importMatchRules, .removeMatchRule, .removeMatchRules, .setMatchRuleEnabled:
             watch.forgetMisses()
             conclude()
             check()
@@ -72,9 +72,16 @@ final class ProxyWatcher {
         return false
     }
 
+    private func remind(_ verdict: ProxyWatch.Verdict, _ store: Store) {
+        if store.state.isIncognito { Task { await Reminders.shared.deliverUnnamedProxyDown() } }
+        let down = if case .down(let servers) = verdict { servers } else { [ProxyServer]() }
+        store.noteProxyDown(down.map { "\($0.host):\($0.port)" }.joined(separator: ", "))
+    }
+
     private func conclude() {
         guard let store else { return }
         let latest = watch.verdict(store.state, now: Date())
+        if verdict == .working, latest != .working, !TakeoverStatus.shared.isStopped { remind(latest, store) }
         if latest != verdict { verdict = latest }
         if latest == .working {
             recovery?.cancel()

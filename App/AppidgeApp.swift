@@ -4,6 +4,7 @@ import IPCContract
 import AppFeature
 import NetworkExtension
 import Sparkle
+import UserNotifications
 
 /// 只为一件事存在:app 退出时同步停掉透明代理会话(SwiftUI 生命周期没有等价钩子)。
 /// UI 不在,接管就不该在——否则 catch-all 拦截挂在系统上没人能管,扩展一异常全系统断网,
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 自己退出。**例外**:语言切换重启出的新实例带 `APPIDGE_LANG_RELAUNCHED`,是有意的接班者
     /// (旧实例正随即退出),不能自杀。
     func applicationDidFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = self
         guard let incumbent else { return }
         incumbent.activate()
         NSApp.terminate(nil)
@@ -148,7 +150,6 @@ private struct RootContentView: View {
     }
 }
 
-@main
 struct AppidgeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store: Store
@@ -293,8 +294,13 @@ struct AppidgeApp: App {
                 // addMatchRule 等"值得存盘"的 action 来灌回状态的,提前接线只会导致启动时又把刚读出来
                 // 的东西原样存回去一次——浪费一次磁盘 I/O,不是错误,但没必要。
                 var journalSavedAt = Date()
+                store.onReminder = { [weak store] event in
+                    guard let store else { return }
+                    Task { await Reminders.shared.deliver(event, in: store.state) }
+                }
                 store.onAction = { action in
                     ProxyWatcher.shared.note(action)
+                    if case .connectionEventsReceived(let entries) = action { SignerInspector.shared.note(entries, in: store) }
                     // 总流量平时只在切走 / 退出时存;隔 5 分钟也存一次,强杀最多丢这一段。
                     if case .connectionEventsReceived = action, Date().timeIntervalSince(journalSavedAt) > 300 {
                         journalSavedAt = Date()
@@ -430,7 +436,7 @@ struct AppidgeApp: App {
         MenuBarExtra {
             MenuBarView(store: store, tabSelection: tabSelection, updater: updaterController.updater, agent: agent)
         } label: {
-            MenuBarIcon(store: store)
+            MenuBarIcon(store: store, tabSelection: tabSelection)
         }
         // .window 而非默认 .menu：内容是「仪表盘」(状态行 + Top-5 列表 + 开关),
         // 需要完整 SwiftUI 排版(语义色 / caption / 对齐),菜单渲染器会把这些收着。
@@ -593,6 +599,7 @@ struct AppidgeApp: App {
     private static func isPersistenceRelevant(_ action: Core.Action) -> Bool {
         switch action {
         case .assignRule, .addMatchRule, .removeMatchRule, .reorderMatchRules, .setMatchRuleEnabled,
+             .importMatchRules, .removeMatchRules, .updateMatchRule,
              .directoryScanned, .addProxyServer, .updateProxyServer, .removeProxyServer,
              .setActiveProxyServer, .setProxyRoutingMode, .setUDPPolicy, .onboardingCompleted, .setIncognito, .clearHistory,
              // 环自愈学到新排除也立即落盘:切语言是重启生效的,不落盘等于每次切语言都把

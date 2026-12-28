@@ -2,54 +2,95 @@ import Foundation
 import Network
 import AppFeature
 
-/// `ProxyReachabilityProbe` 的真实现:拨一条 NWConnection 到 `host:port`,`.ready` 即可达,
-/// `.failed`/`.cancelled`/超时即不可达。住在 App target,这样 AppFeature 保持零 Network 依赖
-/// (探测的编排/状态映射在 `ProxyChecker`,已单测;这里只补「怎么真的连一下」)。
+/// Dials `host:port` once; an established TCP connection counts as reachable.
 ///
-/// `NWConnection` 文档线程安全,取 `@unchecked Sendable`——同扩展里 `NWConnectionByteStream`
-/// 的理由。超时经一个 Task 到点 `cancel()` 连接,让 stateUpdateHandler 落到 `.cancelled`。
+/// The name is resolved here and only addresses are dialled, without proxies: given a name, `NWConnection` follows the
+/// system proxy settings even with `preferNoProxies`, and the system's proxy then "reaches" any host, real or not.
 struct NWConnectionProxyProbe: ProxyReachabilityProbe {
     var timeout: Duration = .seconds(3)
 
     func isReachable(host: String, port: UInt16) async -> Bool {
-        guard let nwPort = NWEndpoint.Port(rawValue: port) else { return false }
-        let connection = NWConnection(
-            to: .hostPort(host: NWEndpoint.Host(host), port: nwPort), using: .tcp
-        )
-        let box = ProbeResumeBox()
+        guard let port = NWEndpoint.Port(rawValue: port) else { return false }
+        return await withTaskGroup(of: Bool.self) { group in
+            for address in await Self.addresses(of: host, within: timeout) {
+                group.addTask { await answers(address, port) }
+            }
+            defer { group.cancelAll() }
+            for await isUp in group where isUp { return true }
+            return false
+        }
+    }
+
+    /// A lookup can block far longer than we want to wait; a late answer is dropped.
+    private static func addresses(of host: String, within timeout: Duration) async -> [NWEndpoint.Host] {
+        let box = ResumeOnce<[NWEndpoint.Host]>()
         let timeoutTask = Task {
             try? await Task.sleep(for: timeout)
-            connection.cancel() // 超时 → cancel → .cancelled → resume(false)
+            box.resume([])
         }
-        let reachable = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+        defer { timeoutTask.cancel() }
+        return await withCheckedContinuation { continuation in
             box.arm(continuation)
-            connection.stateUpdateHandler = { state in
-                switch state {
-                case .ready: box.resume(true)
-                case .failed, .cancelled: box.resume(false)
-                // 端口没人听时系统停在「等待」里反复重试,不会报失败;已经明确拒绝,不用等到超时。
-                case .waiting(.posix(.ECONNREFUSED)): box.resume(false)
-                default: break
-                }
-            }
-            connection.start(queue: .global(qos: .utility))
+            DispatchQueue.global(qos: .utility).async { box.resume(resolve(host)) }
         }
-        timeoutTask.cancel()
-        connection.cancel()
-        return reachable
+    }
+
+    private static func resolve(_ host: String) -> [NWEndpoint.Host] {
+        var hints = addrinfo(), list: UnsafeMutablePointer<addrinfo>?
+        hints.ai_socktype = SOCK_STREAM
+        guard getaddrinfo(host, nil, &hints, &list) == 0 else { return [] }
+        defer { freeaddrinfo(list) }
+        return sequence(first: list, next: { $0?.pointee.ai_next }).compactMap { item in
+            guard let info = item?.pointee else { return nil }
+            var name = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            guard getnameinfo(info.ai_addr, info.ai_addrlen, &name, socklen_t(name.count), nil, 0, NI_NUMERICHOST) == 0 else { return nil }
+            return name.withUnsafeBufferPointer { $0.baseAddress.map { NWEndpoint.Host(String(cString: $0)) } }
+        }
+    }
+
+    private func answers(_ host: NWEndpoint.Host, _ port: NWEndpoint.Port) async -> Bool {
+        let parameters = NWParameters.tcp
+        parameters.preferNoProxies = true
+        let connection = NWConnection(host: host, port: port, using: parameters)
+        let box = ResumeOnce<Bool>()
+        let timeoutTask = Task {
+            try? await Task.sleep(for: timeout)
+            connection.cancel()
+        }
+        defer {
+            timeoutTask.cancel()
+            connection.cancel()
+        }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                box.arm(continuation)
+                connection.stateUpdateHandler = { state in
+                    switch state {
+                    case .ready: box.resume(true)
+                    case .failed, .cancelled: box.resume(false)
+                    // The system keeps retrying a port nobody listens on instead of failing; a refusal is answer enough.
+                    case .waiting(.posix(.ECONNREFUSED)): box.resume(false)
+                    default: break
+                    }
+                }
+                connection.start(queue: .global(qos: .utility))
+            }
+        } onCancel: {
+            connection.cancel()
+        }
     }
 }
 
 /// `CheckedContinuation` 只能 resume 一次;stateUpdateHandler 会多次回调,用锁守一次性。
-private final class ProbeResumeBox: @unchecked Sendable {
+private final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
-    private var continuation: CheckedContinuation<Bool, Never>?
+    private var continuation: CheckedContinuation<Value, Never>?
 
-    func arm(_ continuation: CheckedContinuation<Bool, Never>) {
+    func arm(_ continuation: CheckedContinuation<Value, Never>) {
         lock.withLock { self.continuation = continuation }
     }
 
-    func resume(_ value: Bool) {
+    func resume(_ value: Value) {
         lock.lock()
         defer { lock.unlock() }
         guard let continuation else { return }

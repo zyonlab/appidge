@@ -95,7 +95,7 @@ import Core
         #expect(journal.events.count == 1)
         #expect(journal.events.first?.kind == .largeSend)
         #expect(journal.events.first?.bytes == 65 << 20)
-        #expect(journal.events.first?.isNotable == true)
+        #expect(journal.events.first?.reminder == .unusualUpload)
     }
 
     @Test("头一天只认识应用,并说得出什么时候结束") func learning() {

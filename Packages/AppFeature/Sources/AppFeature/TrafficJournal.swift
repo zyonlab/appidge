@@ -10,6 +10,16 @@ public struct JournalEvent: Sendable, Equatable, Codable, Identifiable {
         case blocked
         /// 当天往同一个目标累计发出超过 ``TrafficJournal/largeSendThreshold``。
         case largeSend
+        /// An AI tool reached main domains it never used before (merged per tool and day; `count` = how many).
+        case newTarget
+        /// An AI tool contacted an analytics service (merged per tool, host and day).
+        case telemetry
+        /// The executable at a known path is now signed by someone else.
+        case signerChanged
+        /// The executable has no developer signature.
+        case unidentified
+        /// The proxy in use stopped answering. `host` is its address, empty when it runs but nothing gets out.
+        case proxyDown
     }
 
     public let id: Int
@@ -22,9 +32,14 @@ public struct JournalEvent: Sendable, Equatable, Codable, Identifiable {
     public let port: UInt16
     public internal(set) var count: Int
     public internal(set) var bytes: Int64
+    /// The latest target; differs from the first one only for merged events.
+    public internal(set) var latestHost: String?
+    /// Today's upload compared with this app's usual day. Nil until a week of history exists.
+    public internal(set) var timesUsual: Double?
+    /// `signerChanged`: team before and after ("" = none).
+    public internal(set) var signers: [String]?
 
-    /// 值得用户看一眼、可以就地拦截的事。
-    public var isNotable: Bool { kind == .largeSend }
+    public var target: String { latestHost ?? host }
 }
 
 /// 每天的流量日记:每半小时发出多少、每条规则命中几次、发生了哪些变化。
@@ -35,6 +50,12 @@ public struct TrafficJournal: Sendable {
     /// 装上后的头一天只认识应用,不逐个报「第一次联网」。
     static let learningPeriod: TimeInterval = 86_400
     private static let trackingCap = 5000
+    /// An AI tool's usual targets are learned this long before new ones are reported.
+    static let aiLearningPeriod: TimeInterval = 7 * 86_400
+    private static let domainCap = 1000
+    static let uploadDays = 28, uploadDaysNeeded = 7
+    public static let unusualFactor = 3.0
+    private static let signerCap = 2000
 
     private struct Target: Hashable, Sendable {
         let app: ProcessID
@@ -52,6 +73,17 @@ public struct TrafficJournal: Sendable {
         var nextID: Int
         /// 旧版日记没有。
         var usage: UsageLedger?
+        // Added later, all missing from older files.
+        var aiTools: [String: KnownTargets]?
+        /// Bytes sent per active day, oldest first, at most ``uploadDays``.
+        var uploads: [String: [Int64]]?
+        /// By executable path.
+        var signers: [String: AppSigner]?
+    }
+
+    private struct KnownTargets: Codable {
+        let since: Date
+        var domains: Set<String> = []
     }
 
     private var saved: Snapshot
@@ -62,6 +94,10 @@ public struct TrafficJournal: Sendable {
     /// 当天已有的合并事件(拦截 / 大量发送)→ 事件 id。
     private var blockedEvents: [Target: Int] = [:]
     private var largeSendEvents: [Target: Int] = [:]
+    private var telemetryEvents: [Target: Int] = [:]
+    private var newTargetEvents: [ProcessID: Int] = [:]
+    /// Events that just became worth a reminder, until ``takeReminders()``.
+    private var reminders: [Int] = []
 
     /// 当天每半小时发出的字节,固定 48 格。
     public var sentByHalfHour: [Int64] { saved.sentByHalfHour }
@@ -80,6 +116,13 @@ public struct TrafficJournal: Sendable {
     public func learningEnds(now: Date) -> Date? {
         let end = saved.startedAt.addingTimeInterval(Self.learningPeriod)
         return now < end ? end : nil
+    }
+
+    /// Events that became worth a reminder since the last call.
+    public mutating func takeReminders() -> [JournalEvent] {
+        guard !reminders.isEmpty else { return [] }
+        defer { reminders = [] }
+        return reminders.compactMap { id in saved.events.first { $0.id == id } }
     }
 
     // MARK: 总量
@@ -173,7 +216,52 @@ public struct TrafficJournal: Sendable {
                 }
             }
         }
+        if counted == nil, entry.rule != .block, entry.rule != .observe, AITool.isKnown(entry.processID) { recordAITarget(entry, now: now) }
         recordSentTo(target, bytes: entry.bytesUp - (counted ?? 0), entry: entry, now: now)
+    }
+
+    private mutating func recordAITarget(_ entry: ConnectionLogEntry, now: Date) {
+        if TelemetryHosts.contains(entry.displayHost) {
+            let target = Target(app: entry.processID, host: entry.host)
+            if let id = telemetryEvents[target] {
+                update(id) { $0.count += 1 }
+            } else {
+                // One reminder per tool and day; further services only go to the log.
+                let isFirst = !telemetryEvents.keys.contains { $0.app == entry.processID }
+                telemetryEvents[target] = append(.telemetry, entry, now: now, reminds: isFirst)
+            }
+            return
+        }
+        var tool = saved.aiTools?[entry.processID.value] ?? KnownTargets(since: now)
+        let isNew = tool.domains.count < Self.domainCap && tool.domains.insert(HostMask.mask(entry.displayHost)).inserted
+        guard isNew else { return }
+        saved.aiTools = (saved.aiTools ?? [:]).merging([entry.processID.value: tool]) { $1 }
+        guard now.timeIntervalSince(tool.since) >= Self.aiLearningPeriod else { return }
+        if let id = newTargetEvents[entry.processID] {
+            update(id) { ($0.count, $0.latestHost) = ($0.count + 1, entry.host) }
+        } else {
+            newTargetEvents[entry.processID] = append(.newTarget, entry, now: now)
+        }
+    }
+
+    /// Notes who signed the executable behind an app. Only a change at the same path is suspicious:
+    /// two copies of a tool from different vendors often share an identifier.
+    public mutating func noteSigner(_ signer: AppSigner, path: String, app: ProcessID, name: String?, now: Date) {
+        startDayIfNeeded(now)
+        let old = saved.signers?[path]
+        guard old != signer, old != nil || (saved.signers?.count ?? 0) < Self.signerCap else { return }
+        saved.signers = (saved.signers ?? [:]).merging([path: signer]) { $1 }
+        if let old {
+            let id = append(.signerChanged, app: app, name: name, now: now)
+            update(id) { $0.signers = [old, signer].map { $0.team ?? ($0 == .apple ? "Apple" : "") } }
+        } else if signer == .unidentified, learningEnds(now: now) == nil {
+            append(.unidentified, app: app, name: name, now: now)
+        }
+    }
+
+    public mutating func noteProxyDown(_ address: String, now: Date) {
+        startDayIfNeeded(now)
+        append(.proxyDown, app: ProcessID(""), name: nil, host: address, now: now)
     }
 
     /// 扩展说了依据就照它的;旧扩展没说,按当前规则表推。自动旁路的来源排在规则表之前,不算命中。
@@ -190,20 +278,47 @@ public struct TrafficJournal: Sendable {
         let total = (sentToday[target] ?? 0) &+ bytes
         sentToday[target] = total
         guard total > Self.largeSendThreshold else { return }
-        let id = largeSendEvents[target] ?? append(.largeSend, entry, now: now)
+        let times = timesUsual(entry.processID, now: now), existing = largeSendEvents[target]
+        let id = existing ?? append(.largeSend, entry, now: now, reminds: false)
         largeSendEvents[target] = id
-        update(id) { $0.bytes = total }
+        let before = existing == nil ? nil : saved.events.first { $0.id == id }?.reminder
+        update(id) { ($0.bytes, $0.timesUsual) = (total, times) }
+        if before == nil, saved.events.first(where: { $0.id == id })?.reminder != nil { reminders.append(id) }
+    }
+
+    private func timesUsual(_ app: ProcessID, now: Date) -> Double? {
+        guard let days = saved.uploads?[app.value], days.count >= Self.uploadDaysNeeded else { return nil }
+        let usual = Double(days.reduce(0, &+)) / Double(days.count)
+        return Double(usage(of: app, in: .today, now: now).all.up) / max(usual, 1)
+    }
+
+    /// Files yesterday's upload per app, before the ledger starts a new day.
+    private mutating func archiveUploads() {
+        guard saved.day != .distantPast, let usage = saved.usage else { return }
+        var uploads = saved.uploads ?? [:]
+        for (app, amount) in usage.apps(in: .today, day: saved.day, month: startOfMonth(saved.day)) where app != UsageLedger.unnamed && amount.all.up > 0 {
+            uploads[app] = Array(((uploads[app] ?? []) + [amount.all.up]).suffix(Self.uploadDays))
+        }
+        saved.uploads = uploads
     }
 
     @discardableResult
-    private mutating func append(_ kind: JournalEvent.Kind, _ entry: ConnectionLogEntry, now: Date) -> Int {
+    private mutating func append(_ kind: JournalEvent.Kind, _ entry: ConnectionLogEntry, now: Date, reminds: Bool = true) -> Int {
+        append(kind, app: entry.processID, name: entry.processDisplayName, host: entry.host, port: entry.port, now: now, reminds: reminds)
+    }
+
+    @discardableResult
+    private mutating func append(
+        _ kind: JournalEvent.Kind, app: ProcessID, name: String?, host: String = "", port: UInt16 = 0, now: Date, reminds: Bool = true
+    ) -> Int {
         let id = saved.nextID
         saved.nextID += 1
-        saved.events.insert(JournalEvent(
-            id: id, date: now, kind: kind, processID: entry.processID, fallbackName: entry.processDisplayName,
-            host: entry.host, port: entry.port, count: 1, bytes: 0
-        ), at: 0)
+        let event = JournalEvent(
+            id: id, date: now, kind: kind, processID: app, fallbackName: name, host: host, port: port, count: 1, bytes: 0
+        )
+        saved.events.insert(event, at: 0)
         if saved.events.count > Self.eventCap { saved.events.removeLast() }
+        if reminds, event.reminder != nil { reminders.append(id) }
         return id
     }
 
@@ -215,20 +330,26 @@ public struct TrafficJournal: Sendable {
     private mutating func startDayIfNeeded(_ now: Date) {
         let day = calendar.startOfDay(for: now)
         guard day != saved.day else { return }
+        archiveUploads()
         saved.day = day
         saved.sentByHalfHour = Array(repeating: 0, count: 48)
         saved.ruleHits = [:]
         sentToday = [:]
         blockedEvents = [:]
         largeSendEvents = [:]
+        telemetryEvents = [:]
+        newTargetEvents = [:]
     }
 
     private static func isLoopback(_ host: String) -> Bool {
         host == "localhost" || host == "::1" || host.hasPrefix("127.")
     }
 
-    // MARK: 存盘
+}
 
+// MARK: - 存盘
+
+extension TrafficJournal {
     /// 与连接日志同目录。
     public static var defaultFileURL: URL {
         ConnectionLogFileStore.defaultFileURL.deletingLastPathComponent().appendingPathComponent("journal.json")
@@ -250,7 +371,9 @@ public struct TrafficJournal: Sendable {
         for event in saved.events where event.date >= saved.day {
             let target = Target(app: event.processID, host: event.host)
             switch event.kind {
-            case .firstSeen: break
+            case .firstSeen, .signerChanged, .unidentified, .proxyDown: break
+            case .telemetry: telemetryEvents[target] = event.id
+            case .newTarget: newTargetEvents[event.processID] = event.id
             case .blocked: blockedEvents[target] = event.id
             case .largeSend:
                 largeSendEvents[target] = event.id

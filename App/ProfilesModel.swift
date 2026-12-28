@@ -3,72 +3,178 @@ import Observation
 import Core
 import AppFeature
 
-/// 「配置档案」库的 App 侧协调者。把当前的代理/规则/目录配置存成命名档案、随时载入切换。
-///
-/// 刻意做成**附加式命名快照**,不改动既有的工作配置 autosave(仍走 `FilePersistenceStore`):
-/// 档案是一个可存/取的预设库。「载入」= `resetState` 清干净 + 灌入该档案的 restorationActions
-/// (凭据从 Keychain 回填),干净替换而非叠加;下一次 autosave 会把它落进 config.json,自然生效。
+/// Saved profiles: named snapshots of the proxies, rules and exit. Loading one replaces the running setup;
+/// the running setup itself keeps being saved to `config.json` as before.
 @MainActor
 @Observable
 final class ProfilesModel {
+    enum Failure: Equatable { case notSaved, unreadableFile }
+
+    /// Whether each proxy answers. Filled in by ``check(_:)``.
+    enum Reach: Equatable { case checking, reachable(Int), unreachable }
+
     private(set) var collection = ProfileCollection()
+    /// The library file was unreadable and has been kept here.
+    private(set) var damagedCopy: URL?
+    private(set) var issues: [String: [ProfileIssue]] = [:]
+    private(set) var reach: [String: Reach] = [:]
+    var failure: Failure?
     private let store: Store
     private let profileStore: any ProfileStoring
     private let credentialStore: any CredentialStore
+    private let probe: any ProxyReachabilityProbe
 
-    init(store: Store, profileStore: any ProfileStoring, credentialStore: any CredentialStore) {
+    init(
+        store: Store, profileStore: any ProfileStoring, credentialStore: any CredentialStore,
+        probe: any ProxyReachabilityProbe = NWConnectionProxyProbe()
+    ) {
         self.store = store
         self.profileStore = profileStore
         self.credentialStore = credentialStore
+        self.probe = probe
     }
 
-    /// 启动时载入档案库(只填列表,不动当前工作配置)。
+    /// Fills the list at launch; the running setup isn't touched.
     func loadLibrary() async {
-        collection = await profileStore.load()
+        let library = await profileStore.loadLibrary()
+        collection = library.collection
+        damagedCopy = library.damagedCopy
     }
 
-    /// 把当前状态存成档案:名字已存在则就地更新,否则新增;都设为 active。密码进 Keychain。
-    func saveCurrent(as name: String) async {
+    var current: PersistedConfiguration {
         var config = PersistedConfiguration(from: store.state)
-        config.udpPolicy = nil // 整个应用的设置,不随档案切换
-        var updated = collection
-        if updated.profiles.contains(where: { $0.name == name }) {
-            updated.updateConfiguration(named: name, to: config)
-        } else {
-            updated.add(name: name, configuration: config)
-        }
-        updated.setActive(name: name)
-        collection = updated
-        await profileStore.save(updated)
-        await PersistedConfiguration.saveCredentials(
-            from: Array(store.state.proxyServers.values), to: credentialStore
-        )
+        config.udpPolicy = nil // belongs to the whole app, not to a profile
+        return config
     }
 
-    /// 载入某个档案:reset 当前状态,灌入该档案配置(凭据回填),设为 active。
-    func load(name: String) async {
-        guard let profile = collection.profiles.first(where: { $0.name == name }) else { return }
+    /// What was changed since the active profile was saved or loaded. Nil = no active profile.
+    var pendingChange: ProfileChange? { collection.activeConfiguration.map { current.change(from: $0) } }
+
+    func profile(_ name: String) -> NamedProfile? { collection.profiles.first { $0.name == name } }
+
+    /// Saves the running setup under a name (an existing profile of that name is updated) and marks it active.
+    @discardableResult
+    func saveCurrent(as name: String) async -> Bool {
+        let config = current
+        var updated = collection
+        if profile(name) != nil { updated.updateConfiguration(named: name, to: config) } else { updated.add(name: name, configuration: config) }
+        updated.setActive(name: name)
+        guard await commit(updated) else { return false }
+        await PersistedConfiguration.saveCredentials(from: Array(store.state.proxyServers.values), to: credentialStore)
+        await inspect()
+        return true
+    }
+
+    /// Replaces the running setup. If the current one was to be kept but couldn't be saved, nothing is replaced.
+    @discardableResult
+    func load(name: String, keepingCurrentAs backup: String? = nil) async -> Bool {
+        if let backup, await !saveCurrent(as: backup) { return false }
+        guard let profile = profile(name) else { return false }
         var updated = collection
         updated.setActive(name: name)
-        collection = updated
-        await profileStore.save(updated)
-
+        guard await commit(updated) else { return false }
+        let actions = await profile.configuration.restorationActions(rehydratingCredentialsFrom: credentialStore)
         store.dispatch(.resetState)
-        for action in await profile.configuration.restorationActions(rehydratingCredentialsFrom: credentialStore) {
-            store.dispatch(action)
-        }
-        store.dispatch(.appLaunched) // 重新扫描目录,刷新进程列表
-        // resetState 关上了「恢复门」(重放窗口里 XPC 重连的 resync 不得把半截 state 推给扩展),
-        // 重放完成后开门 + 全量重推,扩展一步到位拿到新档案的完整配置。
+        for action in actions { store.dispatch(action) }
+        store.dispatch(.appLaunched) // rescan installed apps
+        // `resetState` closed the restore gate so a reconnect can't push a half-built setup. Open it, then push everything once.
         store.dispatch(.configurationReplayCompleted)
         store.dispatch(.resyncExtension)
+        return true
     }
 
-    /// 删除档案(删的是 active 时,active 由集合落到剩下的第一个)。
     func delete(name: String) async {
         var updated = collection
         updated.remove(name: name)
-        collection = updated
-        await profileStore.save(updated)
+        if await commit(updated) { issues[name] = nil }
+    }
+
+    func rename(_ name: String, to newName: String) async {
+        var updated = collection
+        updated.rename(from: name, to: newName)
+        if await commit(updated) { await inspect() }
+    }
+
+    func duplicate(_ name: String) async {
+        guard let profile = profile(name) else { return }
+        await add(profile.configuration, name: String(localized: "\(name) 副本"))
+    }
+
+    func exportedData(_ name: String) throws -> Data {
+        guard let profile = profile(name) else { throw CocoaError(.fileNoSuchFile) }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(NamedProfile(name: name, configuration: profile.configuration.portable))
+    }
+
+    /// Adds a profile from a file to the list. It isn't loaded.
+    func importProfile(_ data: Data) async {
+        guard let profile = try? JSONDecoder().decode(NamedProfile.self, from: data) else {
+            failure = .unreadableFile
+            return
+        }
+        let name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        await add(profile.configuration.portable, name: name.isEmpty ? String(localized: "导入的档案") : String(name.prefix(60)))
+    }
+
+    private func add(_ configuration: PersistedConfiguration, name: String) async {
+        var unique = name, number = 2
+        while profile(unique) != nil { (unique, number) = ("\(name) \(number)", number + 1) }
+        var updated = collection
+        updated.add(name: unique, configuration: configuration)
+        if await commit(updated) { await inspect() }
+    }
+
+    /// Memory follows the disk: a list that wasn't written must not look saved.
+    private func commit(_ updated: ProfileCollection) async -> Bool {
+        do {
+            try await profileStore.save(updated)
+            collection = updated
+            failure = nil
+            return true
+        } catch {
+            failure = .notSaved
+            return false
+        }
+    }
+
+    // MARK: Checks
+
+    /// Static checks for every profile. Reads the Keychain, never the network.
+    func inspect() async {
+        var found: [String: [ProfileIssue]] = [:]
+        for profile in collection.profiles {
+            var known = Set<String>()
+            for server in profile.configuration.proxyServers where await credentialStore.password(for: ProxyServerID(server.id)) != nil {
+                known.insert(server.id)
+            }
+            found[profile.name] = profile.configuration.issues { known.contains($0.id) }
+        }
+        issues = found
+    }
+
+    /// Connects once to each proxy of this profile that is reached from this Mac directly.
+    func check(_ name: String) async {
+        guard let config = profile(name)?.configuration else { return }
+        let servers = Self.probed(config)
+        for server in servers { reach[server.id] = .checking }
+        await inspect()
+        await withTaskGroup(of: (String, Reach).self) { group in
+            for server in servers {
+                group.addTask { [probe] in
+                    let start = ContinuousClock.now
+                    let isUp = await ProxyChecker.check(host: server.host, port: server.port, using: probe) == .reachable
+                    return (server.id, isUp ? .reachable(max(1, Int((ContinuousClock.now - start) / .milliseconds(1)))) : .unreachable)
+                }
+            }
+            for await (id, result) in group { reach[id] = result }
+        }
+    }
+
+    /// In a chain only the first proxy can be reached from here; the others are behind it.
+    static func probed(_ config: PersistedConfiguration) -> [PersistedProxyServer] {
+        guard case .chain(let ids) = config.proxyRoutingMode else { return config.proxyServers }
+        let behind = Set(ids.dropFirst().map(\.value))
+        return config.proxyServers.filter { !behind.contains($0.id) }
     }
 }

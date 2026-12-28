@@ -20,6 +20,8 @@ public final class Store {
     @ObservationIgnored public let traffic: TrafficFeed
     /// 当天的流量日记(分时发出量 / 规则命中 / 变化事件)。与流量同一通道通知。
     @ObservationIgnored public private(set) var journal: TrafficJournal
+    /// Called for each event that just became worth a reminder.
+    @ObservationIgnored public var onReminder: (@MainActor (JournalEvent) -> Void)?
     /// 速率只在内存里,读法见 ``rate(of:)``。
     @ObservationIgnored private(set) var rates = TrafficRates()
     @ObservationIgnored let clock: @Sendable () -> TimeInterval
@@ -87,6 +89,7 @@ public final class Store {
                 journal.recordTotals(entries, now: Date())
             } else {
                 journal.record(entries, rules: storage.rules, now: Date())
+                deliverReminders()
             }
         case .connectionEventReceived(let entry): journal.remember(entry.processID)
         case .flowStatsDeltaReceived(let deltas, let interval):
@@ -94,6 +97,26 @@ public final class Store {
             journal.recordSent(deltas.values.reduce(0) { $0 &+ $1.bytesUpDelta }, now: Date())
         default: break
         }
+    }
+
+    /// Nothing is noted in incognito.
+    public func noteSigner(_ signer: AppSigner, path: String, app: ProcessID, name: String?) {
+        guard !storage.isIncognito else { return }
+        journal.noteSigner(signer, path: path, app: app, name: name, now: Date())
+        deliverReminders()
+    }
+
+    public func noteProxyDown(_ address: String) {
+        guard !storage.isIncognito else { return }
+        journal.noteProxyDown(address, now: Date())
+        deliverReminders()
+    }
+
+    private func deliverReminders() {
+        let events = journal.takeReminders()
+        guard !events.isEmpty else { return }
+        traffic.noteChange()
+        for event in events { onReminder?(event) }
     }
 
     /// 只改 `connectionLog` / `processes` 流量字段的高频 action。

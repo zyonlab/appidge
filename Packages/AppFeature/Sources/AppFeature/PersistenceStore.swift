@@ -199,6 +199,26 @@ public extension PersistedConfiguration {
     }
 }
 
+/// Keeps an unreadable settings file instead of letting the next save overwrite it.
+enum DamagedFile {
+    /// `profiles.json` → `profiles-damaged-20261228-140506.json`, in the same folder.
+    @discardableResult
+    static func moveAside(_ url: URL, now: Date = Date()) -> URL? {
+        let format: Date.FormatString = """
+        \(year: .defaultDigits)\(month: .twoDigits)\(day: .twoDigits)-\
+        \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)
+        """
+        let stamp = now.formatted(.verbatim(
+            format,
+            locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)
+        ))
+        let copy = url.deletingLastPathComponent()
+            .appendingPathComponent("\(url.deletingPathExtension().lastPathComponent)-damaged-\(stamp).\(url.pathExtension)")
+        do { try FileManager.default.moveItem(at: url, to: copy) } catch { return nil }
+        return copy
+    }
+}
+
 /// app 启动/关闭之间持久化配置的出口协议。跟 `EngineKit.Transport` /
 /// `AppFeature.AppSideTransport` 同一套设计：一个协议、一个测试用 mock、一个真实实现。
 public protocol PersistenceStore: Sendable {
@@ -208,8 +228,8 @@ public protocol PersistenceStore: Sendable {
 
 /// 生产路径的真实实现：JSONEncoder/JSONDecoder 读写磁盘上一个真实文件
 /// （默认 `~/Library/Application Support/appidge/config.json`）。
-/// 缺文件（首次启动）或文件损坏都吞掉错误、返回 nil，绝不 crash——这是本地配置缓存，
-/// 不是权威数据源，读不到就当作「还没有配置」处理，让上层重新走引导/扫描。
+/// A missing or damaged file returns nil and the app starts fresh. A damaged one is moved aside first,
+/// so the next automatic save can't destroy it.
 public struct FilePersistenceStore: PersistenceStore {
     private let fileURL: URL
 
@@ -227,7 +247,9 @@ public struct FilePersistenceStore: PersistenceStore {
 
     public func load() async -> PersistedConfiguration? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(PersistedConfiguration.self, from: data)
+        if let configuration = try? JSONDecoder().decode(PersistedConfiguration.self, from: data) { return configuration }
+        DamagedFile.moveAside(fileURL)
+        return nil
     }
 
     public func save(_ configuration: PersistedConfiguration) async {

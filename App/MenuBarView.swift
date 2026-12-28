@@ -164,8 +164,8 @@ struct MenuBarView: View {
     private func eventRow(_ event: JournalEvent) -> some View {
         let text = EventText.line(event, store.state, showsTime: false).plainText
         return HStack(spacing: 8) {
-            Image(systemName: event.isNotable ? "exclamationmark.triangle" : "clock")
-                .foregroundStyle(.theme(event.isNotable ? Theme.observe : Theme.muted)).frame(width: 18)
+            Image(systemName: EventText.isNotable(event) ? "exclamationmark.triangle" : "clock")
+                .foregroundStyle(.theme(EventText.isNotable(event) ? Theme.observe : Theme.muted)).frame(width: 18)
             Text(verbatim: text).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 8)
             Text(verbatim: EventText.time(event.date)).foregroundStyle(.theme(Theme.muted))

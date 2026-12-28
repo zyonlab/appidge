@@ -72,6 +72,17 @@ extension Reducer {
         return (state, [ruleSetPush(state)])
     }
 
+    static func importMatchRules(_ rules: [ProxyMatchRule], _ state: AppState) -> (AppState, [Effect]) {
+        guard !rules.isEmpty else { return (state, []) }
+        let state = rules.reversed().reduce(state) { upsertingMatchRule($1, $0) }
+        return (state, [ruleSetPush(state)])
+    }
+
+    static func removeMatchRules(_ ids: [RuleID], _ state: AppState) -> (AppState, [Effect]) {
+        let next = ids.reduce(state) { removeMatchRule($1, $0).0 }
+        return next.rules == state.rules ? (state, []) : (next, [ruleSetPush(next)])
+    }
+
     /// 按给定 id 顺序重排；未提及的规则保持原相对顺序、追加在后；未知 id 忽略。
     static func reorderMatchRules(_ order: [RuleID], _ state: AppState) -> (AppState, [Effect]) {
         var state = state

@@ -8,6 +8,7 @@ import AppFeature
 /// 等你处理 = 整块琥珀色;失败 = 整块红色,刚出现时闪三下。
 struct MenuBarIcon: View {
     let store: Store
+    let tabSelection: MainTabSelection
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -16,6 +17,12 @@ struct MenuBarIcon: View {
         Image(nsImage: Self.images[summary.level] ?? NSImage())
             .accessibilityLabel(Text(verbatim: "appidge ") + Text(verbatim: summary.title))
             .onChange(of: summary.level, initial: true) { _, level in
+                Reminders.shared.onOpen = { [tabSelection, openWindow] app in
+                    tabSelection.section = .activity
+                    tabSelection.filter = app
+                    openWindow(id: AppWindowID.main)
+                    NSApp.activate()
+                }
                 MenuBarStatusItem.shared.menu = { [store, openWindow, openSettings] in
                     QuickMenu.make(store: store, openMain: { openWindow(id: AppWindowID.main) }, openSettings: { openSettings() })
                 }

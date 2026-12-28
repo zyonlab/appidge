@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "App/**"
+      - "AppUITests/**"
       - "Extension/**"
       - "Packages/**"
       - "appidge.xcodeproj/**"
@@ -46,6 +47,18 @@ jobs:
             (cd "Packages/$pkg" && swift test)
             echo "::endgroup::"
           done
+
+  ui-tests:
+    name: UI tests (windows never shown, unsigned)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stand in for the private signing settings
+        run: test -f Config/Signing.xcconfig || echo '#include "AppConfig.xcconfig"' > Config/Signing.xcconfig
+
+      - name: Run UI tests
+        run: scripts/test-ui.sh
 
   lint:
     name: SwiftLint (strict)

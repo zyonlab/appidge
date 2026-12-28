@@ -21,9 +21,8 @@ public struct NamedProfile: Sendable, Equatable, Codable, Identifiable {
 /// 一组命名 profile + 当前选中的是哪个。纯值类型、纯变换——所有增删改都是 `mutating`
 /// 的确定性函数，无副作用、可单测，磁盘持久化交给 `ProfileStore`。
 ///
-/// 维持的不变量：`activeName` 要么是 `nil`（当且仅当 `profiles` 为空），要么精确指向
-/// `profiles` 里某个存在的 `name`。所有变换都保住这条，UI 不必再自己兜"active 指向了
-/// 已删除的 profile"这种脏状态。
+/// Invariant: `activeName` is either nil (the running setup belongs to no profile) or the name of
+/// a profile in `profiles`. Only an explicit save or load sets it, so the tick never lies.
 public struct ProfileCollection: Sendable, Equatable, Codable {
     /// 保持插入顺序——UI 列表按加入先后展示，删除/改名不打乱其余项的位置。
     public private(set) var profiles: [NamedProfile]
@@ -43,22 +42,18 @@ public struct ProfileCollection: Sendable, Equatable, Codable {
 
     /// 加一个新 profile。**名字冲突则整体 no-op**（既不新增也不覆盖原有配置、不动 active）——
     /// 覆盖式语义太容易让用户误删自己另一套配置，宁可让上层先改名/删除再加。
-    /// 若加成功且此前没有 active（首个加入、或删空后再加），新 profile 自动成为 active。
+    /// Never changes the active one: an imported or duplicated profile isn't what's running.
     public mutating func add(name: String, configuration: PersistedConfiguration) {
         guard !profiles.contains(where: { $0.name == name }) else { return }
         profiles.append(NamedProfile(name: name, configuration: configuration))
-        if activeName == nil {
-            activeName = name
-        }
     }
 
-    /// 删掉指定 profile。未知名字是 no-op。若删的正是 active，active 落到剩下的第一个
-    /// （删空则为 `nil`）；删的是别的则 active 不变。
+    /// Unknown names are a no-op. Removing the active one leaves none active: nothing else was loaded.
     public mutating func remove(name: String) {
         guard profiles.contains(where: { $0.name == name }) else { return }
         profiles.removeAll { $0.name == name }
         if activeName == name {
-            activeName = profiles.first?.name
+            activeName = nil
         }
     }
 
@@ -92,15 +87,29 @@ public struct ProfileCollection: Sendable, Equatable, Codable {
 /// app 启动/关闭之间持久化「多 profile 集合」的出口协议。跟 `PersistenceStore` /
 /// `EngineKit.Transport` 同一套设计：一个协议、一个测试用 mock、一个真实实现，方便协调者注入。
 public protocol ProfileStoring: Sendable {
-    func load() async -> ProfileCollection
-    func save(_ collection: ProfileCollection) async
+    func loadLibrary() async -> ProfileLibrary
+    func save(_ collection: ProfileCollection) async throws
+}
+
+public struct ProfileLibrary: Sendable, Equatable {
+    public var collection: ProfileCollection
+    /// The file was there but unreadable; it was moved here instead of being overwritten.
+    public var damagedCopy: URL?
+
+    public init(collection: ProfileCollection = ProfileCollection(), damagedCopy: URL? = nil) {
+        self.collection = collection
+        self.damagedCopy = damagedCopy
+    }
+}
+
+public extension ProfileStoring {
+    func load() async -> ProfileCollection { await loadLibrary().collection }
 }
 
 /// 生产路径的真实实现：JSONEncoder/JSONDecoder 读写磁盘上一个真实文件
 /// （默认 `~/Library/Application Support/appidge/profiles.json`——刻意**不同于**
 /// 单配置的 `config.json`，两份互不覆盖）。
-/// 缺文件（首次启动）或文件损坏都吞掉错误、返回**空的默认集合**，绝不 crash——这是本地
-/// 配置缓存，读不到就当作「还没有任何 profile」，让上层重新走引导/新建。
+/// A missing file is an empty library. A damaged one is moved aside first, so the next save can't destroy it.
 public struct ProfileStore: ProfileStoring {
     private let fileURL: URL
 
@@ -116,18 +125,17 @@ public struct ProfileStore: ProfileStoring {
         self.fileURL = fileURL
     }
 
-    public func load() async -> ProfileCollection {
-        guard let data = try? Data(contentsOf: fileURL),
-              let collection = try? JSONDecoder().decode(ProfileCollection.self, from: data)
-        else { return ProfileCollection() }
-        return collection
+    public func loadLibrary() async -> ProfileLibrary {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return ProfileLibrary() }
+        if let data = try? Data(contentsOf: fileURL), let collection = try? JSONDecoder().decode(ProfileCollection.self, from: data) {
+            return ProfileLibrary(collection: collection)
+        }
+        return ProfileLibrary(damagedCopy: DamagedFile.moveAside(fileURL))
     }
 
-    public func save(_ collection: ProfileCollection) async {
-        let directory = fileURL.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        guard let data = try? JSONEncoder().encode(collection) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+    public func save(_ collection: ProfileCollection) async throws {
+        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(collection).write(to: fileURL, options: .atomic)
     }
 }
 
@@ -140,11 +148,7 @@ public actor MockProfileStore: ProfileStoring {
         self.stored = initial
     }
 
-    public func load() async -> ProfileCollection {
-        stored
-    }
+    public func loadLibrary() async -> ProfileLibrary { ProfileLibrary(collection: stored) }
 
-    public func save(_ collection: ProfileCollection) async {
-        stored = collection
-    }
+    public func save(_ collection: ProfileCollection) async throws { stored = collection }
 }

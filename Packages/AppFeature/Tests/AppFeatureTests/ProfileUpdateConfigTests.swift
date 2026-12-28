@@ -9,7 +9,7 @@ struct ProfileUpdateConfigTests {
         var collection = ProfileCollection()
         collection.add(name: "A", configuration: PersistedConfiguration(activeProxyServerID: "old-a"))
         collection.add(name: "B", configuration: PersistedConfiguration(activeProxyServerID: "old-b"))
-        // active 是首个加入的 A。
+        collection.setActive(name: "A")
         collection.updateConfiguration(named: "A", to: PersistedConfiguration(activeProxyServerID: "new-a"))
 
         #expect(collection.profiles.map(\.name) == ["A", "B"])          // 顺序不变

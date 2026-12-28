@@ -28,6 +28,10 @@ public enum Action: Sendable, Equatable {
         portRange: ClosedRange<UInt16>?, action: ProxyRule, proxyServerID: ProxyServerID? = nil
     )
     case removeMatchRule(RuleID)
+    /// Puts a batch on top in the given order, with one push to the extension. Used by rule import.
+    case importMatchRules([ProxyMatchRule])
+    /// Removes a batch at once, with one push. Used to undo an import.
+    case removeMatchRules([RuleID])
     case reorderMatchRules([RuleID])
     /// 启用/停用一条规则(保留在表里,不删除)。禁用的规则下发前被过滤,永不参与匹配。
     case setMatchRuleEnabled(id: RuleID, enabled: Bool)

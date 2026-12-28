@@ -20,11 +20,12 @@ struct MatchRuleSheet: View {
     /// 动作=代理时走哪个上游;nil = 跟随使用中的 / 路由模式。
     @State private var proxyServerID: ProxyServerID?
 
-    init(store: Store, editing: ProxyMatchRule?, copying: ProxyMatchRule? = nil) {
+    /// `draft` fills in a new rule, e.g. from a reminder; nothing is added until the person confirms.
+    init(store: Store, editing: ProxyMatchRule?, copying: ProxyMatchRule? = nil, draft: ProxyMatchRule? = nil) {
         self.store = store
         self.editing = editing
         self.copying = copying
-        let source = editing ?? copying
+        let source = editing ?? copying ?? draft
         let app = source?.appPattern ?? "*"
         _appPattern = State(initialValue: app)
         _isCustomApp = State(initialValue: app != "*" && KnownApp.find(app, store.state) == nil)

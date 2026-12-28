@@ -260,6 +260,7 @@ final class LiveCell: NSView {
     var onPress: (() -> Void)?
 
     override func isAccessibilityElement() -> Bool { true }
+    override func isAccessibilityEnabled() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? {
         if content.toggle != nil { return .checkBox }
         return onPress == nil || content.plainText.isEmpty ? .staticText : .button

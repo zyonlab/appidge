@@ -23,6 +23,8 @@ struct MainWindow: View {
     @State private var health = ProxyHealth()
     @State private var showingClearConfirmation = false
     @State private var showingProfiles = false
+    /// A rule started from an event, waiting to be confirmed.
+    @State private var ruleDraft: ProxyMatchRule?
     /// 连接表只看活动连接(对齐 Proxifier:上表活跃、历史沉底)。默认关(全部可见)。
     @State private var showActiveOnly = false
     @Namespace private var tabNamespace
@@ -55,7 +57,8 @@ struct MainWindow: View {
             Text("只清空「活动」页显示的连接记录，不影响已生效的规则或累计流量统计。")
         }
         .frame(minWidth: 900, minHeight: 520)
-        .sheet(isPresented: $showingProfiles) { profilesSheet }
+        .sheet(isPresented: $showingProfiles) { ProfilesPaneView(model: profiles) { showingProfiles = false } }
+        .sheet(item: $ruleDraft) { MatchRuleSheet(store: store, editing: nil, draft: $0) }
         .task { health.check(store.state.orderedProxyServers) }
     }
 
@@ -105,21 +108,6 @@ struct MainWindow: View {
         tabSelection.section = .activity
     }
 
-    /// 「档案」sheet:标题栏 + 完成按钮 + ProfilesPaneView。
-    private var profilesSheet: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("配置档案").font(.headline)
-                Spacer()
-                Button("完成") { showingProfiles = false }.clickable()
-            }
-            .padding()
-            Divider()
-            ProfilesPaneView(model: profiles)
-        }
-        .frame(width: 460, height: 420)
-    }
-
     /// 连接表占满,底部事件日志,右侧详情抽屉盖在表上(不改表宽,开合不触发整表列重排)。
     private var activity: some View {
         let covered = showInspector ? SideDrawerMetrics.width : 0
@@ -128,7 +116,7 @@ struct MainWindow: View {
                 activityFilterBar
                 ConnectionsTable(store: store, filter: tabSelection.filter, showActiveOnly: showActiveOnly, covered: covered, selection: $selection)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                EventLogPane(store: store, covered: covered) { tabSelection.filter = $0 }
+                EventLogPane(store: store, covered: covered, draft: $ruleDraft) { tabSelection.filter = $0 }
             }
             if showInspector {
                 SideDrawer { selection.removeAll() } content: {
@@ -223,7 +211,7 @@ struct MainWindow: View {
                 Label("配置档案", systemImage: "square.stack.3d.up")
             }
             .clickable()
-            .help("把现在的代理、规则和应用设置存成档案，随时切换")
+            .help("把现在的代理、规则和出口存成档案，随时切换。")
         }
         // 「设置」:紧挨档案,打开设置窗口(⌘, 场景),与菜单栏的 SettingsLink 同一入口。
         ToolbarItem(placement: .automatic) {

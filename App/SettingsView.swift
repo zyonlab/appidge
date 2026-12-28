@@ -6,17 +6,18 @@ import Sparkle
 
 /// 设置窗口的分页;其它界面用 `select()` 指定下次打开时停在哪一页。
 enum SettingsPage: String {
-    case general, network, diagnostics, agent, license
+    case general, network, reminders, diagnostics, agent, license
 
     static let storageKey = "settingsPage"
     @MainActor func select() { UserDefaults.standard.set(rawValue, forKey: Self.storageKey) }
 }
 
-/// 全局设置(⌘, 打开):通用 / 网络 / 诊断 / 许可证。都是「少改」的项,不占主窗口。
+/// 全局设置(⌘, 打开):通用 / 网络 / 提醒 / 诊断 / 许可证。都是「少改」的项,不占主窗口。
 struct SettingsView: View {
     var store: Store
     var agent: AgentCenter
     var updater: SPUUpdater
+    var reminders = Reminders.shared
     @AppStorage(SettingsPage.storageKey) private var page = SettingsPage.general.rawValue
 
     var body: some View {
@@ -25,6 +26,9 @@ struct SettingsView: View {
                 GeneralSettings(updater: updater).modifier(SettingsForm())
             }
             Tab("网络", systemImage: "network", value: SettingsPage.network.rawValue) { NetworkSettings(store: store).modifier(SettingsForm()) }
+            Tab("提醒", systemImage: "bell", value: SettingsPage.reminders.rawValue) {
+                ReminderSettingsPage(reminders: reminders).modifier(SettingsForm())
+            }
             Tab("诊断", systemImage: "waveform.path.ecg", value: SettingsPage.diagnostics.rawValue) {
                 DiagnosticsSettings(store: store).modifier(SettingsForm())
             }
@@ -35,7 +39,7 @@ struct SettingsView: View {
                 Form { LicenseSettingsView(store: store) }.modifier(SettingsForm())
             }
         }
-        .frame(width: 620, height: 670) // 宽:英文的五个标签放得下;高:最长的「诊断」「MCP」默认不用滚动
+        .frame(width: 680, height: 670) // 宽:英文的六个标签放得下;高:最长的「诊断」「MCP」默认不用滚动
         .background { ToolbarTabPointer() }
         .tint(.theme(Theme.accentFill))
         .toolbarBackground(.theme(Theme.header), for: .windowToolbar)

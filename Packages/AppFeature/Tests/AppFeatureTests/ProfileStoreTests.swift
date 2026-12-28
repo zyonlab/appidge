@@ -30,22 +30,12 @@ struct ProfileStoreTests {
 
     // MARK: - add
 
-    @Test("add：首个加入的 profile 自动成为 active")
-    func addFirstBecomesActive() {
+    @Test("add never marks a profile active: only a save or load does")
+    func addKeepsActiveAndOrder() {
         var collection = ProfileCollection()
-        collection.add(name: "A", configuration: config("a"))
-        #expect(collection.profiles.map(\.name) == ["A"])
-        #expect(collection.activeName == "A")
-    }
-
-    @Test("add：后续加入不改变已有的 active，且保持插入顺序")
-    func addSubsequentKeepsActiveAndOrder() {
-        var collection = ProfileCollection()
-        collection.add(name: "A", configuration: config("a"))
-        collection.add(name: "B", configuration: config("b"))
-        collection.add(name: "C", configuration: config("c"))
+        for name in ["A", "B", "C"] { collection.add(name: name, configuration: config(name)) }
         #expect(collection.profiles.map(\.name) == ["A", "B", "C"])
-        #expect(collection.activeName == "A")
+        #expect(collection.activeName == nil)
     }
 
     @Test("add：名字冲突则不加（no-op），既不新增也不覆盖原有配置、不动 active")
@@ -63,31 +53,16 @@ struct ProfileStoreTests {
         #expect(collection.profiles.first { $0.name == "A" }?.configuration == config("original"))
     }
 
-    @Test("add：删空后再加，新的一个重新成为 active")
-    func addAfterEmptyingBecomesActiveAgain() {
-        var collection = ProfileCollection()
-        collection.add(name: "A", configuration: config("a"))
-        collection.remove(name: "A")
-        #expect(collection.activeName == nil)
-
-        collection.add(name: "B", configuration: config("b"))
-        #expect(collection.activeName == "B")
-    }
-
     // MARK: - remove
 
-    @Test("remove：删掉 active，active 落到剩下的第一个")
-    func removeActiveReassignsToFirstRemaining() {
+    @Test("removing the active profile leaves none active: nothing else was loaded")
+    func removeActiveLeavesNoneActive() {
         var collection = ProfileCollection()
-        collection.add(name: "A", configuration: config("a"))
-        collection.add(name: "B", configuration: config("b"))
-        collection.add(name: "C", configuration: config("c"))
-        collection.setActive(name: "C") // active 不是第一个
-
-        collection.remove(name: "C")
-
-        #expect(collection.profiles.map(\.name) == ["A", "B"])
-        #expect(collection.activeName == "A") // 落到剩下的第一个
+        for name in ["A", "B"] { collection.add(name: name, configuration: config(name)) }
+        collection.setActive(name: "B")
+        collection.remove(name: "B")
+        #expect(collection.profiles.map(\.name) == ["A"])
+        #expect(collection.activeName == nil)
     }
 
     @Test("remove：删掉非 active 的 profile，active 不变")
@@ -96,7 +71,7 @@ struct ProfileStoreTests {
         collection.add(name: "A", configuration: config("a"))
         collection.add(name: "B", configuration: config("b"))
         collection.add(name: "C", configuration: config("c"))
-        // active 默认是 A
+        collection.setActive(name: "A")
 
         collection.remove(name: "B")
 
@@ -119,6 +94,7 @@ struct ProfileStoreTests {
     func removeUnknownIsNoOp() {
         var collection = ProfileCollection()
         collection.add(name: "A", configuration: config("a"))
+        collection.setActive(name: "A")
 
         collection.remove(name: "does-not-exist")
 
@@ -160,6 +136,7 @@ struct ProfileStoreTests {
     func renameUnknownFromIsNoOp() {
         var collection = ProfileCollection()
         collection.add(name: "A", configuration: config("a"))
+        collection.setActive(name: "A")
 
         collection.rename(from: "does-not-exist", to: "Z")
 
@@ -228,7 +205,7 @@ struct ProfileStoreTests {
     // MARK: - ProfileStore（磁盘）
 
     @Test("ProfileStore：save 后用全新实例 load 往返相等（跨实例即模拟重启）")
-    func fileStoreRoundTrip() async {
+    func fileStoreRoundTrip() async throws {
         let url = makeTempFileURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
@@ -238,7 +215,7 @@ struct ProfileStoreTests {
         collection.setActive(name: "Home")
 
         let writer = ProfileStore(fileURL: url)
-        await writer.save(collection)
+        try await writer.save(collection)
 
         let reader = ProfileStore(fileURL: url)
         let loaded = await reader.load()
@@ -268,8 +245,29 @@ struct ProfileStoreTests {
         #expect(loaded == ProfileCollection())
     }
 
+    @Test("a damaged file is kept under another name, so the next save can't destroy it")
+    func damagedFileIsKept() async throws {
+        let url = makeTempFileURL(), broken = Data("{ \"profiles\": [".utf8)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try broken.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let copy = try #require(await ProfileStore(fileURL: url).loadLibrary().damagedCopy)
+        var collection = ProfileCollection()
+        collection.add(name: "New", configuration: config("n"))
+        try await ProfileStore(fileURL: url).save(collection)
+        #expect(try Data(contentsOf: copy) == broken)
+        #expect(copy.lastPathComponent.hasPrefix("profiles-damaged-"))
+        #expect(await ProfileStore(fileURL: url).loadLibrary() == ProfileLibrary(collection: collection))
+    }
+
+    @Test("a failed write is reported") func failedWriteThrows() async {
+        await #expect(throws: (any Error).self) {
+            try await ProfileStore(fileURL: URL(fileURLWithPath: "/dev/null/profiles.json")).save(ProfileCollection())
+        }
+    }
+
     @Test("ProfileStore：save 会创建不存在的中间目录")
-    func fileStoreCreatesMissingDirectory() async {
+    func fileStoreCreatesMissingDirectory() async throws {
         let url = makeTempFileURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
@@ -278,7 +276,7 @@ struct ProfileStoreTests {
         let store = ProfileStore(fileURL: url)
         var collection = ProfileCollection()
         collection.add(name: "A", configuration: config("a"))
-        await store.save(collection)
+        try await store.save(collection)
 
         #expect(FileManager.default.fileExists(atPath: url.path) == true)
     }
@@ -292,11 +290,11 @@ struct ProfileStoreTests {
     // MARK: - MockProfileStore（内存）
 
     @Test("MockProfileStore：save 后 load 拿回同一份")
-    func mockStoreRoundTrip() async {
+    func mockStoreRoundTrip() async throws {
         let mock = MockProfileStore()
         var collection = ProfileCollection()
         collection.add(name: "A", configuration: config("a"))
-        await mock.save(collection)
+        try await mock.save(collection)
         let loaded = await mock.load()
         #expect(loaded == collection)
     }
@@ -320,7 +318,7 @@ struct ProfileStoreTests {
     // MARK: - 协议注入
 
     @Test("ProfileStore 与 MockProfileStore 都满足 ProfileStoring，可被协调者注入")
-    func bothConformToProfileStoring() async {
+    func bothConformToProfileStoring() async throws {
         let url = makeTempFileURL()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
 
@@ -329,7 +327,7 @@ struct ProfileStoreTests {
 
         let stores: [any ProfileStoring] = [ProfileStore(fileURL: url), MockProfileStore()]
         for store in stores {
-            await store.save(collection)
+            try await store.save(collection)
             let loaded = await store.load()
             #expect(loaded == collection)
         }

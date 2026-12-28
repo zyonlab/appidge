@@ -39,6 +39,7 @@ struct MenuBarView: View {
         .foregroundStyle(.theme(Theme.ink))
         .background(.theme(Theme.ground))
         .frame(width: 320)
+        .onAppear { ProxyWatcher.shared.check() }
     }
 
     private var line: some View { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
@@ -54,7 +55,7 @@ struct MenuBarView: View {
                 Spacer(minLength: 8)
                 if let remedy = summary.remedy {
                     RemedyButton(remedy: remedy).buttonStyle(SkyButtonStyle(prominent: true, height: 24)).fixedSize()
-                } else if summary.level == .working {
+                } else if summary.canStop {
                     Button("停止接管") { TransparentProxyController.stop() }
                         .buttonStyle(SkyButtonStyle(height: 24))
                         .help("所有应用立刻恢复直连")

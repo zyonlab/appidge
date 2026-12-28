@@ -27,6 +27,8 @@ struct NWConnectionProxyProbe: ProxyReachabilityProbe {
                 switch state {
                 case .ready: box.resume(true)
                 case .failed, .cancelled: box.resume(false)
+                // 端口没人听时系统停在「等待」里反复重试,不会报失败;已经明确拒绝,不用等到超时。
+                case .waiting(.posix(.ECONNREFUSED)): box.resume(false)
                 default: break
                 }
             }

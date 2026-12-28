@@ -235,7 +235,7 @@ enum QuickMenu {
         menu.addItem(.sectionHeader(title: summary.title))
         if TakeoverStatus.shared.isStopped {
             menu.addItem(ActionMenuItem(String(localized: "恢复接管"), symbol: "play.fill", color: Theme.ok) { TransparentProxyController.start() })
-        } else if summary.level == .working {
+        } else if summary.canStop {
             menu.addItem(ActionMenuItem(String(localized: "停止接管"), symbol: "stop.fill", color: Theme.block) { TransparentProxyController.stop() })
         }
         let restart = ActionMenuItem(String(localized: "重启接管"), symbol: "arrow.clockwise") { TakeoverActions.restart() }

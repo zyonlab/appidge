@@ -104,7 +104,7 @@ private struct DoveFlight: NSViewRepresentable {
         override init(frame: NSRect) {
             super.init(frame: frame)
             wantsLayer = true
-            dove.contents = NSImage(resource: .doveFlight).cgImage(forProposedRect: nil, context: nil, hints: nil)
+            dove.contents = Self.loadSheet()
             let frames = (0..<Self.columns * Self.rows).map { index in
                 // 图层坐标从下往上数,图是从上往下排的。
                 CGRect(x: CGFloat(index % Self.columns) / CGFloat(Self.columns), y: 1 - CGFloat(index / Self.columns + 1) / CGFloat(Self.rows),
@@ -129,6 +129,13 @@ private struct DoveFlight: NSViewRepresentable {
                 animation.repeatCount = .infinity
                 dove.add(animation, forKey: key)
             }
+        }
+
+        /// 解开后有 23 MB,所以不走 NSImage 的资源缓存:那样播完了也不释放。
+        private static func loadSheet() -> CGImage? {
+            guard let url = Bundle.main.url(forResource: "dove-flight", withExtension: "heic"),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCache: false] as CFDictionary)
         }
 
         @available(*, unavailable) required init?(coder: NSCoder) { fatalError("不从 xib 创建") }

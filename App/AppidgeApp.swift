@@ -294,6 +294,7 @@ struct AppidgeApp: App {
                 // 的东西原样存回去一次——浪费一次磁盘 I/O,不是错误,但没必要。
                 var journalSavedAt = Date()
                 store.onAction = { action in
+                    ProxyWatcher.shared.note(action)
                     // 总流量平时只在切走 / 退出时存;隔 5 分钟也存一次,强杀最多丢这一段。
                     if case .connectionEventsReceived = action, Date().timeIntervalSince(journalSavedAt) > 300 {
                         journalSavedAt = Date()
@@ -354,6 +355,7 @@ struct AppidgeApp: App {
                 // 周期性时钟推进：本地判定宽限耗尽/订阅到期（防时钟回拨），到期则每日联网
                 // 校验一次。幂等闸防窗口重开叠加,见 LicenseClock。
                 LicenseClock.startHourlyTicks(store: store)
+                ProxyWatcher.shared.start(store)
                 // 环境信号周期对账(30s):代理环境 + 本地代理身份重发现——追「7890 背后监听者
                 // 易主」的唯一路径,动机与实现见 EnvironmentSignals。
                 EnvironmentSignals.startPeriodicRefresh(store: store)

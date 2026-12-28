@@ -38,6 +38,7 @@ enum EnvironmentSignals {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
                 await refresh(store: store)
+                ProxyWatcher.shared.check()
             }
         }
     }

@@ -6224,6 +6224,46 @@
           }
         }
       }
+    },
+    "代理连不上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy unreachable"
+          }
+        }
+      }
+    },
+    "代理没有回应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy not responding"
+          }
+        }
+      }
+    },
+    "%@ 没有回应。走代理的连接都会断开，不会改成直连。代理恢复后这里会自动变回正常。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't answering. Connections that use the proxy are closed, not sent directly. This clears by itself once the proxy is back."
+          }
+        }
+      }
+    },
+    "代理连得上，但最近经它出去的连接都没有收到回应，可能是它的节点断了。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy is reachable, but nothing sent through it lately got a reply. Its server may be down."
+          }
+        }
+      }
     }
   }
 }

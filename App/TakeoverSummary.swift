@@ -19,6 +19,9 @@ struct TakeoverSummary {
     var color: NSColor = Theme.observe
     var remedy: Remedy?
 
+    /// 正在接管、又没有更该先做的事:给出「停止接管」。代理断了时尤其需要,停了才能恢复上网。
+    var canStop: Bool { remedy == nil && (level == .working || level == .failed || level == .attention) }
+
     init(_ state: AppState) {
         guard state.isLicenseActive else {
             self.init(.attention, "未授权 · 接管已停止", "激活许可证后才会启动网络接管与开放规则编辑。", remedy: .manageLicense)
@@ -41,7 +44,7 @@ struct TakeoverSummary {
         case .active where state.isProxyMissing:
             self.init(.failed, "没有可用代理", "按规则要走代理的连接都会断开，不会改成直连。请在「代理」页添加或选中一台。", color: Theme.block)
         case .active:
-            self.init(.working, "引擎正常", color: Theme.ok)
+            self.init(proxy: ProxyWatcher.shared.verdict)
         case .activePendingReboot:
             self.init(.working, "新版本待重启生效 · 仍在接管",
                       "已装新版本，但系统要重启电脑后才会换到它；当前仍由旧版本扩展接管流量，功能不受影响。")
@@ -58,6 +61,18 @@ struct TakeoverSummary {
                       remedy: .openSystemSettings)
         case .failed(let reason):
             self.init(failure: reason)
+        }
+    }
+
+    private init(proxy verdict: ProxyWatch.Verdict) {
+        switch verdict {
+        case .working:
+            self.init(.working, "引擎正常", color: Theme.ok)
+        case .down(let servers):
+            let address = servers.map { "\($0.host):\($0.port)" }.joined(separator: "、")
+            self.init(.failed, "代理连不上", "\(address) 没有回应。走代理的连接都会断开，不会改成直连。代理恢复后这里会自动变回正常。", color: Theme.block)
+        case .noWayOut:
+            self.init(.attention, "代理没有回应", "代理连得上，但最近经它出去的连接都没有收到回应，可能是它的节点断了。")
         }
     }
 

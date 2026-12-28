@@ -5,6 +5,7 @@ import AppFeature
 /// 「活动」右侧抽屉:这条连接实际怎么走的、断在哪里、该怎么办,并可就地据此建一条精确规则。
 struct ConnectionDetail: View {
     var store: Store
+    let agent: AgentCenter
     let entry: ConnectionLogEntry
     let onManageProxies: () -> Void
     private var outcome: ConnectionOutcome { ConnectionOutcome(entry) }
@@ -78,6 +79,10 @@ struct ConnectionDetail: View {
                     }
                     .buttonStyle(SkyButtonStyle(height: 28))
                 }
+                AgentAnalyzeButton(agent: agent, help: "复制提示词，发给你的 AI，让它通过 MCP 分析这条连接") {
+                    AgentText.prompt(for: entry, agent)
+                }
+                .id(entry.id)
             }
         }
     }

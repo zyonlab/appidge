@@ -40,3 +40,41 @@ public struct RouteCheckResultDTO: Sendable, Equatable, Codable {
         self.proxied = proxied
     }
 }
+
+/// app → 扩展:按这个应用现在的规则试连一个目标。**只走规则指定的那条路**,该走代理的绝不直连。
+public struct TargetCheckRequestDTO: Sendable, Equatable, Codable {
+    public let id: String
+    public let app: String
+    public let host: String
+    public let port: UInt16
+    public let serverName: String?
+    /// 出问题时它本来就是直连的。否则就算规则现在算出来是直连也不试。
+    public let mayGoDirect: Bool
+
+    public init(id: String, app: String, host: String, port: UInt16, serverName: String? = nil, mayGoDirect: Bool) {
+        self.id = id
+        self.app = app
+        self.host = host
+        self.port = port
+        self.serverName = serverName
+        self.mayGoDirect = mayGoDirect
+    }
+}
+
+/// 扩展 → app。
+public struct TargetCheckResultDTO: Sendable, Equatable, Codable {
+    public let id: String
+    /// 规则指定的走法。
+    public let rule: ProxyRuleDTO
+    /// 按这个走法试的结果。nil = 没有试(被拦截,或不许直连)。
+    public let trial: RouteTrialDTO?
+    /// 只有规则是直连、直连又不行时,才再试代理。
+    public let proxied: RouteTrialDTO?
+
+    public init(id: String, rule: ProxyRuleDTO, trial: RouteTrialDTO?, proxied: RouteTrialDTO? = nil) {
+        self.id = id
+        self.rule = rule
+        self.trial = trial
+        self.proxied = proxied
+    }
+}

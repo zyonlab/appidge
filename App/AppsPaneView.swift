@@ -14,6 +14,7 @@ import AppFeature
 /// 由旧 `TrafficPane` 底部的「应用」子分段提升为顶层 tab(避免与「活动」底部重复)。
 struct AppsPaneView: View {
     var store: Store
+    let agent: AgentCenter
     @Binding var selection: ProcessID?
     let onShowConnection: (ConnectionLogEntry) -> Void
     let onManageProxies: () -> Void
@@ -39,7 +40,7 @@ struct AppsPaneView: View {
             if let selection {
                 SideDrawer { self.selection = nil } content: {
                     LiveScope(store: store) {
-                        AppDetail(store: store, processID: selection, onShowConnection: onShowConnection, onManageProxies: onManageProxies)
+                        AppDetail(store: store, agent: agent, processID: selection, onShowConnection: onShowConnection, onManageProxies: onManageProxies)
                             .id(selection)
                     }
                 }
@@ -80,7 +81,9 @@ struct AppsPaneView: View {
             emptyTitle: String(localized: "还没有扫描到应用"),
             emptyMessage: String(localized: "启动时会扫描已安装的应用；右键某个应用可设它走代理 / 直连 / 拦截。"),
             menu: { [store] in Self.menu(for: $0.map(\.process), store: store) },
-            onSelect: { [$selection] in $selection.wrappedValue = $0.count == 1 ? $0.first : nil }
+            onSelect: { [$selection] in $selection.wrappedValue = $0.count == 1 ? $0.first : nil },
+            opensOnSelect: true,
+            covered: selection == nil ? 0 : SideDrawerMetrics.width
         ), selection: selection.map { [$0] } ?? [])
     }
 

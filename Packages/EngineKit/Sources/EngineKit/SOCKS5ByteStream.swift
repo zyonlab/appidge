@@ -11,12 +11,12 @@ import Network
 /// deliberately — same justification as ``NEFlowTransport``.
 public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
     private let connection: NWConnection
-    private let qos: DispatchQoS.QoSClass
+    private let queue: DispatchQueue
 
-    /// 包装一条配置好、还没启动的连接(直连、UDP 中继用)。
-    public init(connection: NWConnection, qos: DispatchQoS.QoSClass = .utility) {
+    /// 包装一条配置好、还没启动的连接(直连、UDP 中继用)。同时挂多个收的请求时,`queue` 必须是串行的。
+    public init(connection: NWConnection, queue: DispatchQueue = .global(qos: .utility)) {
         self.connection = connection
-        self.qos = qos
+        self.queue = queue
     }
 
     public convenience init(host: String, port: UInt16) {
@@ -24,7 +24,7 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(rawValue: port) ?? 1080
         )
-        self.init(connection: NWConnection(to: endpoint, using: .ignoringSystemProxy(.tcp)), qos: .userInitiated)
+        self.init(connection: NWConnection(to: endpoint, using: .forwarding), queue: .global(qos: .userInitiated))
     }
 
     /// Dial the proxy the connector will speak to. Pulls host/port off the config DTO whose
@@ -62,9 +62,12 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
                     break
                 }
             }
-            connection.start(queue: .global(qos: qos))
+            connection.start(queue: queue)
         }
     }
+
+    /// 闲置之后还能不能用:没断开,网络也没变得走不通。
+    public var isUsable: Bool { connection.state == .ready && connection.currentPath?.status == .satisfied }
 
     /// Tear the connection down. Safe to call more than once.
     public func close() {
@@ -112,6 +115,15 @@ public final class NWConnectionByteStream: DialableStream, @unchecked Sendable {
 }
 
 public extension NWParameters {
+    /// 转发用的 TCP:不经系统代理,小数据立刻发出。
+    ///
+    /// 应用自己关掉的 Nagle 到了我们新拨的这条连接上不起作用;不在这里关掉,连着写的几小段会等对方确认才发。
+    static var forwarding: NWParameters {
+        let options = NWProtocolTCP.Options()
+        options.noDelay = true
+        return ignoringSystemProxy(NWParameters(tls: nil, tcp: options))
+    }
+
     /// 扩展自己拨出去的每条连接都要用它:目的地就是目的地,不许系统设置里的 HTTP/SOCKS 代理插进来。
     ///
     /// 只是「优先」,目标不通时系统仍会退回代理,由 ``NWConnectionByteStream/open()`` 拦下。

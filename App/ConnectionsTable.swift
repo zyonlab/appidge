@@ -10,6 +10,8 @@ struct ConnectionsTable: View {
     let filter: String
     /// 只看仍在活动的连接(对齐 Proxifier:上表只有活跃连接,历史沉到日志)。
     let showActiveOnly: Bool
+    /// 右侧被详情抽屉盖住多宽。
+    let covered: CGFloat
     @Binding var selection: Set<ConnectionLogEntry.ID>
 
     var body: some View {
@@ -30,7 +32,9 @@ struct ConnectionsTable: View {
             emptyTitle: String(localized: "还没有连接"),
             emptyMessage: String(localized: "扩展被批准并有流量后，每条连接会实时出现在这里。"),
             menu: { Self.menu(for: $0, store: store) },
-            onSelect: { selection.wrappedValue = $0 }
+            onSelect: { selection.wrappedValue = $0 },
+            opensOnSelect: true,
+            covered: covered
         )
     }
 

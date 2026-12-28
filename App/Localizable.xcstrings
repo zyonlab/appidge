@@ -2192,36 +2192,6 @@
         }
       }
     },
-    "切换路由模式？": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch routing mode?"
-          }
-        }
-      }
-    },
-    "切到「%@」": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch to “%@”"
-          }
-        }
-      }
-    },
-    "会改变所有「走代理」连接的上游选择方式。现有连接不受影响，新连接按「%@」。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This changes how every proxied connection picks its upstream. Existing connections are unaffected; new ones follow “%@”."
-          }
-        }
-      }
-    },
     "编辑选中（也可选中后按 Return）": {
       "localizations": {
         "en": {
@@ -6082,16 +6052,6 @@
         }
       }
     },
-    "它看不到：连接日志、流量、连接正常的目标、代理地址和密码。它不能：改或删你的规则、换代理、停止接管。它看到的内容会发给对应的 AI 服务。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It can't see your connection log, traffic, destinations that work, or proxy addresses and passwords. It can't edit or delete your rules, change proxies or stop appidge. What it does see is sent to that AI service."
-          }
-        }
-      }
-    },
     "权限": {
       "localizations": {
         "en": {
@@ -6262,16 +6222,6 @@
         }
       }
     },
-    "试了直连和走代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tested direct and proxy"
-          }
-        }
-      }
-    },
     "建议了一条规则": {
       "localizations": {
         "en": {
@@ -6432,16 +6382,6 @@
         }
       }
     },
-    "帮我排查这台 Mac 上应用连不上网的问题。我在用 appidge，它按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。\n\n一、接入\n如果你已经有 appidge 的工具（例如 get_status），直接看第二步。否则按你自己是哪种工具，选一种接入：\n\nCodex：\n%@\n\nClaude Code：\n%@\n\n其他工具，加到 MCP 配置里：\n%@\n\n接入后通常要新开会话才能看到工具。如果现在还看不到，就在终端里直接调用，每行一条 JSON-RPC，换掉最后一条就能调用别的工具（test_route 要把 sleep 改成 35）：\n%@\n\n连不上时，请我确认 appidge 已经打开，并且「设置 → MCP」里的开关是开的。如果是你的沙盒不允许访问这个文件，请向我申请权限。\n\n二、排查\n1. get_status：先看 appidge 自己是否正常。\n2. list_problem_apps：看哪些应用没连上。如果不确定我说的是哪个，先问我。\n3. diagnose_app：看这个应用断在哪一步、命中了哪条规则。没有记录就请我重现一次。\n4. test_route：对连不上的目标，比较直连和走代理哪个能通。\n\n三、告诉我结果\n用简单的话说明原因和怎么处理。如果换一种走法能通，有权限就用 propose_rule 提建议，由我在 appidge 里点「添加」；没有权限就告诉我在「规则」页怎么加。两种走法都不通时，说明问题不在规则，再看代理软件、网站或本机网络。\n不要让我粘贴日志，也不要自己改系统代理或关掉 appidge。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Help me find out why apps on this Mac can't connect. I use appidge, which decides per app, by my rules, whether traffic goes direct, through a proxy or gets blocked. It provides a local MCP server.\n\n1. Connect\nIf you already have appidge's tools (such as get_status), skip to step 2. Otherwise connect in the way that fits the tool you are:\n\nCodex:\n%1$@\n\nClaude Code:\n%2$@\n\nOther tools, add this to the MCP config:\n%3$@\n\nThe tools usually appear only in a new session. If you can't see them yet, call them from the terminal instead, one JSON-RPC message per line. Replace the last message to call another tool (for test_route, change sleep to 35):\n%4$@\n\nIf you can't connect, ask me to check that appidge is open and the switch in Settings → MCP is on. If your sandbox blocks access to this file, ask me for permission.\n\n2. Troubleshoot\n1. get_status: check that appidge itself is working.\n2. list_problem_apps: see which apps failed to connect. If you aren't sure which one I mean, ask me first.\n3. diagnose_app: see which step this app fails at and which rule matched. If there is no record, ask me to reproduce the problem.\n4. test_route: for a failing destination, compare direct with the proxy.\n\n3. Tell me the result\nExplain the cause and the fix in plain words. If the other route works, suggest it with propose_rule when permitted, and I'll click Add in appidge. Without permission, tell me what to add in the Rules tab. If neither route works, my rules aren't the cause, so look at the proxy program, the site or this Mac's network.\nDon't ask me to paste logs, and don't change the system proxy or quit appidge yourself."
-          }
-        }
-      }
-    },
     "复制提示词": {
       "localizations": {
         "en": {
@@ -6508,6 +6448,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn on Incognito: connections are shown on screen only and never written to disk"
+          }
+        }
+      }
+    },
+    "还原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revert"
+          }
+        }
+      }
+    },
+    "应用更改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        }
+      }
+    },
+    "将使用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        }
+      }
+    },
+    "还没应用，现在用的是「%@」。应用后只影响新连接。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not applied yet; still using “%@”. Applying only affects new connections."
+          }
+        }
+      }
+    },
+    "帮我排查这台 Mac 上应用连不上网的问题。我在用 appidge，它按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help me find out why apps on this Mac can't connect. I use appidge, which decides per app, by my rules, whether traffic goes direct, through a proxy or gets blocked. It provides a local MCP server."
+          }
+        }
+      }
+    },
+    "帮我分析 appidge 里的一条连接。appidge 是这台 Mac 上的应用，按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。\n这条连接来自 %@，编号是 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze one connection in appidge for me. appidge is an app on this Mac that decides per app, by my rules, whether traffic goes direct, through a proxy or gets blocked. It provides a local MCP server.\nThe connection is from %1$@ and its record ID is %2$@."
+          }
+        }
+      }
+    },
+    "它看不到：连接日志、流量、连接正常的目标（你用「MCP 分析」选中的除外）、代理地址和密码。它不能：改或删你的规则、换代理、停止接管。它看到的内容会发给对应的 AI 服务。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can't see your connection log, traffic, destinations that work (except one you pick with “Ask AI”), or proxy addresses and passwords. It can't edit or delete your rules, change proxies or stop appidge. What it does see is sent to that AI service."
+          }
+        }
+      }
+    },
+    "看了你选的一条连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looked at the connection you picked"
+          }
+        }
+      }
+    },
+    "MCP 分析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask AI"
+          }
+        }
+      }
+    },
+    "复制提示词，发给你的 AI，让它通过 MCP 分析这条连接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy a prompt for your AI to analyze this connection over MCP"
+          }
+        }
+      }
+    },
+    "MCP 还没开。点一下打开「设置 → MCP」，再打开「让 AI 通过 MCP 排查网络问题」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP is off. Click to open Settings → MCP, then turn on “Let AI troubleshoot network problems over MCP”"
+          }
+        }
+      }
+    },
+    "帮我排查 appidge 里的一个应用。appidge 装在这台 Mac 上，按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。\n要排查的应用是 %@，标识是 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Troubleshoot one app in appidge for me. appidge runs on this Mac and decides per app, by my rules, whether traffic goes direct, through a proxy or gets blocked. It provides a local MCP server.\nThe app is %1$@ and its identifier is %2$@."
+          }
+        }
+      }
+    },
+    "复制提示词，发给你的 AI，让它通过 MCP 排查这个应用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy a prompt for your AI to troubleshoot this app over MCP"
+          }
+        }
+      }
+    },
+    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. list_problem_apps：看哪些应用没连上。如果不确定我说的是哪个，先问我。\n3. diagnose_app：看这个应用有哪些目标没连上。没有记录就请我重现一次。\n4. check_target：同样原因的目标挑一个，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\nUDP 被设置拦下时，网页一般会自动改用 TCP，不用管；如果是语音、视频通话或游戏有问题，告诉我去「设置 → 网络」看 UDP 选项，并说明「直连放行」会绕过代理。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. list_problem_apps: see which apps failed to connect. If you aren't sure which one I mean, ask me first.\n3. diagnose_app: see which destinations of the app failed. If there is no record, ask me to reproduce the problem.\n4. check_target: pick one target per cause. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nWhen UDP is blocked by the setting, websites usually switch to TCP by themselves, so ignore it. If voice or video calls or games have trouble, point me to the UDP option in Settings → Network, and mention that allowing direct UDP bypasses the proxy.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
+          }
+        }
+      }
+    },
+    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. diagnose_connection：用上面的编号，看这条连接当时的情况。\n3. check_target：用返回的 target_id，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n提示编号失效时，请我在「活动」里选中这条连接，再点一次「MCP 分析」。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. diagnose_connection: use the record ID above to see what happened to this connection.\n3. check_target: use the returned target_id. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\nIf the record ID is no longer valid, ask me to select the connection in Activity and click “Ask AI” again.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
+          }
+        }
+      }
+    },
+    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. diagnose_app：用上面的标识，看它有哪些目标没连上。\n3. check_target：同样原因的目标挑一个，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n没有记录时，请我打开这个应用、把出问题的操作再做一遍，然后重新查。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\nUDP 被设置拦下时，网页一般会自动改用 TCP，不用管；如果是语音、视频通话或游戏有问题，告诉我去「设置 → 网络」看 UDP 选项，并说明「直连放行」会绕过代理。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. diagnose_app: use the identifier above to see which of its destinations failed.\n3. check_target: pick one target per cause. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\nIf there is no record, ask me to open the app and repeat what went wrong, then check again.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nWhen UDP is blocked by the setting, websites usually switch to TCP by themselves, so ignore it. If voice or video calls or games have trouble, point me to the UDP option in Settings → Network, and mention that allowing direct UDP bypasses the proxy.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
+          }
+        }
+      }
+    },
+    "一、接入\n如果你已经有 appidge 的工具（例如 get_status），直接看第二步。否则按你自己是哪种工具，选一种接入：\n\nCodex：\n%@\n\nClaude Code：\n%@\n\n其他工具，加到 MCP 配置里：\n%@\n\n接入后通常要新开会话才能看到工具。如果现在还看不到，就在终端里直接调用，每行一条 JSON-RPC，换掉最后一条就能调用别的工具（check_target 要把 sleep 改成 50）：\n%@\n\n连不上时，请我确认 appidge 已经打开，并且「设置 → MCP」里的开关是开的。如果是你的沙盒不允许访问这个文件，请向我申请权限。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Connect\nIf you already have appidge's tools (such as get_status), skip to step 2. Otherwise connect in the way that fits the tool you are:\n\nCodex:\n%1$@\n\nClaude Code:\n%2$@\n\nOther tools, add this to the MCP config:\n%3$@\n\nThe tools usually appear only in a new session. If you can't see them yet, call them from the terminal instead, one JSON-RPC message per line. Replace the last message to call another tool (for check_target, change sleep to 50):\n%4$@\n\nIf you can't connect, ask me to check that appidge is open and the switch in Settings → MCP is on. If your sandbox blocks access to this file, ask me for permission."
+          }
+        }
+      }
+    },
+    "按固定步骤查了一个目标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ran the fixed checks on a target"
           }
         }
       }

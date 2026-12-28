@@ -61,8 +61,15 @@ final class AgentTools {
     private var targetIDs: [Target: String] = [:]
     private var nextTarget = 1
     private var isChecking = false
+    private let localNetwork: @Sendable () async -> LocalNetwork
+    /// 最近查出的结论;建议规则要有它撑着。
+    private var verdicts: [Target: (diagnosis: AgentDiagnosis, at: ContinuousClock.Instant)] = [:]
+    /// 用户点「MCP 分析」选中的连接,编号 → 当时的样子。旧的先走。
+    private var records: [(id: String, entry: ConnectionLogEntry)] = []
 
-    init(store: Store, isStopped: @escaping @MainActor () -> Bool, checkTimeout: Duration = .seconds(30)) {
+    init(store: Store, isStopped: @escaping @MainActor () -> Bool, checkTimeout: Duration = .seconds(45),
+         localNetwork: @escaping @Sendable () async -> LocalNetwork = LocalNetwork.current) {
+        self.localNetwork = localNetwork
         self.store = store
         self.isStopped = isStopped
         self.checkTimeout = checkTimeout
@@ -73,8 +80,9 @@ final class AgentTools {
         case "get_status": return status(access)
         case "list_problem_apps": return problemApps()
         case "diagnose_app": return try diagnose(try text(arguments, "app"), access)
+        case "diagnose_connection": return try diagnoseRecord(try text(arguments, "record_id"), access)
         case "list_rules": return rules(access)
-        case "test_route": return try await testRoute(try target(arguments))
+        case "check_target": return try await checkTarget(try target(arguments))
         case "propose_rule": return try propose(arguments, access, client)
         case "get_proposal":
             let id = try text(arguments, "proposal_id")
@@ -94,6 +102,23 @@ final class AgentTools {
     /// 关掉 AI 助手后,之前给过的编号和建议全部作废。
     func forget() {
         (targets, targetIDs, proposals) = ([:], [:], [])
+        forgetRecords()
+        verdicts = [:]
+    }
+
+    /// 用户清了记录:选过的那些也不能再给。
+    func forgetRecords() { records = [] }
+
+    /// 用户选中一条连接交给 AI,换一个编号。同一条总是同一个编号。
+    func share(_ entry: ConnectionLogEntry) -> String {
+        if let index = records.firstIndex(where: { $0.entry.id == entry.id }) {
+            records[index].entry = entry
+            return records[index].id
+        }
+        if records.count >= 20 { records.removeFirst() }
+        let id = "c-\(UUID().uuidString.prefix(8).lowercased())"
+        records.append((id, entry))
+        return id
     }
 
     // MARK: 只看
@@ -118,7 +143,18 @@ final class AgentTools {
         let apps = counts.sorted { ($0.value, $1.key.value) > ($1.value, $0.key.value) }.prefix(20).map { app, count -> Object in
             ["app": app.value, "name": name(app), "failing_destinations": count]
         }
-        return ["apps": Array(apps), "window_hours": 24]
+        let blocked = AppDestination.udpBlockedCounts(in: store.state.connectionLog, since: since)
+            .sorted { ($0.value.total, $1.key.value) > ($1.value.total, $0.key.value) }.prefix(20).map { app, count -> Object in
+                ["app": app.value, "name": name(app)].merging(udpBlocked(count)) { $1 }
+            }
+        let waiting = Set(store.state.connectionLog.filter { $0.openedAt >= since && $0.isAwaitingReply(now: .now) }.map(\.processID))
+            .sorted { $0.value < $1.value }.prefix(20).map { ["app": $0.value, "name": name($0)] }
+        return ["apps": Array(apps), "apps_with_no_reply_yet": Array(waiting), "udp_blocked_apps": Array(blocked), "window_hours": 24]
+    }
+
+    /// 只给数量,不给目标。
+    private func udpBlocked(_ count: AppDestination.UDPBlocked) -> Object {
+        ["udp_blocked_destinations": count.total, "udp_blocked_on_port_443": count.onPort443]
     }
 
     private func diagnose(_ query: String, _ access: AgentAccess) throws -> Object {
@@ -136,22 +172,51 @@ final class AgentTools {
         }
         // 连上了但对方回了错误码,也常是用户说的「打不开」。
         let refused = destinations.filter { $0.latest.problem == nil && ($0.latest.insight?.httpStatus ?? 0) >= 400 }
-        let healthy = destinations.count { $0.latest.problem == nil && $0.latest.rule != .block } - refused.count
+        let waiting = destinations.filter { $0.latest.isAwaitingReply(now: .now) }
+        let healthy = destinations.count { $0.latest.problem == nil && $0.latest.rule != .block } - refused.count - waiting.count
+        let blocked = AppDestination.udpBlockedCounts(in: store.state.connectionLog, since: since)[app.id] ?? .init()
         return [
             "app": app.id.value, "name": name(app.id), "problems": Array(groups),
             "http_errors": refused.prefix(10).map { describe($0, access) },
+            "no_reply_yet": waiting.prefix(10).map { describe($0, access) },
             "blocked_by_user_rule": destinations.count { $0.latest.rule == .block && $0.latest.insight?.decision != .udpPolicy },
             "working_destinations": healthy
-        ]
+        ].merging(udpBlocked(blocked)) { $1 }
+    }
+
+    /// 用户亲自选的一条,连接正常也能看;目标照样按权限缩短,不给流量。
+    private func diagnoseRecord(_ id: String, _ access: AgentAccess) throws -> Object {
+        guard let record = records.first(where: { $0.id == id }) else {
+            throw AgentToolError(message: "This record is gone: the user cleared it, or MCP or appidge was restarted. "
+                + "Ask the user to select the connection in the Activity tab and click the MCP analysis button again.")
+        }
+        // 还在表里就用最新的:选的时候可能还没连完。
+        let entry = store.state.connectionLog.last { $0.id == record.entry.id } ?? record.entry
+        var result = describe(entry, access)
+        result.merge(["app": entry.processID.value, "name": name(entry.processID)]) { $1 }
+        if let problem = entry.problem {
+            result["result"] = "failed"
+            result.merge(self.problem(problem)) { $1 }
+        } else {
+            result["result"] = entry.rule == .block ? "blocked" : entry.isLive ? "open" : "closed_normally"
+        }
+        if let millis = entry.insight?.connectMillis { result["connect_millis"] = millis }
+        if let millis = entry.insight?.firstByteMillis { result["reply_millis"] = millis }
+        if let side = entry.insight?.endedBy { result["closed_first_by"] = side.rawValue }
+        return result
     }
 
     private func describe(_ destination: AppDestination, _ access: AgentAccess) -> Object {
-        let entry = destination.latest, insight = entry.insight
+        describe(destination.latest, access).merging(["attempts": destination.count]) { $1 }
+    }
+
+    private func describe(_ entry: ConnectionLogEntry, _ access: AgentAccess) -> Object {
+        let insight = entry.insight
         var result: Object = [
             "target_id": id(for: Target(app: entry.processID, host: entry.host, port: entry.port, serverName: insight?.serverName)),
             "destination": shown(entry.displayHost, access), "address_type": HostMask.addressType(entry.host),
             "port": Int(entry.port), "transport": insight?.isUDP == true ? "udp" : "tcp",
-            "route": route(entry.rule), "attempts": destination.count,
+            "route": route(entry.rule),
             "minutes_ago": max(0, Int(Date().timeIntervalSince(entry.openedAt) / 60))
         ]
         if let decision = insight?.decision { result["decided_by"] = decision.rawValue }
@@ -179,36 +244,50 @@ final class AgentTools {
         return ["rules": rules, "note": "The first matching enabled rule wins. If none matches, the connection goes direct."]
     }
 
-    /// 由扩展从这台 Mac 真的连一次,两种走法各试一遍。
-    private func testRoute(_ target: Target) async throws -> Object {
-        guard !isStopped(), store.state.extensionActivation.isRunning else {
-            throw AgentToolError(message: "appidge is not taking over traffic, so routes can't be tested.")
+}
+
+extension AgentTools {
+    // MARK: 固定流程
+
+    /// 按固定顺序查一个目标。试连只走规则指定的那条路,该走代理的绝不直连。
+    private func checkTarget(_ target: Target) async throws -> Object {
+        guard !isChecking else { throw AgentToolError(message: "Another check is running. Try again when it finishes.") }
+        guard let entry = record(of: target) else {
+            throw AgentToolError(message: "The record of this target is gone. Ask the user to reproduce the problem, then call diagnose_app again.")
         }
-        guard !isChecking else { throw AgentToolError(message: "Another route test is running. Try again when it finishes.") }
         isChecking = true
         defer { isChecking = false }
-        let check = RouteCheck(id: "agent-\(UUID().uuidString)", host: target.host, port: target.port, serverName: target.serverName)
+        let network = await localNetwork()
+        // 同时开着别的 VPN 不影响试连,get_status 里会提到。
+        let isReady = store.state.healthChecks(isStopped: isStopped()).allSatisfy { $0.isPassing || $0.check == .noOtherTunnel }
+        let early = AgentDiagnosis.beforeTrial(entry, network: network, isReady: isReady)
+        let diagnosis = if let early { early } else { AgentDiagnosis.afterTrial(entry, await trial(target, entry)) }
+        verdicts[target] = (diagnosis, .now)
+        var result = diagnosis.report
+        result["network"] = ["online": network.isOnline, "gateway": network.hasGateway, "dns_configured": network.hasDNS,
+                             "ipv4": network.hasIPv4, "ipv6": network.hasIPv6]
+        return result
+    }
+
+    /// 最近一次的样子;表里没了就用用户选中时的。
+    private func record(of target: Target) -> ConnectionLogEntry? {
+        func isSame(_ entry: ConnectionLogEntry) -> Bool {
+            entry.processID == target.app && entry.host == target.host && entry.port == target.port
+        }
+        return store.state.connectionLog.last(where: isSame) ?? records.last { isSame($0.entry) }?.entry
+    }
+
+    private func trial(_ target: Target, _ entry: ConnectionLogEntry) async -> TargetCheck.Result? {
+        let check = TargetCheck(id: "agent-\(UUID().uuidString)", processID: target.app, host: target.host, port: target.port,
+                                serverName: target.serverName, mayGoDirect: entry.rule == .direct)
         store.dispatch(.agentCheckRequested(check))
         defer { store.dispatch(.agentCheckFinished(id: check.id)) }
         let deadline = ContinuousClock.now + checkTimeout
         while ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(100))
-            guard let answer = store.state.agentChecks[check.id], let direct = answer.direct else { continue }
-            return ["direct": trial(direct), "proxy": answer.proxied.map { trial($0) } ?? ["result": "no_proxy_configured"]]
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return nil }
+            if let result = store.state.agentChecks[check.id]?.result { return result }
         }
-        throw AgentToolError(message: "The route test got no answer in time.")
-    }
-
-    private func trial(_ trial: RouteTrial) -> Object {
-        var result: Object = ["millis": trial.millis]
-        if let failure = trial.failure {
-            result["result"] = "failed"
-            result.merge(["step": failure.step.rawValue, "cause": failure.cause.rawValue]) { $1 }
-        } else {
-            result["result"] = trial.replied ? "replied" : "connected"
-            if let status = trial.httpStatus { result["http_status"] = status }
-        }
-        return result
+        return nil
     }
 
     // MARK: 建议
@@ -219,18 +298,19 @@ final class AgentTools {
         }
         let target = try target(arguments), scope = try text(arguments, "scope")
         guard ["destination", "app"].contains(scope) else { throw AgentToolError(message: "scope must be destination or app.") }
-        let action: ProxyRule
-        switch try text(arguments, "action") {
-        case "direct": action = .direct
-        case "proxy": action = .proxied
-        default: throw AgentToolError(message: "action must be direct or proxy.")
+        // 只能建议走代理,而且要刚查出「直连不行、代理行」。改成直连会绕过代理,只能由用户自己决定。
+        guard try text(arguments, "action") == "proxy" else {
+            throw AgentToolError(message: "Only proxy rules can be proposed. Never suggest going direct: that would bypass the user's proxy.")
+        }
+        guard let known = verdicts[target], known.diagnosis.supportsProxyRule, ContinuousClock.now - known.at < .seconds(600) else {
+            throw AgentToolError(message: "No evidence for this rule. Call check_target first; only the verdict direct_fails_proxy_works allows a proposal.")
         }
         guard proposals.count(where: { $0.status == .pending }) < Self.pendingCap else {
             throw AgentToolError(message: "Too many proposals are waiting for the user. Wait for an answer first.")
         }
         let proposal = AgentProposal(
             id: "p-\(UUID().uuidString.prefix(8))", client: client, processID: target.app, host: scope == "app" ? "*" : target.host,
-            port: arguments["this_port_only"] as? Bool == true ? target.port : nil, action: action,
+            port: arguments["this_port_only"] as? Bool == true ? target.port : nil, action: .proxied,
             reason: HostMask.clean(try text(arguments, "reason"), limit: 200)
         )
         let rule = proposal.rule
@@ -259,7 +339,7 @@ final class AgentTools {
 
     private func target(_ arguments: Object) throws -> Target {
         guard let target = targets[try text(arguments, "target_id")] else {
-            throw AgentToolError(message: "Unknown target_id. Call diagnose_app to get a current one.")
+            throw AgentToolError(message: "Unknown target_id. Call diagnose_app or diagnose_connection to get a current one.")
         }
         return target
     }
@@ -277,7 +357,7 @@ final class AgentTools {
         access.showsHosts && !store.state.isIncognito ? HostMask.clean(host, limit: 253) : HostMask.mask(host)
     }
 
-    private func name(_ app: ProcessID) -> String {
+    func name(_ app: ProcessID) -> String {
         HostMask.clean(store.state.catalog[app]?.displayName ?? store.state.processes[app]?.displayName ?? app.value, limit: 60)
     }
 

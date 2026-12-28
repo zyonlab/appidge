@@ -287,7 +287,10 @@ struct AppidgeApp: App {
                         synchronizeLicenseCapability()
                     }
                     switch action {
-                    case .setIncognito, .clearHistory: store.journal.save()
+                    case .setIncognito, .clearHistory:
+                        store.journal.save()
+                        agent.forgetRecords()
+                    case .clearConnectionLog: agent.forgetRecords()
                     default: break
                     }
                     guard Self.isPersistenceRelevant(action) else { return }
@@ -646,7 +649,7 @@ struct AppidgeApp: App {
             await transport.send(RuleSetMapping.ruleSetMessage(assignments: assignments, matchRules: matchRules))
             return nil // 纯下发，扩展据此更新每进程规则 + 细粒度规则表
         case .applyRoutingMode, .applyPacketCapture, .applyIncognito, .clearExtensionHistory, .applyUDPPolicy, .applyProcessOriginExclusions,
-             .checkRoutes:
+             .checkRoutes, .checkTarget:
             for message in Self.signalMessages(for: effect) { await transport.send(message) }
             return nil // 纯下发信号：路由模式 / 抓包 / UDP / 来源排除 / 对比走法（结果异步回灌）
         case .clearConnectionLogFile:
@@ -675,6 +678,8 @@ struct AppidgeApp: App {
                 hardBypass: hardBypass,
                 hostAppBundlePath: hostBundle
             )]
+        case .checkTarget(let check):
+            return [check.requestMessage]
         case .checkRoutes(let checks):
             return checks.map(\.requestMessage)
         default:

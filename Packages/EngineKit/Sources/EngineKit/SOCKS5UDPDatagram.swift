@@ -54,12 +54,28 @@ public enum SOCKS5UDPDatagram {
     /// 给发往某 `host:port` 的负载加上 SOCKS5 UDP 头:`00 00`(RSV)+ `00`(FRAG)+ ATYP + 地址 +
     /// 大端端口 + 负载。ATYP 由 `host` 判定:严格 IPv4 字面量→0x01,IPv6 字面量→0x04,否则域名→0x03。
     public static func encode(host: String, port: UInt16, payload: [UInt8]) throws -> [UInt8] {
-        var out: [UInt8] = [reserved, reserved, frag]
-        out.append(contentsOf: try encodeAddress(host))
-        out.append(UInt8(port >> 8))
-        out.append(UInt8(port & 0xFF))
-        out.append(contentsOf: payload)
-        return out
+        try header(host: host, port: port) + payload
+    }
+
+    /// 只要头。同一个目标的头每个包都一样,转发时可以留着重用。
+    static func header(host: String, port: UInt16) throws -> [UInt8] {
+        [reserved, reserved, frag] + (try encodeAddress(host)) + [UInt8(port >> 8), UInt8(port & 0xFF)]
+    }
+
+    /// 头占多少字节;不解析地址。
+    static func headerLength(_ data: Data) throws -> Int {
+        let bytes = data.prefix(5)
+        guard bytes.count == 5 else { throw SOCKS5UDPError.malformed }
+        let start = bytes.startIndex
+        guard bytes[start + 2] == frag else { throw SOCKS5UDPError.fragmentedUnsupported }
+        let address = switch bytes[start + 3] {
+        case atypIPv4: 4
+        case atypIPv6: 16
+        case atypDomain: 1 + Int(bytes[start + 4])
+        default: throw SOCKS5UDPError.unsupportedAddressType(bytes[start + 3])
+        }
+        guard data.count >= 4 + address + 2 else { throw SOCKS5UDPError.malformed }
+        return 4 + address + 2
     }
 
     // MARK: - decode

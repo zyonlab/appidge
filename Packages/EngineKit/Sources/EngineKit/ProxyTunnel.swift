@@ -3,7 +3,7 @@ import IPCContract
 import Network
 
 /// 能自己拨号、自己关闭的字节流。`close()` 必须让挂起的 open/read/write 立刻报错返回。
-public protocol DialableStream: ByteStream {
+public protocol DialableStream: AnyObject, ByteStream {
     func open() async throws
     func close()
 }
@@ -70,7 +70,33 @@ public enum ProxyTunnel {
     public static func establish(
         through server: ProxyServerDTO, toHost host: String, port: UInt16, over stream: some DialableStream, limits: Limits = .standard
     ) async throws {
-        try await open(server, over: stream, limits: limits) { try await tunnel(server, toHost: host, port: port, over: $0) }
+        try await prepare(server, over: stream, limits: limits)
+        try await request(server, toHost: host, port: port, over: stream, limits: limits)
+    }
+
+    /// 与目标无关的前半段:连上代理,SOCKS5 再问好、认证。做完可以先放着(见 ``WarmPool``)。
+    static func prepare(_ server: ProxyServerDTO, over stream: some DialableStream, limits: Limits) async throws {
+        try await open(server, over: stream, limits: limits) {
+            if server.kind == .socks5 { try await SOCKS5Connector(proxyServer: server).greet(over: $0) }
+        }
+    }
+
+    /// 后半段:让代理去连目标。
+    static func request(
+        _ server: ProxyServerDTO, toHost host: String, port: UInt16, over stream: some DialableStream, limits: Limits
+    ) async throws {
+        do {
+            // SOCKS5 走到这里代理已经回过话,再没动静就是它在等目标。
+            try await handshake(server, over: stream, limits, hasReplied: server.kind == .socks5) {
+                switch server.kind {
+                case .socks5: try await SOCKS5Connector(proxyServer: server).request(toHost: host, port: port, over: $0)
+                case .httpConnect: try await tunnel(server, toHost: host, port: port, over: $0)
+                }
+            }
+        } catch {
+            stream.close()
+            throw error
+        }
     }
 
     /// 连上代理再做一次自定义握手(UDP ASSOCIATE 用)。
@@ -136,14 +162,14 @@ public enum ProxyTunnel {
     }
 
     private static func handshake<Stream: DialableStream, T: Sendable>(
-        _ server: ProxyServerDTO, over stream: Stream, _ limits: Limits, _ body: (any ByteStream) async throws -> T
+        _ server: ProxyServerDTO, over stream: Stream, _ limits: Limits, hasReplied: Bool = false, _ body: (any ByteStream) async throws -> T
     ) async throws -> T {
         let watched = ReplyWatcher(stream)
         do {
             return try await withDeadline(limits.handshake, cancel: { stream.close() }, { try await body(watched) })
         } catch {
             // 代理回过话之后才超时,说明它在等目标。
-            let step: FailureStepDTO = error is DialTimeout && watched.hasReplied ? .proxyTarget : .proxyHandshake
+            let step: FailureStepDTO = error is DialTimeout && (hasReplied || watched.hasReplied) ? .proxyTarget : .proxyHandshake
             throw DialError(failure: FailureClassifier.classify(error, step: step, at: server))
         }
     }

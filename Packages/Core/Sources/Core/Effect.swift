@@ -28,6 +28,7 @@ public enum Effect: Sendable, Equatable {
     case clearConnectionLogFile
     /// 请扩展把这些目标按直连和走代理各试一次。
     case checkRoutes([RouteCheck])
+    case checkTarget(TargetCheck)
 
     // MARK: - 授权（License）副作用
 

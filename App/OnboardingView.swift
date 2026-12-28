@@ -322,7 +322,7 @@ private struct ProxyStep: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(OptionCard(isSelected: isSelected))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).clickable()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

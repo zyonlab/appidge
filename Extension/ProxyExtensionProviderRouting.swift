@@ -174,7 +174,7 @@ extension ProxyExtensionProvider {
     }
 
     /// 解出的路由动作(规则 + 指定上游 + 命中来源标签)。取代三元组，满足 large_tuple。
-    private struct ResolvedAction {
+    struct ResolvedAction {
         let rule: ProxyRuleDTO
         let serverID: String?
         let source: String
@@ -182,7 +182,7 @@ extension ProxyExtensionProvider {
     }
 
     /// 规则表(首个命中,hostname/endpoint host 两候选各试一次)→ 每进程规则 → 默认 `.direct`(策略 A)。
-    private func resolveAction(sourceID: String, hosts: [String], port: UInt16?) -> ResolvedAction {
+    func resolveAction(sourceID: String, hosts: [String], port: UInt16?) -> ResolvedAction {
         if let port {
             for host in hosts {
                 // firstMatchRule(非 firstMatch)拿到整条规则,才能读出它指定的 proxyServerID。
@@ -265,7 +265,7 @@ extension ProxyExtensionProvider {
             remoteHostname: remoteHostname, endpointHost: endpointHost, port: port
         )
         return try await ProxyDialer.open(
-            route: route, to: target, directEndpoint: endpoint, roundRobin: roundRobinSelector
+            route: route, to: target, directEndpoint: endpoint, roundRobin: roundRobinSelector, warm: warmPool
         )
     }
 

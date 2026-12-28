@@ -25,13 +25,13 @@ struct AboutView: View {
 
             Divider()
 
-            Button("检查更新…") { updater.checkForUpdates() }
+            Button("检查更新…") { updater.checkForUpdates() }.clickable()
 
             // 四条法务链接（与帮助菜单镜像同一组）。
             HStack(spacing: 14) {
                 ForEach(AppLinks.LegalPage.allCases) { page in
                     Button(page.menuTitle) { Self.open(AppLinks.legalURL(page)) }
-                        .buttonStyle(.link)
+                        .buttonStyle(.link).clickable()
                 }
             }
             .font(.callout)
@@ -40,7 +40,7 @@ struct AboutView: View {
                 Button("购买许可证") {
                     store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).clickable()
             }
         }
         .padding(28)

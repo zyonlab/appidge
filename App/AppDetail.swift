@@ -5,6 +5,7 @@ import AppFeature
 /// 「应用」右侧抽屉:哪里没连成、为什么,连过哪些目标,以及「排查这个应用」。
 struct AppDetail: View {
     var store: Store
+    let agent: AgentCenter
     let processID: ProcessID
     let onShowConnection: (ConnectionLogEntry) -> Void
     let onManageProxies: () -> Void
@@ -31,7 +32,7 @@ struct AppDetail: View {
             if check == nil {
                 ForEach(AppDestination.problemGroups(destinations), id: \.first?.id) { problem($0) }
             }
-            AppCheckPanel(store: store, processID: processID, appName: name, check: check)
+            AppCheckPanel(store: store, agent: agent, processID: processID, appName: name, check: check)
             VStack(alignment: .leading, spacing: 5) {
                 Text("连过的目标").fontWeight(.semibold).foregroundStyle(.theme(Theme.muted))
                 if destinations.isEmpty {
@@ -94,7 +95,7 @@ private struct DestinationRow: View {
             .background(isHovering ? .theme(Theme.hover) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).clickable()
         .onHover { isHovering = $0 }
         .help("查看最近一次的流量过程")
         .overlay(alignment: .bottom) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
@@ -109,6 +110,7 @@ private struct DestinationRow: View {
 /// 「排查这个应用」:开始记录 → 重做出错的操作 → 看两种走法的对比和结论。
 private struct AppCheckPanel: View {
     var store: Store
+    let agent: AgentCenter
     let processID: ProcessID
     let appName: String
     let check: AppCheck?
@@ -116,8 +118,7 @@ private struct AppCheckPanel: View {
     var body: some View {
         switch check?.phase {
         case nil:
-            startButton("排查这个应用")
-                .help("记录你重做一遍出错操作时的连接，再对比直连和走代理")
+            startButtons("排查这个应用")
         case .recording:
             Verdict(text: String(localized: "正在记录。现在回到 \(appName)，把出问题的操作再做一遍。"), color: Theme.field) {
                 Button("做完了，看结果") { store.dispatch(.finishAppCheck) }.buttonStyle(SkyButtonStyle(prominent: true, height: 28))
@@ -129,27 +130,32 @@ private struct AppCheckPanel: View {
         }
     }
 
-    private func startButton(_ title: LocalizedStringKey) -> some View {
-        Button(title) { store.dispatch(.startAppCheck(processID, now: Date())) }
-            .buttonStyle(SkyButtonStyle(height: 28))
-            .disabled(store.state.appCheck.map { $0.phase != .done && $0.processID != processID } ?? false)
+    /// 自己查,或者交给 AI 查。
+    private func startButtons(_ title: LocalizedStringKey) -> some View {
+        HStack(spacing: 8) {
+            Button(title) { store.dispatch(.startAppCheck(processID, now: Date())) }
+                .buttonStyle(SkyButtonStyle(height: 28))
+                .disabled(store.state.appCheck.map { $0.phase != .done && $0.processID != processID } ?? false)
+                .help("记录你重做一遍出错操作时的连接，再对比直连和走代理")
+            AgentAnalyzeButton(agent: agent, help: "复制提示词，发给你的 AI，让它通过 MCP 排查这个应用") { AgentText.prompt(for: processID, agent) }
+        }
     }
 
     @ViewBuilder private func result(_ check: AppCheck) -> some View {
         if check.checks.isEmpty {
-            Verdict(text: emptyText(check), color: Theme.field) { startButton("再记录一次") }
+            Verdict(text: emptyText(check), color: Theme.field) { startButtons("再记录一次") }
         } else {
             let conclusion = check.conclusion
             Verdict(text: Self.text(conclusion), color: conclusion == .bothWork || conclusion == .noAnswer ? Theme.field : Theme.blockFill) {
                 if conclusion != .noAnswer { comparison(check) }
-                HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     if conclusion == .proxyIsBetter || conclusion == .directIsBetter {
                         RouteFixButton(
                             store: store, processID: processID, appName: appName, targets: check.checks.map { ($0.host, $0.port) },
                             action: conclusion == .proxyIsBetter ? .proxied : .direct
                         )
                     }
-                    startButton("再记录一次")
+                    startButtons("再记录一次")
                 }
             }
         }

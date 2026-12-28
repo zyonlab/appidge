@@ -36,6 +36,7 @@ struct SettingsView: View {
             }
         }
         .frame(width: 560, height: 500)
+        .background { ToolbarTabPointer() }
         .tint(.theme(Theme.accentFill))
         .toolbarBackground(.theme(Theme.header), for: .windowToolbar)
         .toolbarBackgroundVisibility(.visible, for: .windowToolbar)
@@ -47,6 +48,7 @@ struct SettingsForm: ViewModifier {
     func body(content: Content) -> some View {
         content
             .formStyle(.grouped)
+            .toggleStyle(SwitchRowStyle())
             .scrollContentBackground(.hidden)
             .foregroundStyle(.theme(Theme.ink))
             .background(.theme(Theme.ground))
@@ -91,7 +93,7 @@ private struct GeneralSettings: View {
                 }
                 if loginItem == .requiresApproval {
                     LabeledContent {
-                        Button("打开系统设置") { SMAppService.openSystemSettingsLoginItems() }
+                        Button("打开系统设置") { SMAppService.openSystemSettingsLoginItems() }.clickable()
                     } label: {
                         Text("还要在系统设置的「登录项」里允许").foregroundStyle(.theme(Theme.observe))
                     }
@@ -99,8 +101,11 @@ private struct GeneralSettings: View {
                 if let loginItemError {
                     Text(verbatim: loginItemError).font(.system(size: 12)).foregroundStyle(.theme(Theme.block))
                 }
-                Picker(selection: $appLanguage) {
-                    ForEach(AppLanguage.allCases) { language in Text(language.labelKey).tag(language) }
+                LabeledContent {
+                    Picker("语言", selection: $appLanguage) {
+                        ForEach(AppLanguage.allCases) { language in Text(language.labelKey).tag(language) }
+                    }
+                    .labelsHidden().fixedSize().clickable()
                 } label: {
                     SettingLabel("语言", "切换语言会重启 app 后生效。")
                 }
@@ -112,7 +117,7 @@ private struct GeneralSettings: View {
                     updater.automaticallyChecksForUpdates = $0
                 }))
                 LabeledContent {
-                    Button("检查更新…") { updater.checkForUpdates() }
+                    Button("检查更新…") { updater.checkForUpdates() }.clickable()
                 } label: {
                     Text("版本 \(AboutView.shortVersion)（构建 \(AboutView.buildVersion)）")
                 }
@@ -157,7 +162,7 @@ private struct GeneralSettings: View {
             .overlay { if isSelected { RoundedRectangle(cornerRadius: 11).strokeBorder(.theme(Theme.accent), lineWidth: 2) } }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).clickable()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -226,7 +231,7 @@ private struct NetworkSettings: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).clickable()
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -364,6 +369,6 @@ private struct DiagnosticsSettings: View {
     private func recovery(
         _ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ button: LocalizedStringKey, _ action: @escaping @MainActor () -> Void
     ) -> some View {
-        LabeledContent { Button(button) { action() } } label: { SettingLabel(title, detail) }
+        LabeledContent { Button(button) { action() }.clickable() } label: { SettingLabel(title, detail) }
     }
 }

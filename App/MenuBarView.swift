@@ -96,7 +96,7 @@ struct MenuBarView: View {
                 Spacer(minLength: 8)
             }
         }
-        .toggleStyle(.switch).controlSize(.mini).tint(.theme(Theme.accentFill))
+        .toggleStyle(SwitchRowStyle()).controlSize(.mini).tint(.theme(Theme.accentFill))
         .padding(.horizontal, 14)
         .frame(height: 34)
         .help("连接只显示在屏幕上，不写进磁盘")
@@ -220,5 +220,6 @@ private struct PanelRowStyle: ButtonStyle {
             .contentShape(Rectangle())
             .padding(.horizontal, 6)
             .onHover { isHovering = $0 }
+            .clickable()
     }
 }

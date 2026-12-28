@@ -88,7 +88,7 @@ struct MainWindow: View {
     @ViewBuilder private var detail: some View {
         switch tabSelection.section {
         case .activity: activity
-        case .apps: AppsPaneView(store: store, selection: $selectedApp, onShowConnection: showConnection, onManageProxies: showProxies)
+        case .apps: AppsPaneView(store: store, agent: agent, selection: $selectedApp, onShowConnection: showConnection, onManageProxies: showProxies)
         case .rules: RulesEditorPaneView(store: store)
         case .proxies: ProxyServersPaneView(store: store, health: health)
         }
@@ -111,7 +111,7 @@ struct MainWindow: View {
             HStack {
                 Text("配置档案").font(.headline)
                 Spacer()
-                Button("完成") { showingProfiles = false }
+                Button("完成") { showingProfiles = false }.clickable()
             }
             .padding()
             Divider()
@@ -122,18 +122,19 @@ struct MainWindow: View {
 
     /// 连接表占满,底部事件日志,右侧详情抽屉盖在表上(不改表宽,开合不触发整表列重排)。
     private var activity: some View {
-        ZStack(alignment: .trailing) {
+        let covered = showInspector ? SideDrawerMetrics.width : 0
+        return ZStack(alignment: .trailing) {
             VStack(spacing: 0) {
                 activityFilterBar
-                ConnectionsTable(store: store, filter: tabSelection.filter, showActiveOnly: showActiveOnly, selection: $selection)
+                ConnectionsTable(store: store, filter: tabSelection.filter, showActiveOnly: showActiveOnly, covered: covered, selection: $selection)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                EventLogPane(store: store) { tabSelection.filter = $0 }
+                EventLogPane(store: store, covered: covered) { tabSelection.filter = $0 }
             }
             if showInspector {
                 SideDrawer { selection.removeAll() } content: {
                     LiveScope(store: store) {
                         if let entry = selectedConnection {
-                            ConnectionDetail(store: store, entry: entry, onManageProxies: showProxies)
+                            ConnectionDetail(store: store, agent: agent, entry: entry, onManageProxies: showProxies)
                         }
                     }
                 }
@@ -192,7 +193,7 @@ struct MainWindow: View {
                         }
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).clickable()
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -213,7 +214,7 @@ struct MainWindow: View {
             Toggle(isOn: IncognitoMode.binding(store)) {
                 Label("无痕", systemImage: "eye.slash").labelStyle(.titleAndIcon)
             }
-            .toggleStyle(.button)
+            .toggleStyle(.button).clickable()
             .help(store.state.isIncognito ? "无痕已开启：连接只显示在屏幕上，不写进磁盘。点一下关闭。" : "开启无痕：连接只显示在屏幕上，不写进磁盘")
         }
         // 「档案」:弹 sheet,4 个分段不含它但功能保留,任何分段都可见。
@@ -221,11 +222,12 @@ struct MainWindow: View {
             Button { showingProfiles = true } label: {
                 Label("配置档案", systemImage: "square.stack.3d.up")
             }
+            .clickable()
             .help("把当前代理 / 规则 / 目录配置存成命名档案,随时载入切换")
         }
         // 「设置」:紧挨档案,打开设置窗口(⌘, 场景),与菜单栏的 SettingsLink 同一入口。
         ToolbarItem(placement: .automatic) {
-            SettingsLink { Label("设置", systemImage: "gearshape") }
+            SettingsLink { Label("设置", systemImage: "gearshape") }.clickable()
                 .help("打开设置")
         }
     }

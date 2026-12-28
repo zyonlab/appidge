@@ -53,8 +53,10 @@ final class ProxyHealth {
 
 extension AppState {
     /// 路由模式里的上游在前(按顺序),其余按 id。
-    var orderedProxyServers: [ProxyServer] {
-        let members = proxyRoutingMode.orderedServerIDs.compactMap { proxyServers[$0] }
+    var orderedProxyServers: [ProxyServer] { proxyServers(leading: proxyRoutingMode.orderedServerIDs) }
+
+    func proxyServers(leading first: [ProxyServerID]) -> [ProxyServer] {
+        let members = first.compactMap { proxyServers[$0] }
         let ids = Set(members.map(\.id))
         return members + proxyServers.values.filter { !ids.contains($0.id) }.sorted { $0.id.value < $1.id.value }
     }

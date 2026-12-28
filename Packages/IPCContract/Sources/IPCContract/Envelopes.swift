@@ -15,6 +15,8 @@ public enum AppToExtensionMessage: Sendable, Equatable, Codable {
     case clearHistory
     /// 旧扩展解不出这个 case,会忽略;app 侧有超时。
     case checkRoute(RouteCheckRequestDTO)
+    /// 同上,旧扩展会忽略。
+    case checkTarget(TargetCheckRequestDTO)
 }
 
 public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
@@ -37,4 +39,5 @@ public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
     /// 一个上报周期。旧版 app 解不出这个 case 会整体丢弃该消息,安全降级。
     case configFingerprintReported(String)
     case routeChecked(RouteCheckResultDTO)
+    case targetChecked(TargetCheckResultDTO)
 }

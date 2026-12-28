@@ -220,6 +220,8 @@ struct RouteFixButton: View {
 }
 
 /// 盖在表格右侧的抽屉,活动页和应用页共用。
+enum SideDrawerMetrics { static let width: CGFloat = 348 }
+
 struct SideDrawer<Content: View>: View {
     let onClose: () -> Void
     @ViewBuilder let content: () -> Content
@@ -234,7 +236,7 @@ struct SideDrawer<Content: View>: View {
                     .padding(8)
                     .help("关闭详情")
             }
-            .frame(width: 348)
+            .frame(width: SideDrawerMetrics.width)
             .frame(maxHeight: .infinity, alignment: .top)
             // 阴影只给底板;加在整个抽屉上,文字和胶囊也会各带一圈影子。
             .background { Rectangle().fill(.theme(Theme.drawer)).shadow(color: .black.opacity(0.2), radius: 10, x: -4) }

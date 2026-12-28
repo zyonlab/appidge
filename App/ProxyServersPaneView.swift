@@ -11,11 +11,12 @@ struct ProxyServersPaneView: View {
     @State private var selection: Set<ProxyServerID> = []
     @State private var showingAdd = false
     @State private var pendingRemoval: ProxyServer?
-    /// 待确认的路由模式:切换会改变所有走代理连接的上游选择方式,先问一声。
-    @State private var pendingKind: RoutingModeKind?
+    /// 改了还没应用的路由;nil = 和正在用的一样。
+    @State private var edited: RoutingDraft?
 
-    private var servers: [ProxyServer] { store.state.orderedProxyServers }
-    private var kind: RoutingModeKind { RoutingModeKind(store.state.proxyRoutingMode) }
+    private var draft: RoutingDraft { edited?.pruned(store.state) ?? RoutingDraft(store.state) }
+    private var servers: [ProxyServer] { store.state.proxyServers(leading: draft.members) }
+    private var kind: RoutingModeKind { draft.kind }
     private var selected: ProxyServer? { selection.first.flatMap { store.state.proxyServers[$0] } }
 
     var body: some View {
@@ -26,15 +27,6 @@ struct ProxyServersPaneView: View {
         }
         .task { health.check(servers) }
         .sheet(isPresented: $showingAdd) { AddProxyServerSheet(store: store, onAdd: { health.check([$0]) }) }
-        .confirmationDialog(
-            "切换路由模式？", isPresented: Binding(get: { pendingKind != nil }, set: { if !$0 { pendingKind = nil } }),
-            presenting: pendingKind
-        ) { target in
-            Button("切到「\(target.name)」") { switchMode(to: target) }
-            Button("取消", role: .cancel) {}
-        } message: { target in
-            Text("会改变所有「走代理」连接的上游选择方式。现有连接不受影响，新连接按「\(target.name)」。")
-        }
         .confirmationDialog(
             "删除这台代理？", isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
             presenting: pendingRemoval
@@ -59,43 +51,64 @@ struct ProxyServersPaneView: View {
     private var routing: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
-                SkySegments(options: RoutingModeKind.allCases, title: \.name, selection: kind) {
-                    if $0 != kind { pendingKind = $0 }
+                SkySegments(options: RoutingModeKind.allCases, title: \.name, selection: kind) { target in
+                    edit { $0.select(target, available: servers.map(\.id)) }
                 }
                 Text(kind.explanation).foregroundStyle(.theme(Theme.muted)).lineLimit(2)
             }
             RoutePath(kind: kind, hops: hops, health: health)
+            if !draft.isApplied(in: store.state) { applyBar }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) { Rectangle().fill(.theme(Theme.line)).frame(height: 1) }
     }
 
-    private var hops: [ProxyServer] {
-        let state = store.state
-        return kind == .single
-            ? [state.activeProxyServerID.flatMap { state.proxyServers[$0] }].compactMap(\.self)
-            : state.proxyRoutingMode.orderedServerIDs.compactMap { state.proxyServers[$0] }
+    /// 正在看的和正在用的不一样时才出现。
+    private var applyBar: some View {
+        HStack(spacing: 10) {
+            Text("还没应用，现在用的是「\(RoutingModeKind(store.state.proxyRoutingMode).name)」。应用后只影响新连接。")
+                .foregroundStyle(.theme(Theme.muted)).lineLimit(2)
+            Spacer(minLength: 0)
+            Button("还原") { edited = nil }.buttonStyle(SkyButtonStyle(height: 28))
+            Button("应用更改", action: apply).buttonStyle(SkyButtonStyle(prominent: true, height: 28)).disabled(!draft.canApply)
+        }
     }
 
-    /// 从单台切过来时没有已选的上游:默认全部参与、使用中的排第一,不留一条空链。
-    private func switchMode(to target: RoutingModeKind) {
-        var ids = store.state.proxyRoutingMode.orderedServerIDs
-        if ids.isEmpty {
-            ids = servers.map(\.id)
-            if let active = store.state.activeProxyServerID, let index = ids.firstIndex(of: active) {
-                ids.insert(ids.remove(at: index), at: 0)
-            }
+    private var hops: [ProxyServer] {
+        let ids = kind == .single ? [draft.activeID].compactMap(\.self) : draft.members
+        return ids.compactMap { store.state.proxyServers[$0] }
+    }
+
+    /// 改回和正在用的一样,就当没改过。
+    private func edit(_ change: (inout RoutingDraft) -> Void) {
+        var next = draft
+        change(&next)
+        edited = next.isApplied(in: store.state) ? nil : next
+    }
+
+    private func apply() {
+        for action in draft.actions(for: store.state) { store.dispatch(action) }
+        edited = nil
+    }
+
+    /// 正在用单台时立即换;只是在看单台时先记着,等应用。
+    private func use(_ server: ProxyServer) {
+        if store.state.proxyRoutingMode == .single {
+            store.dispatch(.setActiveProxyServer(server.id))
+            edited = nil
+        } else {
+            edit { $0.activeID = server.id }
         }
-        store.dispatch(.setProxyRoutingMode(target.mode(carrying: ids)))
     }
 
     // MARK: 表
 
     private var table: some View {
-        LiveTable(store: store, configuration: LiveTableConfiguration(
+        let members = draft.members
+        return LiveTable(store: store, configuration: LiveTableConfiguration(
             columns: columns,
-            rows: { store, _, _ in store.state.orderedProxyServers },
+            rows: { store, _, _ in store.state.proxyServers(leading: members) },
             allowsMultipleSelection: false,
             emptyTitle: String(localized: "还没有代理服务器"),
             emptyMessage: String(localized: "点下面的「＋」，粘贴一个地址就行。"),
@@ -109,20 +122,21 @@ struct ProxyServersPaneView: View {
     }
 
     private var columns: [LiveColumn<ProxyServer>] {
-        let health = health, isSingle = kind == .single
+        let health = health, draft = draft, isSingle = kind == .single
+        let isLive = isSingle && store.state.proxyRoutingMode == .single
         return [
-            LiveColumn(id: "order", title: isSingle ? "" : String(localized: "参与"), width: 78, minWidth: 70, maxWidth: 90, isVolatile: true) { server, store in
+            LiveColumn(id: "order", title: isSingle ? "" : String(localized: "参与"), width: 78, minWidth: 70, maxWidth: 90, isVolatile: true) { server, _ in
                 if isSingle {
-                    let isActive = store.state.activeProxyServerID == server.id
-                    return LiveCellContent(isActive ? String(localized: "使用中") : "", color: Theme.proxy, pill: Theme.proxyFill)
+                    let title = isLive ? String(localized: "使用中") : String(localized: "将使用")
+                    var content = LiveCellContent(draft.activeID == server.id ? title : "", color: Theme.proxy, pill: Theme.proxyFill)
+                    content.isClickable = false
+                    return content
                 }
-                let position = store.state.proxyRoutingMode.orderedServerIDs.firstIndex(of: server.id)
+                let position = draft.members.firstIndex(of: server.id)
                 return LiveCellContent(position.map { "\($0 + 1)" } ?? "", color: Theme.muted, toggle: position != nil,
                                        tooltip: String(localized: "让这台参与路由"))
-            } onClick: { server, store in
-                guard !isSingle else { return }
-                let mode = store.state.proxyRoutingMode
-                store.dispatch(.setProxyRoutingMode(mode.togglingMember(server.id, included: !mode.orderedServerIDs.contains(server.id))))
+            } onClick: { server, _ in
+                if !isSingle { edit { $0.toggle(server.id) } }
             },
             LiveColumn(id: "address", title: String(localized: "地址"), width: 230, minWidth: 150) { server, _ in
                 var segments = [LiveCellContent.Segment(text: "\(server.host):\(server.port)", color: Theme.ink)]
@@ -160,7 +174,7 @@ struct ProxyServersPaneView: View {
         let menu = NSMenu()
         if kind == .single {
             menu.addItem(ActionMenuItem(String(localized: "设为使用中"), symbol: "checkmark.circle", color: Theme.ok) {
-                store.dispatch(.setActiveProxyServer(server.id))
+                use(server)
             })
         }
         menu.addItem(ActionMenuItem(String(localized: "检测延迟"), symbol: "waveform.path.ecg") { health.check([server]) })
@@ -170,13 +184,7 @@ struct ProxyServersPaneView: View {
         return menu
     }
 
-    private func move(from: Int, to target: Int) {
-        var ids = store.state.proxyRoutingMode.orderedServerIDs
-        // 没参与路由的排在后面,没有次序可调。
-        guard ids.indices.contains(from) else { return }
-        ids.insert(ids.remove(at: from), at: min(target, ids.count))
-        store.dispatch(.setProxyRoutingMode(kind.mode(carrying: ids)))
-    }
+    private func move(from: Int, to target: Int) { edit { $0.move(from: from, to: target) } }
 
     // MARK: 工具栏
 
@@ -185,10 +193,10 @@ struct ProxyServersPaneView: View {
             Button { showingAdd = true } label: { Label("添加代理服务器", systemImage: "plus") }.help("添加代理服务器")
             Button { pendingRemoval = selected } label: { Label("删除选中", systemImage: "minus") }
                 .disabled(selected == nil).help("删除选中")
-            Button { if let selected { store.dispatch(.setActiveProxyServer(selected.id)) } } label: {
+            Button { if let selected { use(selected) } } label: {
                 Label("设为使用中", systemImage: "checkmark.circle")
             }
-            .disabled(selected == nil || kind != .single || selected?.id == store.state.activeProxyServerID)
+            .disabled(selected == nil || kind != .single || selected?.id == draft.activeID)
             .help("设为使用中（不指定代理的规则默认走它）")
             Button { health.check(servers) } label: { Label("重新检测", systemImage: "waveform.path.ecg") }
                 .disabled(servers.isEmpty).help("重新检测延迟")

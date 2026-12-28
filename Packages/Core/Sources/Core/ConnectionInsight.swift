@@ -1,3 +1,5 @@
+import Foundation
+
 /// 一条连接的「为什么」:走法依据、耗时、失败原因、谁先断开。由扩展在连接开始和结束时给出
 /// (`IPCContract.ConnectionInsightDTO` 的孪生)。旧扩展、旧日志没有。
 public struct ConnectionInsight: Sendable, Equatable, Codable {
@@ -64,6 +66,13 @@ public extension ConnectionLogEntry {
     /// 走了代理、发出过数据,却到结束都没收到一个字节。UDP 单向发送很常见,不算。
     var endedWithoutReply: Bool {
         phase == .closed && rule == .proxied && bytesUp > 0 && bytesDown == 0 && insight?.isUDP != true
+    }
+
+    /// 发出了请求、好几秒没收到回应,但还没结束。应用放弃之后扩展还会等一阵(见 `TCPRelay.appClosedLinger`),
+    /// 这期间既不算失败,也不能算正常。
+    func isAwaitingReply(now: Date) -> Bool {
+        isLive && (rule == .proxied || rule == .direct) && insight?.isUDP != true
+            && bytesUp > 0 && bytesDown == 0 && now.timeIntervalSince(openedAt) >= 5
     }
 
     /// 给人看的目标:只知道 IP 时换成读到的域名。

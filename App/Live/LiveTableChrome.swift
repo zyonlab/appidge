@@ -10,6 +10,13 @@ final class CopyableTableView: NSTableView {
     /// 返回 false = 这张表不支持删除,交还系统处理。
     var deleteHandler: (() -> Bool)?
     private var hoveredRow = -1
+    /// 鼠标要变小手的区域。
+    var clickableRects: (() -> [NSRect])?
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        for rect in clickableRects?() ?? [] where !rect.isEmpty { addCursorRect(rect, cursor: .pointingHand) }
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         _ = super.menu(for: event) // 让系统先更新 clickedRow
@@ -93,6 +100,22 @@ final class SkyRowView: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
         Theme.selected.setFill()
         bounds.fill()
+    }
+}
+
+/// 可排序的列头显示小手;两端留给系统的调列宽光标。
+final class SkyHeaderView: NSTableHeaderView {
+    var covered: CGFloat = 0
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        guard let table = tableView else { return }
+        var visible = visibleRect
+        visible.size.width -= covered
+        for (index, column) in table.tableColumns.enumerated() where column.sortDescriptorPrototype != nil {
+            let rect = headerRect(ofColumn: index).insetBy(dx: 6, dy: 0).intersection(visible)
+            if !rect.isEmpty { addCursorRect(rect, cursor: .pointingHand) }
+        }
     }
 }
 

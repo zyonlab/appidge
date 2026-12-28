@@ -241,6 +241,10 @@ struct ExtensionMessageHandlingTests {
 
     @Test("对比两种走法:请求带上目标,结果原样翻回来")
     func routeCheck() {
+        let target = TargetCheck(id: "t1", processID: ProcessID("com.a"), host: "a.com", port: 443, serverName: nil, mayGoDirect: false)
+        #expect(target.requestMessage == .checkTarget(.init(id: "t1", app: "com.a", host: "a.com", port: 443, mayGoDirect: false)))
+        #expect(ExtensionMessageHandling.actions(for: .targetChecked(.init(id: "t1", rule: .proxied, trial: .init(replied: true, millis: 3))))
+            == [.targetCheckReceived(id: "t1", .init(rule: .proxied, trial: RouteTrial(replied: true, millis: 3)))])
         let check = RouteCheck(id: "c1", host: "1.2.3.4", port: 443, serverName: "a.com")
         #expect(check.requestMessage == .checkRoute(.init(id: "c1", host: "1.2.3.4", port: 443, serverName: "a.com")))
         let actions = ExtensionMessageHandling.actions(for: .routeChecked(.init(

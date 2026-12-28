@@ -139,6 +139,7 @@ struct SkyButtonStyle: ButtonStyle {
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
             .pressable(configuration.isPressed)
             .onHover { isHovering = $0 }
+            .clickable()
     }
 }
 
@@ -156,6 +157,7 @@ struct SkyIconButtonStyle: ButtonStyle {
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
             .pressable(configuration.isPressed, scale: 0.86)
             .onHover { isHovering = $0 }
+            .clickable()
     }
 }
 
@@ -185,7 +187,7 @@ struct SkySegments<Value: Hashable>: View {
                         }
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).clickable()
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }

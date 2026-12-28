@@ -1,8 +1,8 @@
 """转发测试台:先查各种坏代理下的行为(不通过则退出码 1),再测吞吐、延迟、CPU。只用本机回环。"""
 import socket, subprocess, sys, threading, time
 
-BASE = 19390            # +1 没人监听  +2 接了不应答  +3 说连不到目标  +4 正常
-SOURCE, RELAY = 19500, 19501
+BASE = 19390            # +1 没人监听  +2 接了不应答  +3 说连不到目标  +4 正常  +5 每次回话慢 50 毫秒  +6 同上,闲 0.1 秒就断
+SOURCE, RELAY, UDP = 19500, 19501, 19502
 closed_by_client = []
 
 
@@ -39,6 +39,19 @@ def socks(reply):
         connection.settimeout(3)
         if reply and connection.recv(1) == b'':
             closed_by_client.append(1)
+    return handle
+
+
+def distant(idle):
+    """像在远处的代理:问好、连目标各要等 50 毫秒。"""
+    def handle(connection):
+        connection.recv(16)
+        time.sleep(0.05)
+        connection.sendall(b'\x05\x00')
+        connection.settimeout(idle)
+        if connection.recv(300):
+            time.sleep(0.05)
+            connection.sendall(bytes([5, 0, 0, 1]) + b'\0' * 6)
     return handle
 
 
@@ -138,7 +151,7 @@ def main():
     if sys.argv[1] == 'source':
         return listen(SOURCE, source)
     binary = sys.argv[1]
-    for offset, handle in ((2, silent), (3, socks(5)), (4, socks(0))):
+    for offset, handle in ((2, silent), (3, socks(5)), (4, socks(0)), (5, distant(20)), (6, distant(0.1))):
         threading.Thread(target=listen, args=(BASE + offset, handle), daemon=True).start()
     # 数据源放在另一个进程,不和测量争 Python 的锁。
     children = [subprocess.Popen([sys.executable, '-I', __file__, 'source']),
@@ -150,6 +163,7 @@ def main():
         released = len(closed_by_client) == 5
         print('ok  ' if released else 'FAIL', f'failed dials release their connection → {len(closed_by_client)}/5')
         passed = half_close() and released and passed
+        passed = subprocess.run([binary, 'udp', str(UDP)]).returncode == 0 and passed
         if '--quick' not in sys.argv:
             for _ in range(3):
                 measure('direct', SOURCE, None)

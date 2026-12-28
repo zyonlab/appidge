@@ -55,14 +55,15 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
     /// 建立 association 并开泵。失败则关闭 flow(fail-open 不影响其它流量)。
     func start() async {
         do {
+            // 不先 open 就读写不了,应用只会等到超时。放在握手前:代理不通时应用能马上收到错误,改用 TCP。
+            try await flow.open(withLocalFlowEndpoint: nil)
             // 与 TCP 拨上游同一套限时和失败归类。
             let relayEndpoint = try await ProxyTunnel.open(proxy, over: control) { _ in try await self.associate() }
             let relay = NWConnection(to: relayEndpoint, using: .ignoringSystemProxy(.udp))
             self.relay = relay
-            try await ProxyTunnel.connectDirect(NWConnectionByteStream(connection: relay), limit: .seconds(10))
+            try await ProxyTunnel.connectDirect(NWConnectionByteStream(connection: relay, queue: UDPRelayPump.makeQueue()), limit: .seconds(10))
             onEstablished()
-            pumpFlowToRelay()
-            pumpRelayToFlow()
+            startPump(relay)
         } catch {
             udpLogger.error("UDP ASSOCIATE failed, closing flow: \(String(describing: error), privacy: .private)")
             teardown(FailureClassifier.classify(error, step: .proxyHandshake, at: proxy))
@@ -118,36 +119,17 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
 
     // MARK: - 双向泵
 
-    private func pumpFlowToRelay() {
-        // NEAppProxyUDPFlow.readDatagrams 现代签名:一批 (Data, NWEndpoint) 元组 + error。
-        flow.readDatagrams { [weak self] datagrams, error in
-            guard let self, let datagrams, error == nil else { self?.teardown(endedBy: .app); return }
-            var sent: Int64 = 0
-            for (data, endpoint) in datagrams {
-                guard let (host, port) = ProxyDialer.hostPort(from: endpoint),
-                      let framed = try? SOCKS5UDPDatagram.encode(host: host, port: port, payload: Array(data)) else { continue }
-                self.relay?.send(content: Data(framed), completion: .idempotent)
-                sent += Int64(data.count)
+    private func startPump(_ relay: NWConnection) {
+        UDPRelayPump(
+            app: UDPFlowEndpoint(flow: flow), relay: relay,
+            onTraffic: { [weak self] up, down in self?.record(up: up, down: down) },
+            onEnd: { [weak self, flow] end in
+                let failure = end.side == .remote ? end.error.map { FailureClassifier.classify($0, step: .transfer) } : nil
+                self?.teardown(failure, endedBy: end.side == .app ? .app : .remote)
+                flow.closeReadWithError(end.error)
+                flow.closeWriteWithError(end.error)
             }
-            self.record(up: sent, down: 0)
-            self.pumpFlowToRelay()
-        }
-    }
-
-    private func pumpRelayToFlow() {
-        relay?.receiveMessage { [weak self] data, _, _, error in
-            guard let self, let data, error == nil else {
-                self?.teardown(error.map { FailureClassifier.classify($0, step: .transfer) }, endedBy: .remote)
-                return
-            }
-            if let decoded = try? SOCKS5UDPDatagram.decode(Array(data)),
-               let port = NWEndpoint.Port(rawValue: decoded.port) {
-                let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(decoded.host), port: port)
-                self.flow.writeDatagrams([(Data(decoded.payload), endpoint)]) { _ in }
-                self.record(up: 0, down: Int64(decoded.payload.count))
-            }
-            self.pumpRelayToFlow()
-        }
+        ).start()
     }
 
     /// 双向计量(payload 字节):连接级进 context(活动栏行),进程级经 onTraffic 批量上报
@@ -157,5 +139,17 @@ final class SOCKS5UDPRelay: @unchecked Sendable {
         if up > 0 { context.addUp(up) }
         if down > 0 { context.received(down) }
         onTraffic(up, down)
+    }
+}
+
+/// 应用这一侧的 UDP flow;收发本体在 ``EngineKit/UDPRelayPump``。
+private struct UDPFlowEndpoint: DatagramEndpoint {
+    let flow: NEAppProxyUDPFlow
+
+    func read(_ completion: @escaping @Sendable ([(Data, NWEndpoint)]?, (any Error)?) -> Void) {
+        flow.readDatagrams(completionHandler: completion)
+    }
+    func write(_ datagrams: [(Data, NWEndpoint)], _ completion: @escaping @Sendable ((any Error)?) -> Void) {
+        flow.writeDatagrams(datagrams, completionHandler: completion)
     }
 }

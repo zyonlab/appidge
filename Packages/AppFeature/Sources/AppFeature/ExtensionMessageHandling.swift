@@ -52,6 +52,11 @@ public enum ExtensionMessageHandling {
         case .extensionReady(let version):
             return [.extensionVersionReported(version)]
 
+        case .targetChecked(let result):
+            return [.targetCheckReceived(id: result.id, .init(
+                rule: coreRule(from: result.rule), trial: result.trial.map(Core.RouteTrial.init), proxied: result.proxied.map(Core.RouteTrial.init)
+            ))]
+
         case .routeChecked(let result):
             return [.routeCheckReceived(id: result.id, direct: .init(result.direct), proxied: result.proxied.map(Core.RouteTrial.init))]
         }

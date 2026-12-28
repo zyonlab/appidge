@@ -71,6 +71,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     // 负载均衡的游标要跨 flow 存活才能真的轮转,所以 selector 是 provider 级的单例。
     // 非 private:`openRemote` 在同类型的跨文件 extension 里用(同 beginFlow/transport 的先例)。
     let roundRobinSelector = RoundRobinSelector()
+    /// 给远程代理预备的连接;换代理配置或停止接管时清空。
+    let warmPool = WarmPool<NWConnectionByteStream>(isUsable: \.isUsable) { NWConnectionByteStream(proxyServer: $0) }
 
     /// 我们自己组件(扩展 + 主 app)的进程身份集合,用于按来源做转发环硬化:这些身份发起的
     /// 连接强制直连,不再被自己抓回来代理(见 ``ProcessOriginExclusion``,与基于地址的
@@ -274,6 +276,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         ExtDiag.log("stopProxy called reason=\(reason.rawValue)")
         configLock.withLock { storedSessionActive = false }
         stopConnectionStatsRefresh()
+        warmPool.removeAll()
         // 先 invalidate 旧 XPC 监听器,释放 mach service——否则它泄漏、仍占着服务,下次 startProxy
         // 新建的监听器与它抢同一服务,新 app 连上被路由到旧监听器,flow 投到新 transport 全丢
         // (退出重开「会话通却收不到 flow」的真因)。
@@ -293,10 +296,11 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         switch message {
         case .applyRuleSet(let ruleSet):
             await applyRuleSetMessage(ruleSet)
-        case .requestDiagnostic, .checkRoute:
+        case .requestDiagnostic, .checkRoute, .checkTarget:
             return await answerQuery(message, transport: transport) // 不是配置,不触发指纹上报。
         case .applyProxyConfig(let config):
             configLock.withLock { storedProxyConfig = config }
+            warmPool.removeAll()
             receiveConfiguration(.proxies)
             // active 上游变了，让 upstreamReachable 诊断跟着探新的上游地址。
             if let active = config.activeServer {

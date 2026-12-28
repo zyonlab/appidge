@@ -42,6 +42,40 @@ public struct RouteCheck: Sendable, Equatable, Identifiable {
     }
 }
 
+/// 给 AI 排查用的一次试连:只走规则指定的那条路(见 `TargetCheckRequestDTO`)。
+public struct TargetCheck: Sendable, Equatable, Identifiable {
+    public struct Result: Sendable, Equatable {
+        public let rule: ProxyRule
+        /// nil = 没有试。
+        public let trial: RouteTrial?
+        /// 规则是直连、直连又不行时,走代理的结果。
+        public let proxied: RouteTrial?
+
+        public init(rule: ProxyRule, trial: RouteTrial?, proxied: RouteTrial? = nil) {
+            self.rule = rule
+            self.trial = trial
+            self.proxied = proxied
+        }
+    }
+
+    public let id: String
+    public let processID: ProcessID
+    public let host: String
+    public let port: UInt16
+    public let serverName: String?
+    public let mayGoDirect: Bool
+    public internal(set) var result: Result?
+
+    public init(id: String, processID: ProcessID, host: String, port: UInt16, serverName: String?, mayGoDirect: Bool) {
+        self.id = id
+        self.processID = processID
+        self.host = host
+        self.port = port
+        self.serverName = serverName
+        self.mayGoDirect = mayGoDirect
+    }
+}
+
 /// 一种走法试出来的结果。
 public struct RouteTrial: Sendable, Equatable {
     public let failure: ConnectionFailure?
@@ -101,16 +135,13 @@ extension Reducer {
             return finishAppCheck(state)
         case .agentCheckRequested(let check):
             state.agentChecks[check.id] = check
-            return (state, [.checkRoutes([check])])
+            return (state, [.checkTarget(check)])
         case .agentCheckFinished(let id):
             state.agentChecks[id] = nil
         case .routeCheckReceived(let id, let direct, let proxied):
-            if state.agentChecks[id] != nil {
-                state.agentChecks[id]?.direct = direct
-                state.agentChecks[id]?.proxied = proxied
-                return (state, [])
-            }
             state.appCheck?.record(id, direct, proxied)
+        case .targetCheckReceived(let id, let result):
+            state.agentChecks[id]?.result = result
         case .appCheckTimedOut(let startedAt):
             guard state.appCheck?.startedAt == startedAt, state.appCheck?.phase == .comparing else { return (state, []) }
             state.appCheck?.phase = .done

@@ -1,3 +1,4 @@
+import Darwin
 import EngineKit
 import Foundation
 import IPCContract
@@ -44,6 +45,60 @@ func checkDialing(portBase: UInt16) async -> Bool {
     return passed
 }
 
+/// 给远程代理预备连接:第三次起省掉问好的来回;预备的被代理提前关掉也照样连得上。
+func checkWarmPool(portBase: UInt16) async -> Bool {
+    func millis(_ offset: UInt16) async -> [Double]? {
+        let server = ProxyServerDTO(id: "\(offset)", host: "127.0.0.1", port: portBase + offset, kind: .socks5)
+        let pool = WarmPool<NWConnectionByteStream>(isUsable: \.isUsable) { NWConnectionByteStream(proxyServer: $0) }
+        var times: [Double] = []
+        for _ in 0..<4 {
+            let start = Date()
+            guard let stream = try? await pool.dial(server, toHost: "example.com", port: 443) else { return nil }
+            times.append(Date().timeIntervalSince(start) * 1e3)
+            stream.close()
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        pool.removeAll()
+        return times
+    }
+    let (kept, dropped) = await (millis(5), millis(6))
+    let passed = (kept.map { $0[2] < $0[0] * 0.7 && $0[3] < $0[0] * 0.7 } ?? false) && dropped != nil
+    func text(_ times: [Double]?) -> String { times?.map { String(format: "%.0f", $0) }.joined(separator: " ") ?? "failed" }
+    print(passed ? "ok  " : "FAIL", "spare connections to a distant proxy → \(text(kept)) ms; proxy drops them → \(text(dropped)) ms")
+    return passed
+}
+
+/// 小数据立刻发出,不攒着等确认:连写 1000 小段,对方收到的包数应该差不多(攒着发只有几十到几百个)。
+func checkSmallWrites(port: UInt16) async -> Bool {
+    let listener = socket(AF_INET, SOCK_STREAM, 0)
+    defer { close(listener) }
+    var address = sockaddr_in()
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_port = port.bigEndian
+    address.sin_addr.s_addr = inet_addr("127.0.0.1")
+    _ = withUnsafePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+    }
+    listen(listener, 1)
+    let stream = NWConnectionByteStream(host: "127.0.0.1", port: port)
+    defer { stream.close() }
+    guard (try? await ProxyTunnel.connectDirect(stream, limit: .seconds(2))) != nil else { return false }
+    let peer = accept(listener, nil, nil)
+    defer { close(peer) }
+    for _ in 0..<1000 { stream.tunnelConnection.send(content: Data([1]), completion: .idempotent) }
+    var received = 0, buffer = [UInt8](repeating: 0, count: 4096)
+    while received < 1000 {
+        let count = recv(peer, &buffer, buffer.count, 0)
+        guard count > 0 else { return false }
+        received += count
+    }
+    var info = tcp_connection_info(), size = socklen_t(MemoryLayout<tcp_connection_info>.size)
+    getsockopt(peer, IPPROTO_TCP, TCP_CONNECTION_INFO, &info, &size)
+    let passed = info.tcpi_rxpackets > 900
+    print(passed ? "ok  " : "FAIL", "small writes leave at once → 1000 writes in \(info.tcpi_rxpackets) packets")
+    return passed
+}
+
 /// 直连不许经过系统代理;真被系统送进去了,拨号必须失败。要系统里开着代理、又能上网才测得出来,否则跳过。
 func checkDirect() async -> Bool {
     func dial(_ parameters: NWParameters) async -> (reached: Bool, proxy: String?) {
@@ -64,7 +119,7 @@ func checkDirect() async -> Bool {
         return true
     }
     print(plain.reached ? "FAIL" : "ok  ", "a connection that ended up in a proxy (\(system)) →", plain.reached ? "was used" : "refused")
-    let direct = await dial(.ignoringSystemProxy(.tcp))
+    let direct = await dial(.forwarding)
     let passed = direct.reached && direct.proxy == nil
     print(passed ? "ok  " : "FAIL", "direct ignores the system proxy (\(system)) →", direct.proxy ?? (direct.reached ? "not used" : "can't connect"))
     return passed && !plain.reached
@@ -100,7 +155,7 @@ func relay(port: UInt16, to target: UInt16) throws -> NWListener {
     let listener = try NWListener(using: .tcp, on: .init(integerLiteral: port))
     listener.newConnectionHandler = { client in
         client.start(queue: .global(qos: .utility))
-        let remote = NWConnectionByteStream(connection: NWConnection(host: "127.0.0.1", port: .init(integerLiteral: target), using: .tcp))
+        let remote = NWConnectionByteStream(connection: NWConnection(host: "127.0.0.1", port: .init(integerLiteral: target), using: .forwarding))
         Task {
             try await ProxyTunnel.connectDirect(remote)
             TCPRelay(
@@ -121,13 +176,14 @@ func relay(port: UInt16, to target: UInt16) throws -> NWListener {
 
 let arguments = CommandLine.arguments
 guard arguments.count == 3 || arguments.count == 4, let port = UInt16(arguments[2]) else {
-    print("usage: forward-bench dial <port base> | relay <port> <target port>")
+    print("usage: forward-bench dial <port base> | udp <port> | relay <port> <target port>")
     exit(2)
 }
+if arguments[1] == "udp" { exit(await UDPBench.run(port: port) ? 0 : 1) }
 if arguments[1] == "dial" {
-    let dialing = await checkDialing(portBase: port)
+    let dialing = await checkDialing(portBase: port), warm = await checkWarmPool(portBase: port), small = await checkSmallWrites(port: port + 7)
     let trials = await checkTrials()
-    exit(await checkDirect() && dialing && trials ? 0 : 1)
+    exit(await checkDirect() && dialing && warm && small && trials ? 0 : 1)
 }
 let listener = try relay(port: port, to: UInt16(arguments[3])!)
 withExtendedLifetime(listener) { RunLoop.main.run() }

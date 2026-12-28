@@ -183,6 +183,7 @@ private struct BarMenu<Title: View, Items: View>: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .onHover { isHovering = $0 }
+        .clickable()
         .help(help ?? "")
     }
 }

@@ -88,7 +88,7 @@ struct RemedyButton: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(title) { run() }
+        Button(title) { run() }.clickable()
     }
 
     private var title: LocalizedStringKey {

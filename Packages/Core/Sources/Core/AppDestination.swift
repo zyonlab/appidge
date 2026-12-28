@@ -63,6 +63,28 @@ public struct AppDestination: Sendable, Equatable, Identifiable {
 
     /// 每个应用有几个目标没连成。一次扫完整张日志,供应用表用。
     public static func problemCounts(in log: [ConnectionLogEntry], since: Date) -> [ProcessID: Int] {
+        latestPerTarget(log, since).reduce(into: [:]) { if $1.problem != nil { $0[$1.processID, default: 0] += 1 } }
+    }
+
+    /// 被 UDP 设置拦下的目标数。443 端口多半是网页的 QUIC,应用会自动改用 TCP,所以单独数。
+    public struct UDPBlocked: Sendable, Equatable {
+        public var total = 0
+        public var onPort443 = 0
+        public init() {}
+    }
+
+    /// 每个应用有几个目标被 UDP 设置拦下。只和 UDP 比:同一目标后来用 TCP 连上了,UDP 仍然是被拦的。
+    public static func udpBlockedCounts(in log: [ConnectionLogEntry], since: Date) -> [ProcessID: UDPBlocked] {
+        let udp = log.filter { $0.insight?.isUDP == true }
+        return latestPerTarget(udp, since).reduce(into: [:]) { counts, entry in
+            guard entry.rule == .block, entry.insight?.decision == .udpPolicy else { return }
+            counts[entry.processID, default: UDPBlocked()].total += 1
+            if entry.port == 443 { counts[entry.processID, default: UDPBlocked()].onPort443 += 1 }
+        }
+    }
+
+    /// 每个应用的每个目标只留最近一次。
+    private static func latestPerTarget(_ log: [ConnectionLogEntry], _ since: Date) -> [ConnectionLogEntry] {
         struct Key: Hashable { let app: ProcessID, target: Target }
         var latest: [Key: ConnectionLogEntry] = [:]
         for entry in log where entry.openedAt >= since {
@@ -70,7 +92,7 @@ public struct AppDestination: Sendable, Equatable, Identifiable {
             if let known = latest[key], known.openedAt > entry.openedAt { continue }
             latest[key] = entry
         }
-        return latest.reduce(into: [:]) { if $1.value.problem != nil { $0[$1.key.app, default: 0] += 1 } }
+        return Array(latest.values)
     }
 
     /// 没连成的目标按原因归组,多的在前。

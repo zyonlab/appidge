@@ -37,3 +37,9 @@ public extension Core.RouteCheck {
         .checkRoute(.init(id: id, host: host, port: port, serverName: serverName))
     }
 }
+
+public extension Core.TargetCheck {
+    var requestMessage: IPCContract.AppToExtensionMessage {
+        .checkTarget(.init(id: id, app: processID.value, host: host, port: port, serverName: serverName, mayGoDirect: mayGoDirect))
+    }
+}

@@ -65,6 +65,52 @@ private func json(_ object: Any) -> String {
         }
     }
 
+    @Test("被 UDP 设置拦下的只给数量,不算故障也不算规则拦截") func udpBlocked() async throws {
+        let tools = AgentTools(store: makeStore { state in
+            func udp(_ id: String, _ host: String, _ port: UInt16, _ rule: ProxyRule, _ decision: DecisionSource, age: TimeInterval = 0) {
+                var insight = ConnectionInsight(decision: decision)
+                insight.isUDP = true
+                state.connectionLog.append(ConnectionLogEntry(
+                    id: id, processID: ProcessID("com.app"), host: host, port: port, rule: rule, proxyKind: nil,
+                    phase: .closed, bytesUp: 0, bytesDown: 0, openedAt: Date(timeIntervalSinceNow: -age), insight: insight
+                ))
+            }
+            udp("u1", "call.secret-voice.net", 20480, .block, .udpPolicy)
+            udp("u2", "private.healthy.org", 443, .block, .udpPolicy, age: 60) // 之后用 TCP 连上了
+            udp("u3", "changed.net", 5000, .block, .udpPolicy, age: 60) // 后来改了设置,放行了
+            udp("u4", "changed.net", 5000, .direct, .udpPolicy)
+            udp("u5", "old.net", 5000, .block, .udpPolicy, age: 90_000)
+        }, isStopped: { false })
+        let app = try await tools.call("diagnose_app", ["app": "com.app"], access: AgentAccess(showsHosts: true), client: "t")
+        #expect(app["udp_blocked_destinations"] as? Int == 2 && app["udp_blocked_on_port_443"] as? Int == 1)
+        #expect(app["blocked_by_user_rule"] as? Int == 0)
+        #expect(!json(app).contains("secret-voice"))
+        let list = try await tools.call("list_problem_apps", [:], access: AgentAccess(), client: "t")
+        let blocked = try #require(list["udp_blocked_apps"] as? [[String: Any]])
+        #expect(blocked.count == 1 && blocked[0]["udp_blocked_destinations"] as? Int == 2)
+        #expect((list["apps"] as? [[String: Any]])?.first?["failing_destinations"] as? Int == 2)
+    }
+
+    @Test("用户选中的一条连接:正常的也能看,仍不给地址和流量;清了记录就没了") func sharedRecord() async throws {
+        let store = makeStore(), tools = AgentTools(store: store, isStopped: { false }), entry = store.state.connectionLog[2]
+        let id = tools.share(entry)
+        #expect(tools.share(entry) == id)
+        func ask() async throws -> [String: Any] {
+            try await tools.call("diagnose_connection", ["record_id": id], access: AgentAccess(), client: "t")
+        }
+        let healthy = try await ask()
+        #expect(healthy["result"] as? String == "closed_normally" && healthy["destination"] as? String == "*.healthy.org")
+        #expect(healthy["target_id"] != nil)
+        for secret in ["private", "777", "888", "secret-proxy", "/Users"] { #expect(!json(healthy).contains(secret), "\(secret)") }
+        let failed = try await tools.call("diagnose_connection", ["record_id": tools.share(store.state.connectionLog[0])], access: AgentAccess(), client: "t")
+        #expect(failed["result"] as? String == "failed" && failed["step"] as? String == "proxyTarget" && failed["rule"] as? Int == 1)
+        tools.forgetRecords()
+        await #expect(throws: AgentToolError.self) { _ = try await ask() }
+        await #expect(throws: AgentToolError.self) {
+            _ = try await tools.call("diagnose_connection", ["record_id": "1"], access: AgentAccess(), client: "t")
+        }
+    }
+
     @Test("用户允许后才给完整目标;无痕时允许了也不给") func fullHosts() async throws {
         let store = makeStore(), tools = AgentTools(store: store, isStopped: { false }), open = AgentAccess(showsHosts: true)
         #expect(json(try await tools.call("diagnose_app", ["app": "com.app"], access: open, client: "t")).contains("login.bank.com"))
@@ -73,54 +119,102 @@ private func json(_ object: Any) -> String {
         #expect(!json(try await tools.call("list_rules", [:], access: open, client: "t")).contains("login"))
     }
 
-    @Test("只看权限下不能提建议;提了也要用户点头才加规则") func proposals() async throws {
-        let store = makeStore(), tools = AgentTools(store: store, isStopped: { false }), can = AgentAccess(canPropose: true)
-        let before = store.state.rules
-        let arguments: [String: Any] = ["target_id": try await targetID(tools, 1), "scope": "destination", "action": "proxy", "reason": "IPv6\n不通"]
-        await #expect(throws: AgentToolError.self) { _ = try await tools.call("propose_rule", arguments, access: AgentAccess(), client: "t") }
+    /// 扮演扩展:等到请求就按 `reply` 回答。
+    private func extensionReplies(_ store: Store, _ reply: @escaping @MainActor (TargetCheck) -> TargetCheck.Result) -> Task<TargetCheck?, Never> {
+        Task { @MainActor in
+            while store.state.agentChecks.isEmpty {
+                if Task.isCancelled { return nil }
+                await Task.yield()
+            }
+            guard let check = store.state.agentChecks.values.first else { return nil }
+            store.dispatch(.targetCheckReceived(id: check.id, reply(check)))
+            return check
+        }
+    }
+
+    private func tools(_ store: Store, isStopped: Bool = false) -> AgentTools {
+        AgentTools(store: store, isStopped: { isStopped }, checkTimeout: .milliseconds(400), localNetwork: { LocalNetwork() })
+    }
+
+    private static let failed = RouteTrial(failure: ConnectionFailure(step: .proxyTarget, cause: .timeout, at: "vpn.secret-proxy.net:9099"))
+    private static let refusedDirect = RouteTrial(failure: ConnectionFailure(step: .directConnect, cause: .unreachable))
+
+    private func check(_ tools: AgentTools, _ id: String) async throws -> [String: Any] {
+        try await tools.call("check_target", ["target_id": id], access: AgentAccess(), client: "t")
+    }
+
+    @Test("该走代理的:只请求走代理,不许直连;代理不通也不给直连建议") func neverDirect() async throws {
+        let store = makeStore(), tools = tools(store), id = try await targetID(tools)
+        let reply = extensionReplies(store) { _ in .init(rule: .proxied, trial: Self.failed) }
+        let result = try await check(tools, id)
+        #expect(await reply.value?.mayGoDirect == false)
+        #expect(result["verdict"] as? String == "proxy_cannot_reach_target" && result["may_propose_proxy_rule"] as? Bool == false)
+        #expect(!json(result).contains("secret"))
+        for action in ["direct", "proxy", "block"] {
+            await #expect(throws: AgentToolError.self, "\(action)") {
+                _ = try await tools.call("propose_rule", ["target_id": id, "scope": "app", "action": action, "reason": "x"],
+                                         access: AgentAccess(canPropose: true), client: "t")
+            }
+        }
+    }
+
+    @Test("发出请求好几秒没回应的单独列出,不算正常,也能查") func awaitingReply() async throws {
+        func entry(_ id: String, age: TimeInterval, down: Int64 = 0) -> ConnectionLogEntry {
+            ConnectionLogEntry(id: id, processID: ProcessID("com.slow"), host: "\(id).example.com", port: 443, rule: .proxied, proxyKind: .socks5,
+                               phase: .opened, bytesUp: 80, bytesDown: down, openedAt: Date(timeIntervalSinceNow: -age), insight: ConnectionInsight())
+        }
+        var state = makeStore().state
+        let id = ProcessID("com.slow")
+        state.processes[id] = MonitoredProcess(id: id, displayName: "Slow", executablePath: "/x")
+        state.connectionLog = [entry("stuck", age: 20), entry("new", age: 1), entry("fine", age: 20, down: 9)]
+        let store = Store(initialState: state), tools = tools(store)
+        let result = try await tools.call("diagnose_app", ["app": "com.slow"], access: AgentAccess(), client: "t")
+        let waiting = try #require(result["no_reply_yet"] as? [[String: Any]])
+        #expect(waiting.count == 1 && result["working_destinations"] as? Int == 2)
+        #expect(json(try await tools.call("list_problem_apps", [:], access: AgentAccess(), client: "t")).contains("com.slow"))
+        let reply = extensionReplies(store) { _ in .init(rule: .proxied, trial: Self.failed) }
+        #expect(try await check(tools, try #require(waiting[0]["target_id"] as? String))["verdict"] as? String == "proxy_cannot_reach_target")
+        #expect(await reply.value?.host == "stuck.example.com")
+    }
+
+    @Test("扩展没回应就说没回应,不下别的结论;没接管时不试连") func noAnswer() async throws {
+        let store = makeStore(), tools = tools(store)
+        #expect(try await check(tools, try await targetID(tools))["verdict"] as? String == "extension_no_answer")
+        #expect(store.state.agentChecks.isEmpty)
+        let stopped = self.tools(store, isStopped: true)
+        #expect(try await check(stopped, try await targetID(stopped))["verdict"] as? String == "appidge_not_ready")
+    }
+
+    @Test("直连不行、代理行才能建议;用户点头才加规则") func proposals() async throws {
+        let store = makeStore(), tools = tools(store), can = AgentAccess(canPropose: true), before = store.state.rules
+        let target = try await targetID(tools, 1)
+        let arguments: [String: Any] = ["target_id": target, "scope": "destination", "action": "proxy", "reason": "IPv6\n不通"]
+        await #expect(throws: AgentToolError.self, "还没查") { _ = try await tools.call("propose_rule", arguments, access: can, client: "t") }
+        let reply = extensionReplies(store) { _ in .init(rule: .direct, trial: Self.refusedDirect, proxied: RouteTrial(replied: true)) }
+        #expect(try await check(tools, target)["verdict"] as? String == "direct_fails_proxy_works")
+        #expect(await reply.value?.mayGoDirect == true)
+        await #expect(throws: AgentToolError.self, "只看") { _ = try await tools.call("propose_rule", arguments, access: AgentAccess(), client: "t") }
         let id = try #require(try await tools.call("propose_rule", arguments, access: can, client: "Codex")["proposal_id"] as? String)
         #expect(store.state.rules == before, "还没确认")
         #expect(tools.proposals.first.map { [$0.host, $0.reason, $0.client] } == ["2a00:1450::1", "IPv6 不通", "Codex"])
         tools.resolve(id, accept: true)
         tools.resolve(id, accept: false)
-        #expect(store.state.rules.first?.hostPattern == "2a00:1450::1" && store.state.rules.dropFirst() == before[...])
+        #expect(store.state.rules.first?.hostPattern == "2a00:1450::1" && store.state.rules.first?.action == .proxied)
+        #expect(store.state.rules.dropFirst() == before[...])
         #expect(try await tools.call("get_proposal", ["proposal_id": id], access: can, client: "t")["status"] as? String == "accepted")
+        await #expect(throws: AgentToolError.self, "已有同样的规则") { _ = try await tools.call("propose_rule", arguments, access: can, client: "t") }
     }
 
-    @Test("拒绝就什么都不变;不能借建议改用户已有的规则;待确认的有上限") func limits() async throws {
-        let store = makeStore(), tools = AgentTools(store: store, isStopped: { false }), can = AgentAccess(canPropose: true)
-        let before = store.state.rules
-        var arguments: [String: Any] = ["target_id": try await targetID(tools), "scope": "destination", "action": "direct", "reason": "x"]
-        await #expect(throws: AgentToolError.self) { _ = try await tools.call("propose_rule", arguments, access: can, client: "t") }
-        arguments["scope"] = "app"
+    @Test("拒绝就什么都不变;待确认的有上限") func limits() async throws {
+        let store = makeStore(), tools = tools(store), can = AgentAccess(canPropose: true), before = store.state.rules
+        let target = try await targetID(tools, 1)
+        _ = extensionReplies(store) { _ in .init(rule: .direct, trial: Self.refusedDirect, proxied: RouteTrial(replied: true)) }
+        _ = try await check(tools, target)
+        let arguments: [String: Any] = ["target_id": target, "scope": "app", "action": "proxy", "reason": "x"]
         for _ in 0..<3 { _ = try await tools.call("propose_rule", arguments, access: can, client: "t") }
         await #expect(throws: AgentToolError.self) { _ = try await tools.call("propose_rule", arguments, access: can, client: "t") }
         for proposal in tools.proposals { tools.resolve(proposal.id, accept: false) }
         #expect(store.state.rules == before)
-        arguments["action"] = "block"
-        await #expect(throws: AgentToolError.self) { _ = try await tools.call("propose_rule", arguments, access: can, client: "t") }
-    }
-
-    @Test("对比走法:结果回来就给;没人回应会超时;没接管时直接说") func routeTest() async throws {
-        let store = makeStore(), tools = AgentTools(store: store, isStopped: { false }, checkTimeout: .milliseconds(400))
-        let id = try await targetID(tools)
-        await #expect(throws: AgentToolError.self) { _ = try await tools.call("test_route", ["target_id": id], access: AgentAccess(), client: "t") }
-        #expect(store.state.agentChecks.isEmpty)
-        let failure = ConnectionFailure(step: .proxyTarget, cause: .timeout, at: "vpn.secret-proxy.net:9099")
-        let answer = Task { @MainActor in
-            while store.state.agentChecks.isEmpty { await Task.yield() }
-            for id in store.state.agentChecks.keys {
-                store.dispatch(.routeCheckReceived(id: id, direct: RouteTrial(replied: true, millis: 5),
-                                                   proxied: RouteTrial(failure: failure)))
-            }
-        }
-        let result = json(try await tools.call("test_route", ["target_id": id], access: AgentAccess(), client: "t"))
-        await answer.value
-        #expect(result.contains("replied") && result.contains("timeout") && !result.contains("secret"))
-        let stopped = AgentTools(store: store, isStopped: { true })
-        await #expect(throws: AgentToolError.self) {
-            _ = try await stopped.call("test_route", ["target_id": try await targetID(stopped)], access: AgentAccess(), client: "t")
-        }
     }
 }
 
@@ -147,6 +241,30 @@ private func json(_ object: Any) -> String {
         #expect(replies.contains { $0.contains("diagnose_app") } && replies.contains { $0.contains("takeover") })
         let config = try #require(try JSONSerialization.jsonObject(with: Data(connect.config.utf8)) as? [String: [String: [String: Any]]])
         #expect(config["mcpServers"]?["appidge"]?["args"] as? [String] == ["-U", path])
+    }
+
+    @Test("应用标识带引号时不放进终端命令") func unsafeIdentifier() {
+        for bad in ["a'; rm -rf ~; '", "a\"b", "a\\nb", "a\nb"] {
+            let command = AgentConnect(socketPath: "/tmp/x", tool: "diagnose_app", arguments: ["app": bad]).direct
+            #expect(!command.contains(bad) && command.contains("get_status"))
+        }
+        #expect(AgentConnect(socketPath: "/tmp/x", tool: "diagnose_app", arguments: ["app": "微信 2.0"]).direct.contains(#"{"app":"微信 2.0"}"#))
+    }
+
+    @Test("「MCP 分析」的提示词里那条命令,照抄就能查到这条连接") func recordCommand() async throws {
+        let store = makeStore(), (center, path) = try center(store)
+        center.setEnabled(true)
+        defer { center.stop() }
+        let id = center.share(store.state.connectionLog[0])
+        let connect = AgentConnect(socketPath: path, tool: "diagnose_connection", arguments: ["record_id": id])
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-f", "-c", connect.direct]
+        process.standardOutput = output
+        try process.run()
+        var replies: [String] = []
+        for try await line in output.fileHandleForReading.bytes.lines { replies.append(line) }
+        #expect(replies.contains { $0.contains("*.bank.com") && $0.contains("proxyTarget") })
     }
 
     /// 和真实的 AI 工具一样,用系统自带的 nc 接进来。

@@ -26,6 +26,9 @@ struct LiveCellContent: Equatable {
     }
     /// 悬停提示;nil 时显示整格全文(列窄被截断时有用)。
     var tooltip: String?
+    /// 列可点、但这一格眼下点了没用(已经拦截)时设为 false。
+    var isClickable = true
+    var isPressable: Bool { isClickable && (toggle != nil || !plainText.isEmpty) }
 
     init(
         _ text: String, color: NSColor = Theme.ink, icon: NSImage? = nil, iconTint: NSColor? = nil,

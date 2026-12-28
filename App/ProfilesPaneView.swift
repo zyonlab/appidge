@@ -33,8 +33,8 @@ struct ProfilesPaneView: View {
                                 ? Color.accentColor : Color.secondary)
                         Text(profile.name)
                         Spacer()
-                        Button("载入") { Task { await model.load(name: profile.name) } }
-                        Button("删除", role: .destructive) { Task { await model.delete(name: profile.name) } }
+                        Button("载入") { Task { await model.load(name: profile.name) } }.clickable()
+                        Button("删除", role: .destructive) { Task { await model.delete(name: profile.name) } }.clickable()
                     }
                 }
             }
@@ -52,6 +52,7 @@ struct ProfilesPaneView: View {
                         newName = ""
                     }
                 }
+                .clickable()
                 .disabled(trimmedName.isEmpty)
             }
         }

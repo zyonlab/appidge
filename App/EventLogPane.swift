@@ -7,6 +7,8 @@ import AppFeature
 /// 默认收成一行,显示最近一件事;逐条连接的原始日志仍在磁盘上,用右侧按钮定位。
 struct EventLogPane: View {
     var store: Store
+    /// 右侧被详情抽屉盖住多宽。
+    let covered: CGFloat
     /// 点一条事件 → 活动表只看这个应用。
     let onShowApp: (String) -> Void
     @AppStorage("eventLogExpanded") private var isExpanded = false
@@ -59,7 +61,7 @@ struct EventLogPane: View {
                 .frame(height: 26)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain).clickable()
             LiveLine(store: store) { store in
                 let count = EventText.pendingCount(store)
                 return LiveCellContent(
@@ -78,7 +80,7 @@ struct EventLogPane: View {
                 .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)
             }
             Button(action: revealRawLog) { Label("原始日志", systemImage: "folder") }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain).clickable()
                 .foregroundStyle(.theme(Theme.muted))
                 .help("在访达中打开逐条连接的原始日志（JSONL）")
         }
@@ -97,9 +99,12 @@ struct EventLogPane: View {
                 },
                 LiveColumn(id: "action", title: "", width: 88, minWidth: 88, maxWidth: 88, isVolatile: true) { event, store in
                     guard event.isNotable else { return LiveCellContent("") }
-                    return EventText.isBlocked(event, store.state)
-                        ? LiveCellContent(String(localized: "已拦截"), color: Theme.block, icon: SymbolCache.image("nosign"), iconTint: Theme.block)
-                        : LiveCellContent(String(localized: "拦截"), icon: SymbolCache.image("nosign"), iconTint: Theme.block, pill: Theme.field)
+                    if EventText.isBlocked(event, store.state) {
+                        var done = LiveCellContent(String(localized: "已拦截"), color: Theme.block, icon: SymbolCache.image("nosign"), iconTint: Theme.block)
+                        done.isClickable = false
+                        return done
+                    }
+                    return LiveCellContent(String(localized: "拦截"), icon: SymbolCache.image("nosign"), iconTint: Theme.block, pill: Theme.field)
                 } onClick: { event, store in
                     guard event.isNotable, !EventText.isBlocked(event, store.state) else { return }
                     store.dispatch(.addMatchRule(ProxyMatchRule(
@@ -112,6 +117,7 @@ struct EventLogPane: View {
             allowsMultipleSelection: false,
             showsHeader: false,
             emptyMessage: String(localized: "还没有事件。新应用第一次联网、连接被拦截、往一处发出超过 50 MB 时会记在这里。"),
+            covered: covered,
             onOpen: { onShowApp($0.processID.value) },
             rowHeight: 34
         ))

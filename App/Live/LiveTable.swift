@@ -31,6 +31,10 @@ struct LiveTableConfiguration<Row: Identifiable & Equatable> where Row.ID: Hasha
     var emptyMessage = ""
     var menu: (@MainActor ([Row]) -> NSMenu?)?
     var onSelect: (@MainActor (Set<Row.ID>) -> Void)?
+    /// 点一行就打开详情 → 整行显示小手。
+    var opensOnSelect = false
+    /// 右侧被抽屉盖住多宽:那里露不出表格,不显示小手。
+    var covered: CGFloat = 0
     /// 双击或按回车。
     var onOpen: (@MainActor (Row) -> Void)?
     /// 按删除键。
@@ -58,8 +62,10 @@ struct LiveTable<Row: Identifiable & Equatable>: NSViewRepresentable where Row.I
     }
 
     func updateNSView(_ view: LiveTableView<Row>, context: Context) {
+        let wasCovered = view.configuration.covered
         view.configuration = configuration
         view.refresh()
+        if configuration.covered != wasCovered { view.updateCursors() }
         if let selection { view.select(selection) }
     }
 }
@@ -102,7 +108,7 @@ where Row.ID: Hashable {
         table.backgroundColor = .clear
         table.usesAutomaticRowHeights = false
         table.gridStyleMask = []
-        if !configuration.showsHeader { table.headerView = nil }
+        table.headerView = configuration.showsHeader ? SkyHeaderView(frame: table.headerView?.frame ?? .zero) : nil
         if configuration.onMove != nil {
             table.registerForDraggedTypes([Self.rowType])
             table.draggingDestinationFeedbackStyle = .gap
@@ -129,6 +135,7 @@ where Row.ID: Hashable {
             guard let self, rows.indices.contains(row) else { return }
             configuration.onOpen?(rows[row])
         }
+        table.clickableRects = { [weak self] in self?.clickableRects() ?? [] }
         table.deleteHandler = { [weak self] in
             guard let self, let onDelete = configuration.onDelete else { return false }
             let targets = table.selectedRowIndexes.filter(rows.indices.contains).map { rows[$0] }
@@ -158,7 +165,7 @@ where Row.ID: Hashable {
         guard rows.indices.contains(row), table.tableColumns.indices.contains(position),
               let column = column(table.tableColumns[position]), let onClick = column.onClick else { return false }
         let content = column.content(rows[row], store)
-        guard content.toggle != nil || !content.plainText.isEmpty else { return false }
+        guard content.isPressable else { return false }
         (table.view(atColumn: position, row: row, makeIfNecessary: false) as? LiveCell)?.willPress()
         onClick(rows[row], store)
         return true
@@ -190,6 +197,7 @@ where Row.ID: Hashable {
             let selected = selectedIDs
             rows = next
             table.reloadData()
+            updateCursors()
             select(selected)
         case .changes(let removed, let inserted, let updated):
             apply(next, removed: removed, inserted: inserted)
@@ -213,7 +221,10 @@ where Row.ID: Hashable {
         let selected = selectedIDs
         let countChanged = next.count != rows.count
         rows = next
-        if countChanged { table.noteNumberOfRowsChanged() }
+        if countChanged {
+            table.noteNumberOfRowsChanged()
+            updateCursors()
+        }
         select(selected)
         if !atTop, shift != 0 {
             var origin = scroll.contentView.bounds.origin
@@ -239,7 +250,9 @@ where Row.ID: Hashable {
             guard let column = column(item), !volatileOnly || column.isVolatile else { continue }
             for index in indexes where index < rows.count {
                 guard let cell = table.view(atColumn: position, row: index, makeIfNecessary: false) as? LiveCell else { continue }
-                cell.show(column.content(rows[index], store))
+                let content = column.content(rows[index], store)
+                if column.onClick != nil, content.isPressable != cell.content.isPressable { updateCursors() }
+                cell.show(content)
             }
         }
     }
@@ -366,7 +379,33 @@ where Row.ID: Hashable {
     }
 }
 
+extension LiveTableView {
+    /// 小手的区域变了(行数、能不能点、抽屉开合),让系统重新来要。
+    func updateCursors() {
+        guard let window else { return }
+        window.invalidateCursorRects(for: table)
+        if let header = table.headerView as? SkyHeaderView {
+            header.covered = configuration.covered
+            window.invalidateCursorRects(for: header)
+        }
+    }
+}
+
 private extension LiveTableView {
+    /// 整行可点时给所有行,否则只给点了有用的格子;都不超出看得见的范围。
+    func clickableRects() -> [NSRect] {
+        var visible = table.visibleRect
+        visible.size.width -= configuration.covered
+        let shown = visibleRange
+        guard let first = shown.first, let last = shown.last else { return [] }
+        if configuration.opensOnSelect { return [table.rect(ofRow: first).union(table.rect(ofRow: last)).intersection(visible)] }
+        return table.tableColumns.enumerated().flatMap { position, item -> [NSRect] in
+            guard let column = column(item), column.onClick != nil else { return [] }
+            return shown.filter { column.content(rows[$0], store).isPressable }
+                .map { table.frameOfCell(atColumn: position, row: $0).intersection(visible) }
+        }
+    }
+
     /// 右键改完,改到的行里那枚胶囊弹一下:看得见改的是谁。
     func acknowledge(_ ids: Set<Row.ID>) {
         Motion.tap()

@@ -66,6 +66,16 @@ public final class AgentCenter {
         defaults.set(access.showsHosts, forKey: "agent.showsHosts")
     }
 
+    /// 用户选中一条连接交给 AI;返回写进提示词的编号。
+    public func share(_ entry: ConnectionLogEntry) -> String { tools.share(entry) }
+
+    /// 写进提示词的应用名和标识。它们来自外部程序,去掉换行和控制字符。
+    public func name(of app: ProcessID) -> String { tools.name(app) }
+    public func identifier(of app: ProcessID) -> String { HostMask.clean(app.value, limit: 200) }
+
+    /// 清除记录时一起忘掉选过的连接。
+    public func forgetRecords() { tools.forgetRecords() }
+
     public func resolve(_ proposal: AgentProposal, accept: Bool) {
         tools.resolve(proposal.id, accept: accept)
         proposals = tools.proposals

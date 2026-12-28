@@ -81,7 +81,7 @@ struct MatchRuleSheet: View {
                             Text(verbatim: "\(server.host):\(server.port)").tag(ProxyServerID?.some(server.id))
                         }
                     }
-                    .labelsHidden()
+                    .labelsHidden().clickable()
                 }
             }
             if copying != nil {
@@ -175,7 +175,7 @@ struct AppMenu<Extra: View>: View {
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).clickable()
         .menuIndicator(.hidden)
     }
 }

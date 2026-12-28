@@ -60,8 +60,8 @@ struct LicenseSettingsView: View {
             }
         }
         HStack(spacing: 8) {
-            Button("刷新校验") { store.dispatch(.licenseValidateRequested(now: Date())) }
-            Button("本机停用", role: .destructive) { store.dispatch(.licenseDeactivateRequested) }
+            Button("刷新校验") { store.dispatch(.licenseValidateRequested(now: Date())) }.clickable()
+            Button("本机停用", role: .destructive) { store.dispatch(.licenseDeactivateRequested) }.clickable()
         }
         .controlSize(.small)
         .disabled(store.state.licensePhase == .validating || store.state.licensePhase == .deactivating)
@@ -85,10 +85,10 @@ struct LicenseSettingsView: View {
         if canRevalidate || !LicenseBuildConfig.checkoutURL.isEmpty {
             HStack(spacing: 8) {
                 if !LicenseBuildConfig.checkoutURL.isEmpty {
-                    Button("购买许可证") { store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL)) }
+                    Button("购买许可证") { store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL)) }.clickable()
                 }
                 if canRevalidate {
-                    Button("重新校验") { store.dispatch(.licenseValidateRequested(now: Date())) }
+                    Button("重新校验") { store.dispatch(.licenseValidateRequested(now: Date())) }.clickable()
                 }
             }
         }
@@ -192,7 +192,7 @@ struct LicenseGateView: View {
             }
 
             Button("打开设置与恢复工具") { openSettings() }
-                .buttonStyle(.link)
+                .buttonStyle(.link).clickable()
         }
         .buttonStyle(SkyButtonStyle(height: 30))
         .padding(40)

@@ -18,7 +18,8 @@ enum ProxyDialer {
         route: ResolvedRoute,
         to target: ProxyTarget,
         directEndpoint: Network.NWEndpoint,
-        roundRobin: RoundRobinSelector
+        roundRobin: RoundRobinSelector,
+        warm: WarmPool<NWConnectionByteStream>
     ) async throws -> (connection: NWConnection, usedServer: ProxyServerDTO?) {
         switch route {
         case .direct:
@@ -26,17 +27,17 @@ enum ProxyDialer {
         case .unavailable:
             throw ProxyStrategyError.noProxies
         case .single(let server):
-            return (try await openSingleTunnel(to: target, via: server), server)
+            return (try await openSingleTunnel(to: target, via: server, warm: warm), server)
         case .failover(let servers):
             // 按序尝试,首个握手成功的胜出;全失败抛最后一个错。后面还有候选时用更短的限时,早点换。
             return try await FailoverConnector.connect(proxies: servers) { server in
                 let limits: ProxyTunnel.Limits = server.id == servers.last?.id ? .standard : .hasFallback
-                return (try await openSingleTunnel(to: target, via: server, limits: limits), server)
+                return (try await openSingleTunnel(to: target, via: server, limits: limits, warm: warm), server)
             }
         case .loadBalance(let servers):
             let index = await roundRobin.next(count: servers.count) ?? 0
             let picked = servers[index]
-            return (try await openSingleTunnel(to: target, via: picked), picked)
+            return (try await openSingleTunnel(to: target, via: picked, warm: warm), picked)
         case .chain(let servers):
             let stream = try await ProxyTunnel.establishChain(servers, toHost: target.host, port: target.port) {
                 NWConnectionByteStream(proxyServer: $0)
@@ -47,19 +48,18 @@ enum ProxyDialer {
 
     /// 拨一台上游 + 按其协议做隧道握手(限时、失败必关,见 ``ProxyTunnel``)。
     private static func openSingleTunnel(
-        to target: ProxyTarget, via server: ProxyServerDTO, limits: ProxyTunnel.Limits = .standard
+        to target: ProxyTarget, via server: ProxyServerDTO, limits: ProxyTunnel.Limits = .standard,
+        warm: WarmPool<NWConnectionByteStream>
     ) async throws -> NWConnection {
-        let stream = NWConnectionByteStream(proxyServer: server)
-        try await ProxyTunnel.establish(through: server, toHost: target.host, port: target.port, over: stream, limits: limits)
-        return stream.tunnelConnection
+        try await warm.dial(server, toHost: target.host, port: target.port, limits: limits).tunnelConnection
     }
 
     /// 直连目的地并挂起到 `.ready`(或失败)。返回时连接已可读写。
     ///
     /// **绝不能继承系统代理**:继承了,轻则标着直连却进了系统代理,重则代理解析递归绕死
-    /// (5a7ad53 那次 CPU 100% 事故)。见 `NWParameters.ignoringSystemProxy`。
+    /// (5a7ad53 那次 CPU 100% 事故)。见 `NWParameters.forwarding`。
     static func openDirect(to endpoint: Network.NWEndpoint) async throws -> NWConnection {
-        let stream = NWConnectionByteStream(connection: NWConnection(to: endpoint, using: .ignoringSystemProxy(.tcp)))
+        let stream = NWConnectionByteStream(connection: NWConnection(to: endpoint, using: .forwarding))
         try await ProxyTunnel.connectDirect(stream)
         return stream.tunnelConnection
     }

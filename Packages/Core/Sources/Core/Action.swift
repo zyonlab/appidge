@@ -46,7 +46,8 @@ public enum Action: Sendable, Equatable {
     /// 用户做完了出错的操作:挑出没连成的目标去对比两种走法。
     case finishAppCheck
     /// AI 助手请求对比一个目标的两种走法;看完结果后清掉。
-    case agentCheckRequested(RouteCheck)
+    case agentCheckRequested(TargetCheck)
+    case targetCheckReceived(id: String, TargetCheck.Result)
     case agentCheckFinished(id: String)
     case routeCheckReceived(id: String, direct: RouteTrial, proxied: RouteTrial?)
     /// 扩展迟迟没回(旧版本不认识这个请求)。`startedAt` 认准是哪一次排查。

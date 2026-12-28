@@ -57,7 +57,7 @@ struct TrialPromptView: View {
                 buttons(showContinue: false)
             case .notInTrial:
                 // 已购买/吊销等——不应到达（调用方按相位决定是否弹）；给一个安全出口。
-                Button("继续") { close() }.keyboardShortcut(.defaultAction)
+                Button("继续") { close() }.clickable().keyboardShortcut(.defaultAction)
             }
         }
         .foregroundStyle(.theme(Theme.ink))
@@ -74,15 +74,16 @@ struct TrialPromptView: View {
                 Button("购买许可证") {
                     store.dispatch(.licensePurchaseRequested(checkoutURL: LicenseBuildConfig.checkoutURL))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedProminent).clickable()
             }
             Button("输入许可证…") {
                 openWindow(id: AppWindowID.manageLicense)
                 close()
             }
+            .clickable()
             if showContinue {
                 // 继续显眼且是默认动作：按 Return 直接继续，尽量少打扰。
-                Button("继续试用") { close() }
+                Button("继续试用") { close() }.clickable()
                     .keyboardShortcut(.defaultAction)
             }
         }

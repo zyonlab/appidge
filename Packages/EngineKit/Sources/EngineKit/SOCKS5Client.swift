@@ -309,10 +309,20 @@ public final class SOCKS5Connector: Sendable {
         port: UInt16,
         over stream: any ByteStream
     ) async throws -> SOCKS5BoundAddress {
+        try await greet(over: stream)
+        return try await request(toHost: host, port: port, over: stream)
+    }
+
+    /// 前半段:问好和认证,与目标无关,可以提前做。
+    public func greet(over stream: any ByteStream) async throws {
         try await stream.write(SOCKS5Handshake.greetingBytes(hasCredentials: username != nil))
         let method = try SOCKS5Handshake.parseMethodSelection(try await stream.read(exactly: 2))
         try await authenticateIfNeeded(method: method, over: stream)
+    }
 
+    /// 后半段:让代理去连目标。
+    @discardableResult
+    public func request(toHost host: String, port: UInt16, over stream: any ByteStream) async throws -> SOCKS5BoundAddress {
         try await stream.write(try SOCKS5Handshake.connectRequestBytes(host: host, port: port))
         return try await readConnectReply(over: stream)
     }

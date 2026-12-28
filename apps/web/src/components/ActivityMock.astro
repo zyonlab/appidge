@@ -1,6 +1,7 @@
 ---
 /**
- * 首页产品展示：Activity 界面的纯 HTML/CSS 1:1 复刻（对照已删除的 activity.webp 截图布局）。
+ * 首页产品展示：Activity 界面的纯 HTML/CSS 复刻，外观以 App 当前版本为准
+ * （App/MainWindow.swift、SkyHeader、ConnectionsTable、EventLogPane、StatusBar）。
  *
  * 硬约束（check-site.mjs 契约）：
  *  - 初始 16 行连接 + 日志 + 状态栏全部服务端渲染 —— 无 JS 也完整可看（渐进增强）。
@@ -75,14 +76,7 @@ const BADGE: Record<Rule, string> = {
 };
 
 const ST_CLOSED = '<span class="amock-st">Closed</span>';
-
-/** 匹配规则说明（日志尾部）：Direct 是默认规则(*)，Proxy/Block 是 per-app 规则 */
-const scopeOf = (p: Proc, dest: string, rule: Rule): string =>
-  rule === 'direct'
-    ? '* · * · Any port'
-    : rule === 'block'
-      ? `${p.id} · ${dest.split(':')[0]} · ${dest.split(':')[1]}`
-      : `${p.id} · * · Any port`;
+const ST_BLOCKED = '<span class="amock-st amock-st-block">Blocked</span>';
 
 /* —— 初始 16 行（服务端渲染；前 13 行全是 AI 工具 —— SSR 文本，SEO 关键词；
  * claude-code 的 datadog 遥测 Block 是卖点行；WeChat/git/Docker 殿后）—— */
@@ -95,6 +89,7 @@ interface Row {
   recv: string;
   sentB?: number;
   recvB?: number;
+  rate?: string;
 }
 
 const ROWS: Row[] = [
@@ -107,6 +102,7 @@ const ROWS: Row[] = [
     recvB: 88300,
     sent: '12.4 KB',
     recv: '86.2 KB',
+    rate: '2.1K/s',
   },
   { p: P.cursor, dest: 'api2.cursor.sh:443', rule: 'proxy', sent: '8.1 KB', recv: '64.7 KB' },
   { p: P.chatgpt, dest: 'chatgpt.com:443', rule: 'proxy', sent: '3.2 KB', recv: '21.9 KB' },
@@ -121,6 +117,7 @@ const ROWS: Row[] = [
     recvB: 432900000,
     sent: '82.0 KB',
     recv: '412.9 MB',
+    rate: '3.4K/s',
   },
   { p: P.windsurf, dest: 'server.codeium.com:443', rule: 'proxy', sent: '5.8 KB', recv: '40.2 KB' },
   { p: P.gemini, dest: 'generativelanguage.googleapis.com:443', rule: 'proxy', sent: '1.9 KB', recv: '14.6 KB' },
@@ -134,24 +131,18 @@ const ROWS: Row[] = [
   { p: P.docker, dest: 'registry-1.docker.io:443', rule: 'direct', sent: '396 bytes', recv: '232 bytes' },
 ];
 
-/** Active 行 SSR 计时文本 mm:ss（脚本 dur() 的同款格式） */
-const durText = (s: number): string =>
-  `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+/** 与 App 的 TrafficFormat.age 一致：分钟粒度 */
+const ageText = (s: number): string => (s < 60 ? 'just now' : `${Math.floor(s / 60)}m`);
 
-/* —— 初始日志。DOM 序新→旧：容器是 column-reverse（首个子元素渲染在底部），
- * 视觉上最新一条钉在可视底部，JS 用 afterbegin 追加即自动跟随滚动。 —— */
-const LOGRULE: Record<Rule, string> = {
-  proxy: '<span class="amock-lblue">Proxy · SOCKS5</span>',
-  direct: '<span class="amock-lok">Direct</span>',
-  block: '<span class="amock-lbad">Block</span>',
+/* —— 初始日志，新的在前。每行：时间 · 图标 · 应用 · 目标 · 走法 · 结果（同 App/EventLogRow.swift）—— */
+const ROUTE: Record<Rule, string> = {
+  proxy: '<span class="amock-l-proxy">Proxy · SOCKS5</span>&nbsp;· ',
+  direct: '<span class="amock-l-direct">Direct</span>&nbsp;· ',
+  block: '<span class="amock-l-block">Blocked</span>',
 };
 
 const logHtml = (t: string, p: Proc, dest: string, rule: Rule, state: string): string =>
-  `<div class="amock-ll"><span class="amock-lt">${t}</span> <span>${p.n}</span> <span class="amock-lmu">→</span> <span>${dest}</span> ${LOGRULE[rule]} ${
-    state === 'Active'
-      ? `<span class="amock-lmu">·</span> <span class="amock-lok">Active</span> <span class="amock-lmu">· Matched ${scopeOf(p, dest, rule)}</span>`
-      : `<span class="amock-lmu">· Closed · Matched ${scopeOf(p, dest, rule)}</span>`
-  }</div>`;
+  `<div class="amock-ll"><span class="amock-lt">${t}</span><i class="amock-picon ${p.c || 'amock-picon-plain'}">${p.L}</i><b>${p.n}</b><span class="amock-ld">${dest}</span>${ROUTE[rule]}${rule === 'block' ? '' : state}</div>`;
 
 const LOGS: string[] = [
   logHtml('12:19:32', P.cursor, 'api2.cursor.sh:443', 'proxy', 'Closed'),
@@ -187,36 +178,58 @@ const POOL = [
   pi(P.wechat, '198.51.100.24:80', 'proxy'),
 ];
 
-/* 状态栏初始值（与 SSR 文本一致，供 JS 接续爬升）；12:19:32 是虚拟时钟起点 */
-const UP0 = Math.round(502.3 * 1048576);
-const DOWN0 = Math.round(394.9 * 1048576);
+/* 状态栏「今天」的初始值（与 SSR 文本一致，供 JS 接续爬升）；12:19:32 是虚拟时钟起点 */
+const TODAY0 = Math.round(897.2 * 1048576);
+const PROXIED0 = Math.round(369.2 * 1048576);
 const T0 = 12 * 3600 + 19 * 60 + 32;
 const SORT_SVG =
-  '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2.2 4 5 6.8 7.8 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M5 1.5v7M2.4 6 5 8.6 7.6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* 地平线：今天每半小时发出的流量，到此刻（12:19，第 24 格）为止。形状算法同 SkyHeader.ridge() */
+const SENT = [2, 1, 1, 0, 0, 1, 0, 0, 1, 2, 1, 3, 6, 10, 18, 30, 52, 44, 63, 71, 58, 86, 100, 74, 40];
+const pts = SENT.map((v, i) => [(i + 0.5) * (1000 / 48), 100 - 34 * Math.sqrt(v / 100)]);
+pts.push([(SENT.length + 0.7) * (1000 / 48), 102]);
+const RIDGE = pts.reduce((d, [x, y], i) => {
+  if (i === 0) return `M0 104V${y.toFixed(1)}H${x.toFixed(1)}`;
+  const mid = ((pts[i - 1][0] + x) / 2).toFixed(1);
+  return `${d}C${mid} ${pts[i - 1][1].toFixed(1)} ${mid} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+}, '') + 'H1000V104Z';
 ---
 
 <div class="amock-viewport">
   <div class="amock" role="group" aria-label={title}>
-    <!-- 标题栏 -->
-    <div class="amock-titlebar">
-      <span class="amock-lights"><i></i><i></i><i></i></span>
-      <span class="amock-title">Activity</span>
-      <span class="amock-segwrap">
+    <!-- 天空 + 标题栏 -->
+    <div class="amock-sky">
+      <i class="amock-sun"></i>
+      <svg class="amock-ridge" viewBox="0 0 1000 104" preserveAspectRatio="none" aria-hidden="true"><path d={RIDGE}></path></svg>
+      <div class="amock-titlebar">
+        <span class="amock-lights"><i></i><i></i><i></i></span>
+        <span class="amock-title">Activity</span>
         <span class="amock-seg">
-          <span class="amock-seg-on">Activity</span><span>Apps</span><span>Rules</span><span>Proxy</span>
+          <span class="amock-on">Activity</span><span>Apps</span><span>Rules</span><span>Proxies</span>
         </span>
-      </span>
-      <span class="amock-winbtns">
-        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"
-          ><path
-            d="M8 2 14 5 8 8 2 5Zm-6 6 6 3 6-3M2 11l6 3 6-3"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.2"
-            stroke-linejoin="round"></path></svg
-        >
-        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"
-          ><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"
+        <span class="amock-winbtns">
+          <span>
+            <svg viewBox="0 0 18 16" width="17" height="15" aria-hidden="true"
+              ><path
+                d="M3 2l12 12M7 3.7A8 8 0 0 1 9 3.4c4 0 6.6 3 7.4 4.6a10 10 0 0 1-2.2 2.7M4.6 5A10 10 0 0 0 1.6 8c.8 1.6 3.4 4.6 7.4 4.6 1.1 0 2.1-.2 3-.6M7.3 6.500a2.3 2.3 0 0 0 3.2 3.2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.2"
+                stroke-linecap="round"></path></svg
+            >
+            Incognito
+          </span>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+            ><path
+              d="M8 2 14 5 8 8 2 5Zm-6 6 6 3 6-3M2 11l6 3 6-3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.2"
+              stroke-linejoin="round"></path></svg
+          >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+            ><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"
           ></circle><circle cx="8" cy="8" r="1.5" fill="currentColor"></circle><path
             d="M8 1.6v2.2M8 12.2v2.2M1.6 8h2.2M12.2 8h2.2M3.5 3.5l1.6 1.6M10.9 10.9l1.6 1.6M12.5 3.5l-1.6 1.6M5.1 10.9l-1.6 1.6"
             fill="none"
@@ -224,7 +237,8 @@ const SORT_SVG =
             stroke-width="1.3"
             stroke-linecap="round"></path></svg
         >
-      </span>
+        </span>
+      </div>
     </div>
 
     <!-- 过滤行 -->
@@ -235,11 +249,10 @@ const SORT_SVG =
           ></circle><path d="m9.2 9.2 3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"
           ></path></svg
         >
-        Filter connections (process / host)
+        Filter by app or host
       </span>
       <span class="amock-pill">Active only</span>
-      <span class="amock-trash">
-        <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"
+      <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"
           ><path
             d="M2.5 4h9M5.5 4V2.8h3V4M3.5 4l.6 8h5.8l.6-8M5.8 6.2v3.6M8.2 6.2v3.6"
             fill="none"
@@ -247,7 +260,6 @@ const SORT_SVG =
             stroke-width="1.1"
             stroke-linecap="round"></path></svg
         >
-      </span>
     </div>
 
     <!-- 连接表（初始 16 行 SSR；JS 只做增强） -->
@@ -255,12 +267,13 @@ const SORT_SVG =
       <table class="amock-table">
         <thead>
           <tr>
-            <th>Apps</th>
+            <th>App</th>
             <th>Destination</th>
-            <th>Duration / Stat… <Fragment set:html={SORT_SVG} /></th>
-            <th>Rule - Proxy</th>
+            <th>Status <Fragment set:html={SORT_SVG} /></th>
+            <th>Rule · Proxy</th>
             <th>Sent</th>
             <th>Received</th>
+            <th>Rate</th>
           </tr>
         </thead>
         <tbody id="amock-rows">
@@ -277,13 +290,16 @@ const SORT_SVG =
                 <td
                   set:html={
                     r.live !== undefined
-                      ? `<span class="amock-st amock-st-live"><i></i><span class="amock-dur">${durText(r.live)}</span></span>`
-                      : ST_CLOSED
+                      ? `<span class="amock-st amock-st-live"><span class="amock-dur">${ageText(r.live)}</span></span>`
+                      : r.rule === 'block'
+                        ? ST_BLOCKED
+                        : ST_CLOSED
                   }
                 />
                 <td set:html={BADGE[r.rule]} />
                 <td>{r.sent}</td>
                 <td>{r.recv}</td>
+                <td>{r.rate ?? '—'}</td>
               </tr>
             ))
           }
@@ -291,9 +307,7 @@ const SORT_SVG =
       </table>
     </div>
 
-    <div class="amock-split" aria-hidden="true"></div>
-
-    <!-- Log 面板 -->
+    <!-- 日志 -->
     <div class="amock-loghead">
       <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"
         ><path
@@ -305,30 +319,17 @@ const SORT_SVG =
           stroke-linejoin="round"></path></svg
       >
       <b>Log</b>
-      <span class="amock-count" id="amock-count">500</span>
-      <span class="amock-logact">
-        <span>
-          <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"
-            ><path
-              d="M1.8 3.2c0-.5.4-.9.9-.9h2.6l1.2 1.4h4.8c.5 0 .9.4.9.9v6.2c0 .5-.4.9-.9.9H2.7c-.5 0-.9-.4-.9-.9Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.1"
-              stroke-linejoin="round"></path></svg
-          >
-          Reveal in Finder
-        </span>
-        <span>
-          <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"
-            ><path
-              d="M2.5 4h9M5.5 4V2.8h3V4M3.5 4l.6 8h5.8l.6-8"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.1"
-              stroke-linecap="round"></path></svg
-          >
-          Clear
-        </span>
+      <span class="amock-scope"><span class="amock-on">All</span><span>Important</span></span>
+      <span class="amock-raw">
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"
+          ><path
+            d="M1.8 3.2c0-.5.4-.9.9-.9h2.6l1.2 1.4h4.8c.5 0 .9.4.9.9v6.2c0 .5-.4.9-.9.9H2.7c-.5 0-.9-.4-.9-.9Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.1"
+            stroke-linejoin="round"></path></svg
+        >
+        Raw Log
       </span>
     </div>
     <div class="amock-log" id="amock-log">
@@ -338,13 +339,15 @@ const SORT_SVG =
     <!-- 状态栏 -->
     <div class="amock-statusbar">
       <span class="amock-okdot"></span>
-      Engine OK
-      <span class="amock-sep">|</span>
-      <span>Active connections <span id="amock-conns">5</span></span>
-      <span class="amock-totals">
-        <span id="amock-up">↑ 502.3 MB</span>
-        <span id="amock-down">↓ 394.9 MB</span>
-      </span>
+      Routing traffic
+      <span class="amock-sep"></span>
+      <span>127.0.0.1:1080 <em>5 ms</em></span>
+      <em class="amock-today" id="amock-today">Today 897.2 MB · Proxy 369.2 MB</em>
+      <span class="amock-sep"></span>
+      <span><span id="amock-conns">5</span> connections</span>
+      <span class="amock-sep"></span>
+      <span class="amock-rate"><i>↑</i> <span id="amock-up">1.8K/s</span></span>
+      <span class="amock-rate"><i>↓</i> <span id="amock-down">6.4K/s</span></span>
     </div>
 
     {/* 规则菜单：复刻 App/ConnectionsTable.swift 连接表右键菜单（英文文案取自 String Catalog：
@@ -355,8 +358,7 @@ const SORT_SVG =
       <div class="amock-menu-sep" aria-hidden="true"></div>
       <button type="button" role="menuitemradio" aria-checked="false" data-r="proxy">Proxy</button>
       <button type="button" role="menuitemradio" aria-checked="false" data-r="direct">Direct</button>
-      <button type="button" role="menuitemradio" aria-checked="false" data-r="block" class="amock-menu-red"
-        >Block</button
+      <button type="button" role="menuitemradio" aria-checked="false" data-r="block">Block</button
       >
     </div>
   </div>
@@ -368,65 +370,66 @@ const SORT_SVG =
     片段模板（amock-proc/amock-badge/amock-ll）与 frontmatter 构造保持一致，改动需同步。
     维护说明（脚本随 HTML 内联进产物，为控制体积不带注释，逻辑速览）：
     - live[]：活跃行登记（含 SSR 里带 data-sec 的行）；封顶 5 行，新增前先收掉最老的。
-    - 每 1s：计时递增 + 字节缓慢增长；每 1.5~3s 随机事件：
+    - 每 1s：时长（分钟粒度）+ 字节缓慢增长 + 速率；每 1.5~3s 随机事件：
       新连接（Block 即刻关闭、0 字节，与截图一致）/ 关闭活跃行 / 某行流量突增。
     - hidden=3：状态栏 Active connections 初值 5 = 3（视口外）+ 表内 2 行 Active。
-    - 日志追加于底部并自动滚动；"500" 计数随之递增；时钟是 12:19:32 起步的虚拟时钟。
+    - 日志新行插在最上面；时钟是 12:19:32 起步的虚拟时钟。
     - 菜单：左键/右键行 → 定位显示（钳在窗口内）；选择 → rules[进程] 覆盖 + 该进程全部行
       徽章切换 + Block 时收掉其活跃行 + spawn 一条按新规则判定的连接（写 Log）；
       Esc / 点外部关闭；再次打开按当前徽章态勾选。 */}
-<script is:inline define:vars={{ P, POOL, UP0, DOWN0, T0 }}>
-  // @ts-nocheck — P/POOL/UP0/DOWN0/T0 由 Astro define:vars 注入
+<script is:inline define:vars={{ P, POOL, TODAY0, PROXIED0, T0 }}>
+  // @ts-nocheck — P/POOL/TODAY0/PROXIED0/T0 由 Astro define:vars 注入
   (() => {
     const $ = (id) => document.getElementById(id);
     const body = $('amock-rows'), log = $('amock-log'), menu = $('amock-menu');
     if (!body || !log) return;
-    const cnt = $('amock-count'), conns = $('amock-conns'), upEl = $('amock-up'), dnEl = $('amock-down');
-    let up = UP0, dn = DOWN0, logN = 500;
+    const today = $('amock-today'), conns = $('amock-conns'), upEl = $('amock-up'), dnEl = $('amock-down');
+    let all = TODAY0, px = PROXIED0, up = 1843, dn = 6554;
     const hidden = 3, t0 = Date.now();
     const pad = (n) => String(n).padStart(2, '0');
     const clock = () => {
       const s = T0 + Math.round((Date.now() - t0) / 1000);
       return pad(Math.floor(s / 3600) % 24) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
     };
-    const dur = (s) => pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+    const age = (s) => (s < 60 ? 'just now' : Math.floor(s / 60) + 'm');
+    const rate = (n) => { const k = n / 1024; return k < 0.05 ? '—' : (k < 9.95 ? k.toFixed(1) : Math.round(k)) + 'K/s'; };
+    const count = (rule, n) => { all += n; if (rule === 'proxy') px += n; };
     const fb = (n) => (n < 1024 ? n + ' bytes' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
     const fmb = (n) => (n / 1048576).toFixed(1) + ' MB';
     const rnd = (n) => Math.floor(Math.random() * n);
     const CLOSED = '<span class="amock-st">Closed</span>';
-    const LIVE = '<span class="amock-st amock-st-live"><i></i><span class="amock-dur">00:00</span></span>';
+    const BLOCKED = '<span class="amock-st amock-st-block">Blocked</span>';
+    const LIVE = '<span class="amock-st amock-st-live"><span class="amock-dur">just now</span></span>';
     const badge = (r) => '<span class="amock-badge amock-badge-' + r + '">' + (r === 'proxy' ? 'Proxy · SOCKS5' : r === 'direct' ? 'Direct' : 'Block') + '</span>';
-    const lr = (r) => '<span class="amock-l' + (r === 'proxy' ? 'blue">Proxy · SOCKS5' : r === 'direct' ? 'ok">Direct' : 'bad">Block') + '</span>';
+    const lr = (r) => '<span class="amock-l-' + r + '">' + (r === 'proxy' ? 'Proxy · SOCKS5' : r === 'direct' ? 'Direct' : 'Blocked') + '</span>';
     const appHtml = (p) => '<span class="amock-proc"><i class="amock-picon ' + (p.c || 'amock-picon-plain') + '">' + p.L + '</i><b>' + p.n + '</b><span class="amock-bid">(' + p.id + ')</span></span>';
-    const scopeOf = (p) => (p.rule === 'direct' ? '* · * · Any port' : p.rule === 'block' ? p.id + ' · ' + p.dest.split(':')[0] + ' · ' + p.dest.split(':')[1] : p.id + ' · * · Any port');
     const ruleOf = (tr) => (tr.cells[3].innerHTML.match(/amock-badge-(proxy|direct|block)/) || [0, 'direct'])[1];
     const rules = {};
     const live = [];
     for (const tr of body.querySelectorAll('tr[data-sec]')) {
       const k = tr.dataset.p, dest = tr.cells[1].textContent, rule = ruleOf(tr);
-      live.push({ tr, k, sec: +tr.dataset.sec, sent: +tr.dataset.sent, recv: +tr.dataset.recv, n: P[k].n, dest, rule, scope: scopeOf({ id: P[k].id, dest, rule }) });
+      live.push({ tr, k, sec: +tr.dataset.sec, sent: +tr.dataset.sent, recv: +tr.dataset.recv, n: P[k].n, dest, rule });
     }
     const addLog = (o, active) => {
-      const tail = active
-        ? '<span class="amock-lmu">·</span> <span class="amock-lok">Active</span> <span class="amock-lmu">· Matched ' + o.scope + '</span>'
-        : '<span class="amock-lmu">· Closed · Matched ' + o.scope + '</span>';
-      log.insertAdjacentHTML('afterbegin', '<div class="amock-ll"><span class="amock-lt">' + clock() + '</span> <span>' + o.n + '</span> <span class="amock-lmu">→</span> <span>' + o.dest + '</span> ' + lr(o.rule) + ' ' + tail + '</div>');
+      const p = P[o.k];
+      log.insertAdjacentHTML('afterbegin', '<div class="amock-ll"><span class="amock-lt">' + clock() + '</span><i class="amock-picon ' + (p.c || 'amock-picon-plain') + '">' + p.L + '</i><b>' + p.n + '</b><span class="amock-ld">' + o.dest + '</span>' + lr(o.rule) + (o.rule === 'block' ? '' : '&nbsp;· ' + (active ? 'Active' : 'Closed')) + '</div>');
       while (log.children.length > 50) log.lastElementChild.remove();
-      logN += 1;
-      if (cnt) cnt.textContent = String(logN);
     };
-    const setNum = (o) => {
+    const setNum = (o, n) => {
       o.tr.cells[4].textContent = fb(o.sent);
       o.tr.cells[5].textContent = fb(o.recv);
+      o.tr.cells[6].textContent = rate(n);
     };
     const status = () => {
       if (conns) conns.textContent = String(hidden + live.length);
-      if (upEl) upEl.textContent = '↑ ' + fmb(up);
-      if (dnEl) dnEl.textContent = '↓ ' + fmb(dn);
+      if (upEl) upEl.textContent = rate(up);
+      if (dnEl) dnEl.textContent = rate(dn);
+      if (today) today.textContent = 'Today ' + fmb(all) + ' · Proxy ' + fmb(px);
     };
     const closeAt = (i) => {
       const o = live[i];
-      o.tr.cells[2].innerHTML = CLOSED;
+      o.tr.cells[2].innerHTML = o.rule === 'block' ? BLOCKED : CLOSED;
+      o.tr.cells[6].textContent = '—';
       o.tr.removeAttribute('data-sec');
       addLog(o, false);
       live.splice(i, 1);
@@ -435,12 +438,11 @@ const SORT_SVG =
       const on = p.rule !== 'block';
       if (on && live.length >= 5) closeAt(0);
       const sent = on ? 60 + rnd(700) : 0, recv = on ? 80 + rnd(900) : 0;
-      body.insertAdjacentHTML('afterbegin', '<tr data-p="' + p.k + '"' + (on ? ' data-sec="0"' : '') + '><td>' + appHtml(p) + '</td><td>' + p.dest + '</td><td>' + (on ? LIVE : CLOSED) + '</td><td>' + badge(p.rule) + '</td><td>' + (on ? fb(sent) : '0 KB') + '</td><td>' + (on ? fb(recv) : '0 KB') + '</td></tr>');
-      const o = { tr: body.firstElementChild, k: p.k, sec: 0, sent, recv, n: p.n, dest: p.dest, rule: p.rule, scope: scopeOf(p) };
+      body.insertAdjacentHTML('afterbegin', '<tr data-p="' + p.k + '"' + (on ? ' data-sec="0"' : '') + '><td>' + appHtml(p) + '</td><td>' + p.dest + '</td><td>' + (on ? LIVE : BLOCKED) + '</td><td>' + badge(p.rule) + '</td><td>' + (on ? fb(sent) : '0 KB') + '</td><td>' + (on ? fb(recv) : '0 KB') + '</td><td>—</td></tr>');
+      const o = { tr: body.firstElementChild, k: p.k, sec: 0, sent, recv, n: p.n, dest: p.dest, rule: p.rule };
       if (on) {
         live.unshift(o);
-        up += sent;
-        dn += recv;
+        count(p.rule, sent + recv);
       }
       while (body.children.length > 16) {
         const last = body.lastElementChild;
@@ -479,11 +481,8 @@ const SORT_SVG =
         for (let i = live.length - 1; i >= 0; i--) {
           const o = live[i];
           if (o.k !== k) continue;
+          o.rule = r;
           if (r === 'block') closeAt(i);
-          else {
-            o.rule = r;
-            o.scope = scopeOf({ id: P[k].id, dest: o.dest, rule: r });
-          }
         }
         spawn({ ...P[k], dest, rule: r });
         closeMenu();
@@ -510,16 +509,19 @@ const SORT_SVG =
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setInterval(() => {
+      up = 0;
+      dn = 0;
       for (const o of live) {
         o.sec += 1;
         const d = o.tr.querySelector('.amock-dur');
-        if (d) d.textContent = dur(o.sec);
+        if (d) d.textContent = age(o.sec);
         const ds = 40 + rnd(1800), dr = 80 + rnd(6500);
         o.sent += ds;
         o.recv += dr;
         up += ds;
         dn += dr;
-        setNum(o);
+        count(o.rule, ds + dr);
+        setNum(o, ds + dr);
       }
       status();
     }, 1000);
@@ -537,7 +539,8 @@ const SORT_SVG =
           o.recv += dr;
           up += ds;
           dn += dr;
-          setNum(o);
+          count(o.rule, ds + dr);
+          setNum(o, ds + dr);
         }
         status();
         schedule();

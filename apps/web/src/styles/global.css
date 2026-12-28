@@ -676,43 +676,102 @@ h2 {
   font-weight: 600;
 }
 
-/* ── ActivityMock：Activity 界面 1:1 复刻（替代原 activity.webp 截图）────────
- * 配色对照真实 App 的 macOS 浅色系统外观（systemBlue/Green/Red、灰阶），
- * 刻意脱离站点暖色 token —— 它扮演“产品截图”，不是站点 UI 的一部分。
- * 窄屏沿用 .proc-table-scroll 思路：整窗横向滚动，布局不重排。 */
+/* ── ActivityMock：Activity 界面复刻 ────────────────────────────────────────
+ * 颜色与尺寸取自 App/Theme.swift 的「白昼」配色和 App/SkyHeader.swift，改 App 外观时同步这里。
+ * 刻意脱离站点 token —— 它扮演“产品截图”，不是站点 UI 的一部分。
+ * 窄屏整窗横向滚动，布局不重排。 */
 .amock {
+  --a-ground: #fafcfe;
+  --a-header: #eef4fa;
+  --a-bar: #e4edf6;
+  --a-stripe: #f3f8fc;
+  --a-hover: #edf4fb;
+  --a-ink: #14204e;
+  --a-muted: #54618b;
+  --a-line: rgba(20, 32, 78, 0.11);
+  --a-field: rgba(20, 32, 78, 0.06);
+  --a-accent: #1f6fb8;
+  --a-ok: #14784f;
+  --a-proxy: #1a66ab;
+  --a-block: #bd2f4c;
+  --i-proxy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 11V6.6L2.4 2.6M6 6.6l3.6-4M2.2 5V2.4h2.6M7.2 2.4h2.6V5' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --i-direct: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 6h9M7 2.5 10.5 6 7 9.5' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --i-block: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 2.6l6.8 6.8M11 6A5 5 0 1 1 1 6a5 5 0 0 1 10 0Z' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  --i-closed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.7 6.2 5.4 8l3-3.8M11.2 6A5.2 5.2 0 1 1 .8 6a5.2 5.2 0 0 1 10.4 0Z' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   position: relative; /* 规则菜单(.amock-menu)的定位容器 */
-  background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  border-radius: 12px;
-  box-shadow: var(--shadow-strong);
+  background: var(--a-ground);
+  border: 1px solid rgba(20, 32, 78, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(20, 32, 78, 0.18);
   overflow: hidden;
   text-align: left;
-  color: #1d1d1f;
-  font-size: 12.5px;
-  line-height: 1.45;
+  color: var(--a-ink);
+  font-size: 13px;
+  line-height: 1.4;
   font-family: -apple-system, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-/* 标题栏：交通灯 + 标题 + 居中分段控件 + 右侧工具图标 */
+.amock svg {
+  display: block;
+  flex: none;
+}
+
+/* 天空：从左到右是今天的 0 点到 24 点，太阳停在此刻，地平线是每半小时发出的流量 */
+.amock-sky {
+  position: relative;
+  height: 104px;
+  background: linear-gradient(
+    90deg,
+    #c3cdec,
+    #d3cfea 14%,
+    #efd0d4 25%,
+    #fbdcc4 33%,
+    #dcedf6 42%,
+    #b3dcf5 54%,
+    #c6e5f6 65%,
+    #fbe2c2 75%,
+    #f6cdc6 83%,
+    #d5c9e6
+  );
+}
+
+.amock-sun {
+  position: absolute;
+  left: 51.3%;
+  top: 58px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: #fff3cf;
+}
+
+.amock-ridge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--a-ground);
+}
+
 .amock-titlebar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  background: #f6f5f4;
-  border-bottom: 1px solid #e3e2e1;
+  height: 52px;
+  padding: 0 14px 0 18px;
 }
 
 .amock-lights {
   display: flex;
-  gap: 7px;
-  flex: none;
+  gap: 8px;
 }
 
 .amock-lights i {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
 }
 
@@ -729,64 +788,69 @@ h2 {
 }
 
 .amock-title {
+  margin-left: 6px;
   font-size: 14px;
   font-weight: 700;
-  color: #111;
-  flex: none;
 }
 
-.amock-segwrap {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-}
-
+/* 居中于窗口，不受两侧宽度影响 */
 .amock-seg {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   gap: 2px;
-  font-size: 12px;
-  color: #3a3a3e;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.72);
+  font-weight: 500;
 }
 
 .amock-seg span {
-  padding: 3px 12px;
-  border-radius: 6px;
+  padding: 5px 16px;
+  border-radius: 99px;
   white-space: nowrap;
 }
 
-.amock-seg .amock-seg-on {
-  background: #e2e1e0;
+.amock-seg .amock-on,
+.amock-scope .amock-on {
+  background: var(--a-accent);
   font-weight: 600;
-  color: #1d1d1f;
+  color: #fff;
 }
 
 .amock-winbtns {
+  margin-left: auto;
   display: flex;
+  align-items: center;
   gap: 14px;
-  color: #58585c;
-  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.5);
 }
 
-.amock-winbtns svg {
-  display: block;
+.amock-winbtns span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 
-/* 过滤行：搜索占位 + Active only 胶囊 + 垃圾桶 */
+/* 过滤行 */
 .amock-filter {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 8px 14px;
-  border-bottom: 1px solid #eceae9;
+  height: 40px;
+  padding: 0 16px;
 }
 
 .amock-searchbox {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: #98989d;
-  font-size: 12.5px;
+  gap: 9px;
+  color: var(--a-muted);
   white-space: nowrap;
 }
 
@@ -794,26 +858,20 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid #d8d7d6;
-  border-radius: 99px;
-  padding: 2.5px 11px;
-  font-size: 11.5px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--a-field);
   font-weight: 500;
-  color: #2a2a2e;
   white-space: nowrap;
 }
 
 .amock-pill::before {
   content: "";
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #3a3a3e;
-}
-
-.amock-trash {
-  color: #86868b;
-  display: flex;
+  background: var(--a-ok);
 }
 
 /* 连接表 */
@@ -824,34 +882,29 @@ h2 {
 .amock-table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed; /* 固定布局:六列按比例分宽,桌面宽度下不出横向滚动 */
+  table-layout: fixed; /* 固定布局:各列按比例分宽,桌面宽度下不出横向滚动 */
   min-width: 780px;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .amock-table th {
-  text-align: left;
+  height: 28px;
+  padding: 0 4px 0 12px;
+  background: var(--a-header);
+  border-bottom: 1px solid var(--a-line);
+  color: var(--a-muted);
+  font-size: 12px;
   font-weight: 500;
-  font-size: 11.5px;
-  color: #3c3c40;
-  padding: 6px 10px;
-  border-bottom: 1px solid #e8e6e5;
-  border-left: 1px solid #efedec;
+  text-align: left;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.amock-table th:first-child {
-  border-left: none;
 }
 
 .amock-table th:nth-child(1) {
-  width: 30%;
+  width: 26%;
 }
 
 .amock-table th:nth-child(2) {
-  width: 23%;
+  width: 19.5%;
 }
 
 .amock-table th:nth-child(3) {
@@ -859,35 +912,45 @@ h2 {
 }
 
 .amock-table th:nth-child(4) {
-  width: 15.5%;
+  width: 16%;
+}
+
+.amock-table th:nth-child(5) {
+  width: 9.5%;
+}
+
+.amock-table th:nth-child(6) {
+  width: 10%;
 }
 
 .amock-table th svg {
+  display: inline-block;
   vertical-align: -1px;
-  margin-left: 3px;
-  color: #98989d;
+  margin-left: 4px;
 }
 
 .amock-table td {
-  padding: 4px 10px;
-  border-bottom: 1px solid #f1efee;
+  height: 31px;
+  padding: 0 4px 0 12px;
   white-space: nowrap;
-  vertical-align: middle;
   overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.amock-table tbody tr:nth-child(even) {
+  background: var(--a-stripe);
+}
+
+/* 已关闭的连接整行淡下去 */
+.amock-table tbody tr:not([data-sec]),
+.amock-table tbody tr:not([data-sec]) b {
+  color: var(--a-muted);
 }
 
 .amock-table td:nth-child(2) {
   font-family: var(--mono);
-  font-size: 11.5px;
-  color: #2a2a2e;
-  text-overflow: ellipsis;
-}
-
-.amock-table th:nth-child(n + 5),
-.amock-table td:nth-child(n + 5) {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: #3c3c40;
+  font-size: 12px;
 }
 
 .amock-proc {
@@ -898,13 +961,18 @@ h2 {
 }
 
 .amock-proc b {
-  font-weight: 500;
-  color: #1d1d1f;
+  font-weight: 400;
+}
+
+.amock-bid {
+  color: var(--a-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .amock-picon {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   border-radius: 5px;
   flex: none;
   display: grid;
@@ -916,10 +984,10 @@ h2 {
 
 .amock-picon-plain {
   background: #fff;
-  border: 1px solid #d8d7d6;
+  box-shadow: inset 0 0 0 1px rgba(20, 32, 78, 0.18);
 }
 
-/* 进程图标配色（按知名工具品牌近似色;体积考量:类名一次定义,行内不重复 style） */
+/* 进程图标配色（按知名工具品牌近似色;类名一次定义,行内不重复 style） */
 .amock-i-wc {
   background: #2dc100;
   color: #fff;
@@ -930,18 +998,8 @@ h2 {
   color: #fff;
 }
 
-.amock-i-py {
-  background: #3776ab;
-  color: #ffd94a;
-}
-
 .amock-i-git {
   background: #f05133;
-  color: #fff;
-}
-
-.amock-i-tg {
-  background: #2aabee;
   color: #fff;
 }
 
@@ -950,7 +1008,6 @@ h2 {
   color: #fff;
 }
 
-/* 二期:AI 工具进程图标配色 */
 .amock-i-ai {
   background: #1a1a1a;
   color: #fff;
@@ -971,38 +1028,98 @@ h2 {
   color: #fff;
 }
 
-/* 二期:连接行可点(左键/右键呼出规则菜单) */
+/* 连接行可点(左键/右键呼出规则菜单) */
 .amock tbody tr {
   cursor: pointer;
 }
 
-.amock tbody tr:hover td {
-  background: rgba(0, 0, 0, 0.035);
+.amock tbody tr:hover {
+  background: var(--a-hover);
 }
 
-/* 二期:规则菜单——复刻 macOS 上下文菜单(毛玻璃/圆角/勾选态),
- * 结构与文案对照 App/ConnectionsTable.swift 真实右键菜单 */
+/* 状态列与走法胶囊。图标用 mask 一次定义，颜色跟随文字，不逐行重复 SVG。 */
+.amock-st,
+.amock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.amock-st::before,
+.amock-badge::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  -webkit-mask: var(--i) center / contain no-repeat;
+  mask: var(--i) center / contain no-repeat;
+}
+
+.amock-st {
+  --i: var(--i-closed);
+}
+
+.amock-st-block {
+  --i: var(--i-block);
+  color: var(--a-block);
+}
+
+.amock-st-live {
+  color: var(--a-ok);
+}
+
+.amock-st-live::before {
+  width: 10px;
+  height: 10px;
+  margin: 0 1px;
+  border-radius: 50%;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.amock-badge {
+  height: 21px;
+  padding: 0 9px;
+  border-radius: 99px;
+  font-size: 12px;
+}
+
+.amock-badge-proxy {
+  --i: var(--i-proxy);
+  color: var(--a-proxy);
+  background: rgba(26, 102, 171, 0.12);
+}
+
+.amock-badge-direct {
+  --i: var(--i-direct);
+  color: var(--a-ok);
+  background: rgba(20, 120, 79, 0.12);
+}
+
+.amock-badge-block {
+  --i: var(--i-block);
+  color: var(--a-block);
+  background: rgba(189, 47, 76, 0.12);
+}
+
+/* 规则菜单——复刻 App/ConnectionsTable.swift 的右键菜单 */
 .amock-menu {
   position: absolute;
   z-index: 30;
   min-width: 238px;
   padding: 5px;
-  background: rgba(246, 246, 246, 0.9);
-  backdrop-filter: blur(24px) saturate(1.7);
-  -webkit-backdrop-filter: blur(24px) saturate(1.7);
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 10px;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.22),
-    0 2px 8px rgba(0, 0, 0, 0.1);
-  font-size: 13px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(20, 32, 78, 0.24);
 }
 
 .amock-menu-h {
   padding: 3px 10px 4px;
   font-size: 11px;
   font-weight: 600;
-  color: rgba(29, 29, 31, 0.5);
+  color: var(--a-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1011,7 +1128,7 @@ h2 {
 .amock-menu-sep {
   height: 1px;
   margin: 3px 8px;
-  background: rgba(0, 0, 0, 0.1);
+  background: var(--a-line);
 }
 
 .amock-menu button {
@@ -1021,10 +1138,10 @@ h2 {
   width: 100%;
   padding: 4px 10px 4px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: none;
   font: inherit;
-  color: #1d1d1f;
+  color: var(--a-ink);
   text-align: left;
   cursor: pointer;
 }
@@ -1043,225 +1160,120 @@ h2 {
 
 .amock-menu button:hover,
 .amock-menu button:focus-visible {
-  background: #007aff;
+  background: var(--a-accent);
   color: #fff;
   outline: none;
 }
 
-.amock-menu-red {
-  color: #e0383e;
-}
-
-.amock-bid {
-  color: #98989d;
-  font-size: 11.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 状态列：灰 ✓ Closed / 绿点 + 绿色计时。
- * ✓ 圈用伪元素而非行内 SVG —— 12 行重复图标省 ~4KB 产物体积。 */
-.amock-st {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #98989d;
-}
-
-.amock-st:not(.amock-st-live)::before {
-  content: "✓";
-  width: 13px;
-  height: 13px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border: 1px solid #bdbdc1;
-  border-radius: 50%;
-  font-size: 8.5px;
-  line-height: 1;
-}
-
-.amock-st-live {
-  color: #1e9e40;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.amock-st-live i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #2bbf4e;
-}
-
-/* 规则徽章：蓝 Proxy·SOCKS5 / 绿 → Direct / 红 ✋ Block。
- * 徽章图标走 CSS 伪元素 + data URI（一次定义），避免每行重复行内 SVG。 */
-.amock-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 99px;
-  padding: 2.5px 10px;
-  white-space: nowrap;
-}
-
-.amock-badge::before {
-  flex: none;
-}
-
-.amock-badge-proxy {
-  color: #0b6fe0;
-  background: rgba(10, 112, 230, 0.1);
-}
-
-.amock-badge-proxy::before {
-  content: "";
-  width: 11px;
-  height: 11px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 11V6.4M6 6.4 2.7 2M6 6.4 9.3 2' fill='none' stroke='%230b6fe0' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-.amock-badge-direct {
-  color: #1e9e40;
-  background: rgba(40, 170, 70, 0.11);
-}
-
-.amock-badge-direct::before {
-  content: "→";
-  font-weight: 700;
-}
-
-.amock-badge-block {
-  color: #de3226;
-  background: rgba(224, 50, 40, 0.09);
-}
-
-.amock-badge-block::before {
-  content: "";
-  width: 11px;
-  height: 11px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23de3226' d='M5.1 1.1c.4 0 .7.3.7.7v3.4h.5V1.7c0-.4.3-.7.7-.7s.7.3.7.7v3.7h.5V2.6c0-.4.3-.7.7-.7s.7.3.7.7v4.6c0 2.1-1.5 3.7-3.6 3.7-1.7 0-2.7-.9-3.7-2.6l-1-1.7c-.2-.4-.1-.9.3-1.1.4-.2.9-.1 1.1.3l.7 1.1V1.8c0-.4.3-.7.7-.7z'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-/* 表格与日志之间的分隔拖柄 */
-.amock-split {
-  height: 11px;
-  background: #fafaf9;
-  border-top: 1px solid #ececeb;
-  border-bottom: 1px solid #ececeb;
+/* 日志：最新的在最上面 */
+.amock-loghead {
   position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  background: var(--a-bar);
+  border-top: 1px solid var(--a-line);
+  border-bottom: 1px solid var(--a-line);
 }
 
-.amock-split::after {
+/* 拖动高度的把手 */
+.amock-loghead::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 3px;
+  top: 4px;
   width: 36px;
-  height: 5px;
+  height: 4px;
   margin-left: -18px;
   border-radius: 99px;
-  background: #d6d5d4;
-}
-
-/* Log 面板 */
-.amock-loghead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px 5px;
-  font-size: 12.5px;
-  color: #2a2a2e;
-}
-
-.amock-loghead > svg {
-  color: #86868b;
+  background: rgba(84, 97, 139, 0.5);
 }
 
 .amock-loghead b {
+  margin-left: 8px;
   font-weight: 600;
 }
 
-.amock-count {
-  font-size: 11px;
-  color: #58585c;
-  background: #ececeb;
-  border-radius: 99px;
-  padding: 0.5px 8px;
-  font-variant-numeric: tabular-nums;
+.amock-scope {
+  display: flex;
+  gap: 2px;
+  margin-left: 122px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--a-field);
 }
 
-.amock-logact {
+.amock-scope span {
+  padding: 3px 14px;
+  border-radius: 7px;
+}
+
+.amock-raw {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 12px;
-  color: #3a3a3e;
+  gap: 6px;
+  color: var(--a-muted);
 }
 
-.amock-logact span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.amock-logact svg {
-  color: #86868b;
-}
-
-/* column-reverse：DOM 首个子元素渲染在底部并原生钉住滚动位置——
- * 无 JS 时即显示最新日志在可视底部，JS 追加(afterbegin)时自动跟随，无需 scroll 代码。 */
 .amock-log {
-  font-family: var(--mono);
-  font-size: 11px;
-  line-height: 1.8;
-  padding: 2px 14px 6px;
-  height: 182px;
-  overflow-y: auto;
-  overflow-x: hidden;
+  height: 204px;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  color: #3a3a3e;
-  display: flex;
-  flex-direction: column-reverse;
+  background: var(--a-bar);
 }
 
 .amock-ll {
-  flex: none;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
   white-space: nowrap;
+  color: var(--a-muted);
+}
+
+/* 从底部数，新行插到顶上时已有行的底色不会跳 */
+.amock-ll:nth-last-child(even) {
+  background: var(--a-stripe);
+}
+
+.amock-lt {
+  flex: none;
+  width: 92px;
+}
+
+.amock-ll .amock-picon {
+  margin-right: 8px;
+  color: var(--a-ink);
+}
+
+.amock-ll .amock-picon:not(.amock-picon-plain) {
+  color: #fff;
+}
+
+.amock-ll b {
+  margin-right: 8px;
+  font-weight: 400;
+  color: var(--a-ink);
+}
+
+.amock-ld {
+  margin-right: 8px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.amock-lt {
-  color: #98989d;
+.amock-l-proxy {
+  color: var(--a-proxy);
 }
 
-.amock-lmu {
-  color: #a9a9ad;
+.amock-l-direct {
+  color: var(--a-ok);
 }
 
-.amock-lblue {
-  color: #0b6fe0;
-  font-weight: 600;
-}
-
-.amock-lok {
-  color: #1e9e40;
-  font-weight: 600;
-}
-
-.amock-lbad {
-  color: #de3226;
-  font-weight: 700;
+.amock-l-block {
+  color: var(--a-block);
 }
 
 /* 底部状态栏 */
@@ -1269,34 +1281,49 @@ h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px;
-  border-top: 1px solid #e8e6e5;
-  font-size: 11.5px;
-  color: #2a2a2e;
-  font-variant-numeric: tabular-nums;
+  height: 36px;
+  padding: 0 14px;
+  background: var(--a-bar);
+  border-top: 1px solid var(--a-line);
+  white-space: nowrap;
+}
+
+.amock-statusbar em {
+  font-style: normal;
+  color: var(--a-muted);
 }
 
 .amock-okdot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2bbf4e;
-  flex: none;
+  background: var(--a-ok);
 }
 
 .amock-sep {
-  color: #d4d3d2;
+  width: 1px;
+  height: 14px;
+  background: var(--a-line);
 }
 
-.amock-totals {
+.amock-today {
   margin-left: auto;
-  display: flex;
-  gap: 12px;
-  color: #3a3a3e;
-  white-space: nowrap;
 }
 
-/* 窄屏：整窗横向滚动（.proc-table-scroll 思路），布局不重排失真 */
+.amock-rate {
+  min-width: 62px;
+}
+
+.amock-rate i {
+  font-style: normal;
+  color: var(--a-proxy);
+}
+
+.amock-rate:not(:last-child) i {
+  color: #9a5410;
+}
+
+/* 窄屏：整窗横向滚动，布局不重排失真 */
 @media (max-width: 880px) {
   .amock-viewport {
     overflow-x: auto;
@@ -1305,8 +1332,8 @@ h2 {
   }
 
   .amock {
-    min-width: 790px;
-    box-shadow: 0 14px 34px rgba(43, 31, 17, 0.12);
+    min-width: 860px;
+    box-shadow: 0 14px 34px rgba(20, 32, 78, 0.14);
   }
 }
 

@@ -15,7 +15,7 @@ struct MenuBarIcon: View {
     var body: some View {
         let summary = TakeoverSummary(store.state)
         Image(nsImage: Self.images[summary.level] ?? NSImage())
-            .accessibilityLabel(Text(verbatim: "appidge ") + Text(verbatim: summary.title))
+            .accessibilityLabel(Text(verbatim: "appidge \(summary.title)"))
             .onChange(of: summary.level, initial: true) { _, level in
                 Reminders.shared.onOpen = { [tabSelection, openWindow] app in
                     tabSelection.section = .activity

@@ -35,7 +35,7 @@ export const download: Record<'zh' | 'en', DownloadCopy> = {
       '使用 Appidge 前，请先关闭客户端（如 Clash Party、Clash Verge、mihomo）的 TUN／虚拟网卡／增强模式，只保留本地监听端口（如 127.0.0.1:7890），再在 Appidge 里把它添加为上游代理。TUN 与 Appidge 都会整机接管流量，同时开启会相互冲突，可能导致断网；关闭 TUN 不影响节点与订阅正常使用。',
     requirementsTitle: '系统要求',
     requirements: [
-      'macOS 桌面系统。',
+      'macOS 26 或更高版本，Apple 芯片（M1 或更新）的 Mac。不支持 Intel Mac。',
       '首次启动需按系统提示批准网络扩展（Network Extension）与相关权限——批准之后 Appidge 才能接管进程网络。',
     ],
     installTitle: '安装步骤',
@@ -63,7 +63,7 @@ export const download: Record<'zh' | 'en', DownloadCopy> = {
       'Before using Appidge, turn off the client’s TUN / virtual-interface / enhanced mode (Clash Party, Clash Verge, mihomo, etc.) and keep only its local listening port (e.g. 127.0.0.1:7890), then add it as an upstream proxy in Appidge. TUN and Appidge both take over traffic system-wide; running them together conflicts and can cut off networking. Turning TUN off does not affect your nodes or subscriptions.',
     requirementsTitle: 'System requirements',
     requirements: [
-      'macOS (desktop).',
+      'macOS 26 or later on a Mac with Apple silicon (M1 or newer). Intel Macs aren’t supported.',
       'On first launch, approve the Network Extension and related permissions when prompted — Appidge can only intercept process traffic once approved.',
     ],
     installTitle: 'Installation',

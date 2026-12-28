@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-15.0+-000000.svg?logo=apple&logoColor=white" alt="macOS 15.0+">
+  <img src="https://img.shields.io/badge/macOS-26+%20%C2%B7%20Apple%20silicon-000000.svg?logo=apple&logoColor=white" alt="macOS 26+, Apple silicon">
   <img src="https://img.shields.io/badge/Swift-6.0-F05138.svg?logo=swift&logoColor=white" alt="Swift 6.0">
   <img src="https://img.shields.io/badge/Network%20Extension-Transparent%20Proxy-5856D6.svg" alt="Network Extension transparent proxy">
   <img src="https://img.shields.io/badge/Astro-5.12-BC52EE.svg?logo=astro&logoColor=white" alt="Astro 5.12">

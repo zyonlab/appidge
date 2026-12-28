@@ -67,6 +67,7 @@
 		BF3C3EA1865EA2811E2CC3B8 /* ProxyServersPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F32B133633BBB992A13D17D /* ProxyServersPaneView.swift */; };
 		C4AE8EAE06FB99890379876B /* ExtDiag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE1FDE2601F854C4AB0FCB4 /* ExtDiag.swift */; };
 		C4C2450829C609DF13BBC744 /* LiveTableChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B96BCA1B76BBB4A811EDCDF /* LiveTableChrome.swift */; };
+		C8764966D6CA2949E11CE0C8 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BB3038B9C66CCA9B17064B1B /* InfoPlist.xcstrings */; };
 		CD074F91F9D8E81EF3AF1E9B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 011FA75EB4918608F8A42804 /* Assets.xcassets */; };
 		CD510BD7F2C9201A67B92257 /* ExitIPChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A87A795A5461972CB2EF668 /* ExitIPChecker.swift */; };
 		CEB6289185EA4E3CA070E696 /* AppsPaneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8EEB3B3B4F5AE8205F1F7B3 /* AppsPaneView.swift */; };
@@ -173,6 +174,7 @@
 		AD0EC770164D4561F3BFC0BD /* IPCContract */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IPCContract; path = Packages/IPCContract; sourceTree = SOURCE_ROOT; };
 		AF69302A0C9EBB787D6C4B95 /* SystemExtensionActivator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemExtensionActivator.swift; sourceTree = "<group>"; };
 		B3C329A4A885B31BFA3C7A26 /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB3038B9C66CCA9B17064B1B /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		BD55E37B6D821CA63EB00B0A /* ProxyExtensionProviderUDP.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyExtensionProviderUDP.swift; sourceTree = "<group>"; };
 		BEF8C43AA00DC8615A6EF807 /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
 		BF2786EE264A6D1339E1C750 /* UpdaterSessionRelease.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdaterSessionRelease.swift; sourceTree = "<group>"; };
@@ -295,6 +297,7 @@
 				F7BF41F9912F9053D52A2102 /* FlowPathView.swift */,
 				FFDDE9A63A80F6251D448102 /* IncognitoMode.swift */,
 				A3B0E63976E8ACBBACCC8C7B /* Info.plist */,
+				BB3038B9C66CCA9B17064B1B /* InfoPlist.xcstrings */,
 				28BEBC8B1D2F12F3CFAD7E6A /* LicenseClock.swift */,
 				DA6BA66656A402667BF0C7D5 /* LicenseViews.swift */,
 				5901951F9EA7DCC493280D91 /* Localizable.xcstrings */,
@@ -460,6 +463,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CD074F91F9D8E81EF3AF1E9B /* Assets.xcassets in Resources */,
+				C8764966D6CA2949E11CE0C8 /* InfoPlist.xcstrings in Resources */,
 				DD8DC7DAAE36979D8FE408D9 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

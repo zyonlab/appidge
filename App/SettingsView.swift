@@ -35,7 +35,7 @@ struct SettingsView: View {
                 Form { LicenseSettingsView(store: store) }.modifier(SettingsForm())
             }
         }
-        .frame(width: 560, height: 500)
+        .frame(width: 620, height: 670) // 宽:英文的五个标签放得下;高:最长的「诊断」「MCP」默认不用滚动
         .background { ToolbarTabPointer() }
         .tint(.theme(Theme.accentFill))
         .toolbarBackground(.theme(Theme.header), for: .windowToolbar)
@@ -107,7 +107,7 @@ private struct GeneralSettings: View {
                     }
                     .labelsHidden().fixedSize().clickable()
                 } label: {
-                    SettingLabel("语言", "切换语言会重启 app 后生效。")
+                    SettingLabel("语言", "切换语言会重新打开 appidge。")
                 }
                 .onChange(of: appLanguage) { _, newValue in LanguageBootstrap.switchTo(newValue) }
             }
@@ -237,9 +237,9 @@ private struct NetworkSettings: View {
 
     private static func udpText(_ policy: UDPPolicy) -> (title: LocalizedStringKey, detail: LocalizedStringKey) {
         switch policy {
-        case .block: ("拦截止漏", "推荐。应用会自动改用 TCP 走代理，不会泄漏访问目标。")
-        case .direct: ("直连放行", "游戏、语音通话需要 UDP 时用。会绕过代理，可能暴露访问目标。")
-        case .proxySOCKS5: ("SOCKS5 代理", "上游是 SOCKS5 且支持 UDP 时走代理，否则仍然拦截。")
+        case .block: ("拦截", "推荐。应用会自动改用 TCP 走代理，不会泄漏访问目标。")
+        case .direct: ("直连", "游戏、语音通话需要 UDP 时用。会绕过代理，可能暴露访问目标。")
+        case .proxySOCKS5: ("SOCKS5 代理", "代理是 SOCKS5 且支持 UDP 时走它，否则仍然拦截。")
         }
     }
 

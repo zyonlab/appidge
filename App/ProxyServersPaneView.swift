@@ -291,10 +291,10 @@ extension RoutingModeKind {
 
     var explanation: LocalizedStringKey {
         switch self {
-        case .single: "所有走代理的连接都用「使用中」的那台上游。"
+        case .single: "走代理的连接都用「使用中」的那台。"
         case .chain: "依次穿过每一台，拖动下表的行改顺序。"
         case .failover: "先走第一台，连不上再换下一台。"
-        case .loadBalance: "每条新连接在选中的上游之间轮流，分摊流量。"
+        case .loadBalance: "每条新连接在选中的代理之间轮流，分摊流量。"
         }
     }
 }

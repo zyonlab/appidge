@@ -68,7 +68,7 @@ struct XPCChannelBrokenBanner: View {
     var body: some View {
         Banner(
             symbol: "bolt.horizontal.circle.fill", color: Theme.block, fill: Theme.blockFill,
-            text: "与扩展的通讯通道中断（常见于刚升级后）——规则推送不到扩展，活动列表也收不到连接。点「重启接管」自动修复；若反复出现，请重启电脑。"
+            text: "连不上网络扩展，规则送不进去，活动列表也收不到连接。常见于刚升级后，点「重启接管」通常能修好；反复出现请重启电脑。"
         ) {
             Button("重启接管", action: onRestart)
         }
@@ -86,7 +86,7 @@ struct TunnelConflictBanner: View {
     var body: some View {
         Banner(
             symbol: "exclamationmark.triangle.fill", color: Theme.observe, fill: Theme.observeFill,
-            text: "检测到其他软件的 TUN 虚拟网卡（\(interfaces.joined(separator: ", "))）正在接管路由。若来自代理软件的 TUN／增强模式，与 appidge 同开可能导致断网——请在该软件中关闭 TUN，仅保留其本地端口作上游；普通 VPN 可忽略。"
+            text: "另一个软件的虚拟网卡（\(interfaces.joined(separator: ", "))）也在接管流量。如果是代理软件，请关掉它的 TUN 模式，只留本地端口给 appidge 用，否则可能断网；普通 VPN 可以忽略。"
         ) {
             Button("忽略", action: onDismiss)
         }
@@ -101,7 +101,7 @@ struct LoopWarningBanner: View {
     var body: some View {
         Banner(
             symbol: "exclamationmark.triangle.fill", color: Theme.block, fill: Theme.blockFill,
-            text: "检测到疑似转发环：\(signature) 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查上游 / 规则是否形成回路。"
+            text: "检测到疑似转发环：\(signature) 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查代理和规则有没有绕成圈。"
         ) {
             Button("忽略", action: onDismiss)
         }

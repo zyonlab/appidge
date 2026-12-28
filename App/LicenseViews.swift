@@ -76,7 +76,7 @@ struct LicenseSettingsView: View {
         let trimmed = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
         let isActivating = store.state.licensePhase == .activating
         HStack(spacing: 8) {
-            TextField(text: $keyInput, prompt: Text("粘贴 license key")) { Text("许可证") }.labelsHidden().textFieldStyle(SheetFieldStyle()).disabled(isActivating)
+            TextField(text: $keyInput, prompt: Text("粘贴许可证密钥")) { Text("许可证") }.labelsHidden().textFieldStyle(SheetFieldStyle()).disabled(isActivating)
             Button("激活") { store.dispatch(.licenseActivateRequested(licenseKey: trimmed)) }
                 .buttonStyle(SkyButtonStyle(prominent: true, height: 30))
                 .disabled(trimmed.count < 8 || isActivating)
@@ -94,7 +94,7 @@ struct LicenseSettingsView: View {
         }
         // 文案不写死支付商名字：Polar→Creem 迁移时这里漏改，界面上留了半年错的商户名。
         // 「确认邮件 / 客户门户」对任何 MoR 都成立，换商户不必再改 UI 与译文。
-        Text("购买后从确认邮件或客户门户复制 license key，粘贴到上方激活。")
+        Text("购买后从确认邮件或客户门户复制许可证密钥，粘贴到上面激活。")
             .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -138,7 +138,7 @@ struct LicenseSettingsView: View {
     private static func errorHint(_ code: String) -> LocalizedStringKey {
         switch code {
         case "activationLimit": "激活名额已用尽：请在其它设备「本机停用」后再试，或联系支持。"
-        case "invalidLicense": "license key 无效：请核对是否从确认邮件完整复制。"
+        case "invalidLicense": "许可证密钥无效：请核对是否从确认邮件完整复制。"
         default: "暂时无法连接授权服务，请检查网络后重试。"
         }
     }
@@ -160,7 +160,7 @@ struct LicenseGateView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 460)
 
-            TextField("粘贴 license key", text: $keyInput)
+            TextField("粘贴许可证密钥", text: $keyInput)
                 .textFieldStyle(SheetFieldStyle())
                 .frame(maxWidth: 420)
                 .disabled(store.state.licensePhase == .activating)

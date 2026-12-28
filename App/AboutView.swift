@@ -31,7 +31,7 @@ struct AboutView: View {
             HStack(spacing: 14) {
                 ForEach(AppLinks.LegalPage.allCases) { page in
                     Button(page.menuTitle) { Self.open(AppLinks.legalURL(page)) }
-                        .buttonStyle(.link).clickable()
+                        .buttonStyle(.link).clickable().fixedSize()
                 }
             }
             .font(.callout)

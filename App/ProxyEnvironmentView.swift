@@ -15,17 +15,17 @@ enum ProxyCoverage {
     static func shortStatus(_ env: ProxyEnvironment) -> ShortStatus {
         if env.hasBypassLayer {
             return ShortStatus(
-                text: "部分应用走系统代理/环境变量，不经 appidge",
+                text: "部分应用走系统代理或环境变量，不经过 appidge",
                 tint: .orange, symbol: "arrow.triangle.branch"
             )
         }
-        return ShortStatus(text: "所有直连出站都由 appidge 按进程接管", tint: .green, symbol: "checkmark.circle")
+        return ShortStatus(text: "直连的流量都由 appidge 按应用接管", tint: .green, symbol: "checkmark.circle")
     }
 
     /// 系统代理那一行的可读值。
     static func systemProxyText(_ system: ProxyEnvironment.SystemProxy) -> LocalizedStringKey {
         switch system {
-        case .none: "未设置（认系统代理的应用会直连 → appidge 接管）"
+        case .none: "未设置。认系统代理的应用会直连，由 appidge 接管"
         case .manual(let summary): "\(summary)"
         case .pac(let url): "PAC 脚本 · \(url)"
         }

@@ -166,7 +166,7 @@ private struct ExtensionStep: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.theme(Theme.field), in: RoundedRectangle(cornerRadius: 12))
             if case .failed(let reason) = state {
-                Label("安装失败:\(reason)", systemImage: "exclamationmark.triangle")
+                Label("安装失败：\(reason)", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.theme(Theme.block)).fixedSize(horizontal: false, vertical: true)
             }
         }

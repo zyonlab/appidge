@@ -57,7 +57,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Refund Policy"
+            "value": "Refunds"
           }
         }
       }
@@ -67,7 +67,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Privacy Policy"
+            "value": "Privacy"
           }
         }
       }
@@ -77,7 +77,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terms of Service"
+            "value": "Terms"
           }
         }
       }
@@ -92,22 +92,24 @@
         }
       }
     },
-    "试用中 — 剩 %lld 天": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trial — %lld days left"
-          }
-        }
-      }
-    },
     "试用 · 剩 %lld 天": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trial · %lld days left"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trial · %lld day left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trial · %lld days left"
+                }
+              }
+            }
           }
         }
       }
@@ -127,7 +129,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Continue trial"
+            "value": "Continue Trial"
           }
         }
       }
@@ -147,7 +149,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buy a license to remove trial limits and support future updates."
+            "value": "Buy a license to keep using appidge after the trial."
           }
         }
       }
@@ -177,7 +179,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trial active — you have full access."
+            "value": "You have full access during the trial."
           }
         }
       }
@@ -187,7 +189,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You have full access during the trial. Buy a license to remove limits and support future updates."
+            "value": "You have full access during the trial. Buy a license to keep using appidge afterward."
           }
         }
       }
@@ -242,16 +244,6 @@
         }
       }
     },
-    "默认跟随系统语言，可在此覆盖。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follows the system language by default. Override it here."
-          }
-        }
-      }
-    },
     "代理": {
       "localizations": {
         "en": {
@@ -292,36 +284,6 @@
         }
       }
     },
-    "引擎状态": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engine Status"
-          }
-        }
-      }
-    },
-    "正常": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normal"
-          }
-        }
-      }
-    },
-    "异常，已回退直连": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Failed, reverted to direct"
-          }
-        }
-      }
-    },
     "扩展加载失败：%@": {
       "localizations": {
         "en": {
@@ -332,32 +294,12 @@
         }
       }
     },
-    "网络接管": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Network Handling"
-          }
-        }
-      }
-    },
-    "恢复出口": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recovery"
-          }
-        }
-      }
-    },
     "重启接管": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restart Handling"
+            "value": "Restart Routing"
           }
         }
       }
@@ -367,47 +309,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stop Handling"
-          }
-        }
-      }
-    },
-    "重置（移除代理配置）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset (remove proxy config)"
-          }
-        }
-      }
-    },
-    "网络出问题时的恢复出口，无需重启电脑：「重启接管」把会话重新绑定到最新扩展（等于在系统设置里关开一次网络扩展，修复「拦到流量却不转发」的僵尸态）；「停止接管」结束当前会话，所有应用立即恢复原生直连；「重置」进一步把系统网络设置里的 appidge 代理配置整个移除（系统扩展保持安装）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recovery options for when the network breaks, no restart needed: Restart Handling rebinds the session to the latest extension (like toggling the network extension off and on in System Settings, fixing the stale state where traffic is captured but not forwarded); Stop Handling ends the current session and every app returns to direct connection immediately; Reset also removes appidge's proxy config from the system network settings (the system extension stays installed)."
-          }
-        }
-      }
-    },
-    "拦截止漏": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Block (no leak)"
-          }
-        }
-      }
-    },
-    "直连放行": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow direct"
+            "value": "Stop Routing"
           }
         }
       }
@@ -418,16 +320,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "SOCKS5 proxy"
-          }
-        }
-      }
-    },
-    "诊断与抓包": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diagnostics & Capture"
           }
         }
       }
@@ -487,7 +379,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine OK"
+            "value": "Routing traffic"
           }
         }
       }
@@ -522,16 +414,6 @@
         }
       }
     },
-    "活动连接 %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active connections %lld"
-          }
-        }
-      }
-    },
     "暂无流量": {
       "localizations": {
         "en": {
@@ -547,7 +429,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emergency direct connection (reset handling)"
+            "value": "Emergency: Go Direct and Reset"
           }
         }
       }
@@ -562,32 +444,12 @@
         }
       }
     },
-    "检测到其他软件的 TUN 虚拟网卡（%@）正在接管路由。若来自代理软件的 TUN／增强模式，与 appidge 同开可能导致断网——请在该软件中关闭 TUN，仅保留其本地端口作上游；普通 VPN 可忽略。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another app's TUN virtual interface (%@) is actively routing traffic. If it comes from a proxy app's TUN/enhanced mode, running it alongside appidge may cut off networking — turn off TUN in that app and keep only its local port as the upstream. A regular VPN can be ignored."
-          }
-        }
-      }
-    },
     "忽略": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Ignore"
-          }
-        }
-      }
-    },
-    "区域": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View"
           }
         }
       }
@@ -602,22 +464,12 @@
         }
       }
     },
-    "把当前代理 / 规则 / 目录配置存成命名档案,随时载入切换": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save the current proxy, rules, and apps as a named profile to load anytime."
-          }
-        }
-      }
-    },
     "应用": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps"
+            "value": "App"
           }
         }
       }
@@ -662,32 +514,12 @@
         }
       }
     },
-    "过滤连接（进程 / 主机）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Filter connections (process / host)"
-          }
-        }
-      }
-    },
     "仅活动": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Active only"
-          }
-        }
-      }
-    },
-    "只显示仍在活动的连接(隐藏已关闭 / 失败的历史记录)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show only active connections. Hides closed and failed history."
           }
         }
       }
@@ -702,42 +534,12 @@
         }
       }
     },
-    "清空当前显示的连接记录（不影响已生效的规则/流量统计）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear the displayed connection records. Active rules and traffic stats are unaffected."
-          }
-        }
-      }
-    },
-    "详情": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Details"
-          }
-        }
-      }
-    },
-    "显示 / 隐藏连接详情": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show or hide connection details."
-          }
-        }
-      }
-    },
     "清除全部连接记录？": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear all connection records?"
+            "value": "Clear all connections?"
           }
         }
       }
@@ -767,27 +569,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clears only the connection records shown in Activity. Active rules and cumulative traffic stats are unaffected."
-          }
-        }
-      }
-    },
-    "系统扩展等待批准——在「登录项与扩展 → 网络扩展」里允许 appidge 后即开始接管。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System extension awaiting approval. Allow appidge under Login Items & Extensions → Network Extensions to start handling traffic."
-          }
-        }
-      }
-    },
-    "网络扩展已被停用——在「登录项与扩展 → 网络扩展」里重新打开后自动恢复接管。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Network extension is turned off. Turn it back on under Login Items & Extensions → Network Extensions to resume handling automatically."
+            "value": "Clears only the connections shown in Activity. Rules and traffic totals aren't affected."
           }
         }
       }
@@ -837,7 +619,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allowed"
+            "value": "Bypassed"
           }
         }
       }
@@ -857,7 +639,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proxy"
+            "value": "Via proxy"
           }
         }
       }
@@ -868,16 +650,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Direct"
-          }
-        }
-      }
-    },
-    "观测": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Observe"
           }
         }
       }
@@ -898,26 +670,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create rule for this connection"
-          }
-        }
-      }
-    },
-    "未选择连接": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Connection Selected"
-          }
-        }
-      }
-    },
-    "在连接表里选一行，这里显示它的进程、目标、路由与流量，并可就地建规则。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a row in the connections table to see its process, destination, route, and traffic, and create a rule here."
           }
         }
       }
@@ -957,7 +709,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Once the extension is approved and traffic flows, each connection appears here in real time."
+            "value": "Once the extension is allowed and apps go online, each connection appears here."
           }
         }
       }
@@ -967,7 +719,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Duration / Status"
+            "value": "Status"
           }
         }
       }
@@ -1012,16 +764,6 @@
         }
       }
     },
-    "为 %@:%lld 建规则": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rules for %@:%lld"
-          }
-        }
-      }
-    },
     "代理 · SOCKS5": {
       "localizations": {
         "en": {
@@ -1048,16 +790,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No rules yet"
-          }
-        }
-      }
-    },
-    "点「＋」加一条，比如「主机 *.google.com → 代理」。规则从上到下、首个命中生效。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Click \"+\" to add one, e.g. \"Host *.google.com → Proxy\". Rules apply top-down, first match wins."
           }
         }
       }
@@ -1112,26 +844,6 @@
         }
       }
     },
-    "已启用（点掉可停用，规则保留）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On (uncheck to disable; rule is kept)"
-          }
-        }
-      }
-    },
-    "已停用（保留规则，不参与匹配）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off (rule kept, not matched)"
-          }
-        }
-      }
-    },
     "停用": {
       "localizations": {
         "en": {
@@ -1162,22 +874,12 @@
         }
       }
     },
-    "编辑选中（也可双击某行）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit Selected (or double-click a row)"
-          }
-        }
-      }
-    },
     "上移（优先级更高）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move Up (higher priority)"
+            "value": "Move Up (Higher Priority)"
           }
         }
       }
@@ -1187,17 +889,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top-down, first match wins"
-          }
-        }
-      }
-    },
-    "任意": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Any"
+            "value": "Checked top to bottom. The first match applies"
           }
         }
       }
@@ -1208,56 +900,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit Rule"
-          }
-        }
-      }
-    },
-    "进程 glob": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Process glob"
-          }
-        }
-      }
-    },
-    "com.google.* 或 *": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "com.google.* or *"
-          }
-        }
-      }
-    },
-    "主机 glob": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Host glob"
-          }
-        }
-      }
-    },
-    "*.google.com 或 *": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "*.google.com or *"
-          }
-        }
-      }
-    },
-    "空 = 任意，或 443，或 80-443": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empty = any, or 443, or 80-443"
           }
         }
       }
@@ -1282,82 +924,12 @@
         }
       }
     },
-    "自动旁路": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto Bypass"
-          }
-        }
-      }
-    },
-    "%lld 项": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld items"
-          }
-        }
-      }
-    },
-    "系统维护 · 只读": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System-maintained · Read-only"
-          }
-        }
-      }
-    },
-    "自动 · 回环": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto · loop"
-          }
-        }
-      }
-    },
-    "自动 · 本地代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto · local proxy"
-          }
-        }
-      }
-    },
     "还没有代理服务器": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No proxy servers yet"
-          }
-        }
-      }
-    },
-    "点下面的「＋」添加一台上游代理。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Click \"+\" below to add an upstream proxy."
-          }
-        }
-      }
-    },
-    "地址:端口": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Address:Port"
           }
         }
       }
@@ -1382,32 +954,12 @@
         }
       }
     },
-    "探活": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test"
-          }
-        }
-      }
-    },
     "设为使用中": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set Active"
-          }
-        }
-      }
-    },
-    "测试": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test"
+            "value": "Make Active"
           }
         }
       }
@@ -1418,36 +970,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add Proxy Server"
-          }
-        }
-      }
-    },
-    "可达": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reachable"
-          }
-        }
-      }
-    },
-    "连不上（超时或被拒）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unreachable (timeout or refused)"
-          }
-        }
-      }
-    },
-    "路由模式": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routing Mode"
           }
         }
       }
@@ -1487,57 +1009,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Balance"
-          }
-        }
-      }
-    },
-    "所有走代理的连接都用「使用中」的那台上游。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All proxied connections use the active upstream."
-          }
-        }
-      }
-    },
-    "连接依次穿过选中的多台上游（client → 上游1 → 上游2 → … → 目标），顺序即下面的编号。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connections pass through the selected upstreams in order (client → upstream 1 → upstream 2 → … → target); the order is the numbering below."
-          }
-        }
-      }
-    },
-    "按编号顺序尝试，第一台连不上就换下一台，直到某台成功。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tries upstreams in numbered order; if one fails, moves to the next until one succeeds."
-          }
-        }
-      }
-    },
-    "每条新连接在选中的上游之间轮流，分摊流量。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Each new connection rotates among the selected upstreams to spread the load."
-          }
-        }
-      }
-    },
-    "先添加代理服务器，再选择参与的上游。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a proxy server first, then choose the upstreams to include."
+            "value": "Load Balancing"
           }
         }
       }
@@ -1562,16 +1034,6 @@
         }
       }
     },
-    "启动时会扫描已安装的应用；右键某个应用可设它走代理 / 直连 / 拦截。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installed apps are scanned at launch. Right-click an app to route it via Proxy / Direct / Block."
-          }
-        }
-      }
-    },
     "走法": {
       "localizations": {
         "en": {
@@ -1585,19 +1047,21 @@
     "此应用（%lld 个）": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This app (%lld)"
-          }
-        }
-      }
-    },
-    "把当前的代理服务器 / 规则 / 目录配置存成命名档案，随时载入切换。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save the current proxy server / rules / directory setup as a named profile, then load and switch anytime."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This app"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "These apps (%lld)"
+                }
+              }
+            }
           }
         }
       }
@@ -1607,7 +1071,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No profiles yet. Use “Save as new” below to save the current setup."
+            "value": "No profiles yet. Use “Save as New” below to save the current setup."
           }
         }
       }
@@ -1627,7 +1091,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New profile name (same name updates that profile)"
+            "value": "Profile name (an existing name is updated)"
           }
         }
       }
@@ -1637,7 +1101,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save as new"
+            "value": "Save as New"
           }
         }
       }
@@ -1652,52 +1116,12 @@
         }
       }
     },
-    "在访达中显示": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reveal in Finder"
-          }
-        }
-      }
-    },
-    "在访达中打开磁盘上的连接日志文件(JSONL)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reveal the on-disk connection log file (JSONL) in Finder"
-          }
-        }
-      }
-    },
-    "清空连接日志(不影响已生效的规则 / 累计流量)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear the connection log (rules and total traffic are unaffected)"
-          }
-        }
-      }
-    },
-    "还没有事件——扩展被批准并有流量后,每条连接会实时出现在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No events yet — once the extension is approved and traffic flows, each connection appears here live."
-          }
-        }
-      }
-    },
     "自动 · 回环旁路": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto · loop bypass"
+            "value": "Automatic · Loop bypass"
           }
         }
       }
@@ -1707,7 +1131,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto · local-proxy direct"
+            "value": "Automatic · Local proxy, direct"
           }
         }
       }
@@ -1717,7 +1141,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default direct"
+            "value": "Direct by default"
           }
         }
       }
@@ -1732,222 +1156,12 @@
         }
       }
     },
-    "为每个应用单独指定走代理或直连。代理异常时自动回退直连。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set each app to use the proxy or connect directly. Falls back to direct when the proxy fails."
-          }
-        }
-      }
-    },
-    "能接管：直连出网的应用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handles: apps that connect out directly"
-          }
-        }
-      }
-    },
-    "多数 App、命令行、开发工具，包括无视全局代理的那些。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Most apps, command-line tools, and dev tools, including the ones that ignore the global proxy."
-          }
-        }
-      }
-    },
-    "管不到：连本地代理端口的应用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skips: apps that connect to a local proxy port"
-          }
-        }
-      }
-    },
-    "少数应用自己连 127.0.0.1，那部分已由别的代理处理。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A few apps connect to 127.0.0.1 themselves. That traffic is already handled by another proxy."
-          }
-        }
-      }
-    },
-    "环境检查：部分应用不经 appidge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Environment check: some apps skip appidge"
-          }
-        }
-      }
-    },
-    "环境检查通过": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Environment check passed"
-          }
-        }
-      }
-    },
-    "有应用没走 appidge？": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An app not going through appidge?"
-          }
-        }
-      }
-    },
-    "系统代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System proxy"
-          }
-        }
-      }
-    },
-    "环境变量": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Env vars"
-          }
-        }
-      }
-    },
-    "额外网络接口": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Extra network interfaces"
-          }
-        }
-      }
-    },
-    "未在 appidge 进程中发现（终端里可能仍有，见诊断）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not found in the appidge process. Your terminal may still have them. See Diagnostics."
-          }
-        }
-      }
-    },
-    "未在 appidge 进程中发现（终端里可能仍有，见下方诊断）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not found in the appidge process. Your terminal may still have them. See Diagnostics below."
-          }
-        }
-      }
-    },
-    "%@（可能是其它 VPN/TUN 型代理在 IP 层抢流量）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (another VPN/TUN proxy may be grabbing traffic at the IP layer)"
-          }
-        }
-      }
-    },
     "开始使用": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get started"
-          }
-        }
-      }
-    },
-    "它可能认了系统代理或读了环境变量，直接连本地端口（回环）——appidge 看不到这类流量。终端里测：`env | grep -i proxy` 查有没有 HTTP_PROXY；有就 `unset HTTP_PROXY HTTPS_PROXY ALL_PROXY` 后再跑，appidge 就能接管并显示它。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It may follow the system proxy or read env vars and connect straight to a local port (loopback). appidge can't see that traffic. Test in the terminal: `env | grep -i proxy` checks for HTTP_PROXY. If it's set, run `unset HTTP_PROXY HTTPS_PROXY ALL_PROXY` and try again. appidge can then handle it and show it."
-          }
-        }
-      }
-    },
-    "它的流量可能已被 yunti 等聚合——活动栏里显示成 xray（本地代理出站），而不是原始应用名。关掉上游的系统规则模式即可让应用以自己的身份出现。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Its traffic may already be aggregated by yunti or similar. The activity list shows xray (the local proxy's outbound) instead of the original app name. Turn off the upstream's system-rule mode so the app appears under its own identity."
-          }
-        }
-      }
-    },
-    "它可能走 QUIC/UDP（HTTP/3）——appidge 默认拦截代理进程的 UDP 逼其回落 TCP；个别工具异常时可在「UDP / QUIC」里改「直连放行」。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It may use QUIC/UDP (HTTP/3). appidge blocks UDP from proxied apps by default to force a TCP fallback. If a tool misbehaves, switch it to Allow direct under UDP / QUIC."
-          }
-        }
-      }
-    },
-    "确认扩展在跑：状态栏是「引擎正常」、系统扩展「已接管」。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirm the extension is running. The status bar shows Engine OK and the system extension shows Handling."
-          }
-        }
-      }
-    },
-    "部分应用走系统代理/环境变量，不经 appidge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Some apps use the system proxy or env vars and skip appidge"
-          }
-        }
-      }
-    },
-    "所有直连出站都由 appidge 按进程接管": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All direct outbound is handled per app by appidge"
-          }
-        }
-      }
-    },
-    "未设置（认系统代理的应用会直连 → appidge 接管）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not set. Apps that follow the system proxy connect directly, so appidge handles them."
+            "value": "Get Started"
           }
         }
       }
@@ -1958,66 +1172,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "PAC script · %@"
-          }
-        }
-      }
-    },
-    "appidge 接管的是「直连出站」流量": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "appidge handles direct outbound traffic"
-          }
-        }
-      }
-    },
-    "应用直接连远程服务器时，appidge 按进程接管、按你的规则转发到配置的上游（如 yunti 的本地端口）。这正是「设了全局代理却不生效」的开发 / AI / 科研工具能被接管的原因——它们本就无视代理配置、直连出网。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When an app connects straight to a remote server, appidge handles it per process and forwards it to your configured upstream (such as yunti's local port) by your rules. That's why dev, AI, and research tools that ignore the global proxy still get handled. They connect out directly and bypass proxy settings by design."
-          }
-        }
-      }
-    },
-    "appidge 看不到的：应用主动连本地代理端口（127.0.0.1）的流量——认系统代理或读环境变量的应用走这条路，属于回环，系统不会交给 appidge（平台限制）。这类应用其实已被本地代理处理，appidge 无需介入。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What appidge can't see: traffic from apps that connect to a local proxy port (127.0.0.1) themselves. Apps that follow the system proxy or read env vars take this path. It's loopback, and the system never hands it to appidge (a platform limit). These apps are already handled by the local proxy, so appidge doesn't need to step in."
-          }
-        }
-      }
-    },
-    "本机探测": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Machine probe"
-          }
-        }
-      }
-    },
-    "检测到会绕过 appidge 的代理层。若希望**所有**应用都由 appidge 按进程接管、在活动栏可见：把 yunti / Clash 等的「系统规则模式」关掉，只保留它的本地代理端口作为 appidge 的上游。这样每个应用都直连出站 → appidge 接管转发，没有回环盲区。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detected a proxy layer that bypasses appidge. To have **every** app handled per process by appidge and visible in the activity list, turn off system-rule mode in yunti, Clash, or similar and keep only its local proxy port as appidge's upstream. Then every app connects out directly, appidge handles the forwarding, and there's no loopback blind spot."
-          }
-        }
-      }
-    },
-    "某个应用没走 appidge / 看不到？": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An app not going through appidge, or not showing up?"
           }
         }
       }
@@ -2102,16 +1256,6 @@
         }
       }
     },
-    "安装失败:%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Install failed: %@"
-          }
-        }
-      }
-    },
     "出口 IP": {
       "localizations": {
         "en": {
@@ -2122,52 +1266,12 @@
         }
       }
     },
-    "出口 IP 检测": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check Exit IP"
-          }
-        }
-      }
-    },
     "设为使用中（不指定代理的规则默认走它）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set as active (rules that don't specify a proxy use it by default)"
-          }
-        }
-      }
-    },
-    "测试可达性": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Test reachability"
-          }
-        }
-      }
-    },
-    "出口 IP 检测（通过这台代理访问 ip-echo，看它从哪个地址出网；代理链的出口 = 最后一跳那台）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check exit IP (reach an ip-echo service through this proxy to see which address it exits from; a proxy chain's exit is its last hop)"
-          }
-        }
-      }
-    },
-    "勾选圈 = 使用中的代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checked circle = active proxy"
+            "value": "Make active. Rules that don't name a proxy use it."
           }
         }
       }
@@ -2192,42 +1296,12 @@
         }
       }
     },
-    "编辑选中（也可选中后按 Return）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit selected (or select and press Return)"
-          }
-        }
-      }
-    },
     "放行": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pass"
-          }
-        }
-      }
-    },
-    "默认（跟随活动）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default (follow active)"
-          }
-        }
-      }
-    },
-    "切换语言会重启 app 后生效。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Changing the language takes effect after the app restarts."
+            "value": "Bypass"
           }
         }
       }
@@ -2267,7 +1341,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load balancing · %@"
+            "value": "Load Balancing · %@"
           }
         }
       }
@@ -2317,7 +1391,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One-time (perpetual)"
+            "value": "One-time purchase"
           }
         }
       }
@@ -2327,7 +1401,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Re-validate"
+            "value": "Check Again"
           }
         }
       }
@@ -2362,16 +1436,6 @@
         }
       }
     },
-    "粘贴 license key": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste license key"
-          }
-        }
-      }
-    },
     "已授权": {
       "localizations": {
         "en": {
@@ -2387,7 +1451,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Validating…"
+            "value": "Checking…"
           }
         }
       }
@@ -2397,7 +1461,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline grace (license server temporarily unreachable; still usable)"
+            "value": "Offline. The license server can't be reached, but you can keep using appidge for now."
           }
         }
       }
@@ -2467,7 +1531,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activation limit reached: deactivate on another device and try again, or contact support."
+            "value": "Activation limit reached. Deactivate another Mac and try again, or contact support."
           }
         }
       }
@@ -2487,7 +1551,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Deactivate This Mac” frees an activation slot so you can activate on a new machine after switching. License info is stored in the system Keychain."
+            "value": "Deactivating this Mac frees an activation for another one. License info is stored in your Keychain."
           }
         }
       }
@@ -2497,7 +1561,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This license has been revoked (refund/chargeback). If you have questions, contact us via the link on the Refund Policy page."
+            "value": "This license was revoked after a refund or chargeback. For questions, use the contact link on the refunds page."
           }
         }
       }
@@ -2537,17 +1601,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A traffic forwarding tool. It takes over network traffic on your Mac per process, then forwards it to your own proxy servers according to rules you define — or connects directly, or blocks it. appidge does not provide proxy service and does not host any servers."
-          }
-        }
-      }
-    },
-    "试用中 · 剩 %lld 天": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trial · %lld days left"
+            "value": "Routes each app's network traffic by your rules: through your own proxy, directly, or not at all. appidge doesn't provide a proxy service or host any servers."
           }
         }
       }
@@ -2555,59 +1609,21 @@
     "试用中，剩 %lld 天": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trial, %lld days left"
-          }
-        }
-      }
-    },
-    "购买": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buy"
-          }
-        }
-      }
-    },
-    "在浏览器中打开购买页面。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open the purchase page in your browser."
-          }
-        }
-      }
-    },
-    "已购买？在这里输入许可证密钥。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already purchased? Enter your license key here."
-          }
-        }
-      }
-    },
-    "购买后从确认邮件或客户门户复制 license key，粘贴到上方激活。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After purchase, copy the license key from the confirmation email or customer portal and paste it above to activate."
-          }
-        }
-      }
-    },
-    "license key 无效：请核对是否从确认邮件完整复制。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid license key: check that you copied it in full from the confirmation email."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trial: %lld day left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trial: %lld days left"
+                }
+              }
+            }
           }
         }
       }
@@ -2617,7 +1633,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New version pending restart · still handling"
+            "value": "Update pending a restart"
           }
         }
       }
@@ -2627,7 +1643,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The new version is installed, but macOS will only switch to it after you restart your Mac. Traffic is still being handled by the previous extension version — functionality is unaffected."
+            "value": "macOS switches to the new version after you restart your Mac. Until then the previous version keeps working."
           }
         }
       }
@@ -2637,27 +1653,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Handling (new version pending Mac restart)"
-          }
-        }
-      }
-    },
-    "新版本扩展要重启电脑后才生效——当前仍由旧版本接管，功能不受影响，可继续使用。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The new extension version takes effect after you restart your Mac. The previous version is still handling traffic — functionality is unaffected, you can keep using appidge."
-          }
-        }
-      }
-    },
-    "与扩展的通讯通道中断（常见于刚升级后）——规则推送不到扩展，活动列表也收不到连接。点「重启接管」自动修复；若反复出现，请重启电脑。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Communication with the extension is down (common right after an upgrade) — rules can't reach the extension and the activity list receives no connections. Click “Restart Handling” to fix it automatically; if it keeps happening, restart your Mac."
+            "value": "Routing (update pending a Mac restart)"
           }
         }
       }
@@ -2727,7 +1723,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine is handling traffic"
+            "value": "Traffic is being routed"
           }
         }
       }
@@ -2767,7 +1763,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No other app is taking over the network"
+            "value": "No other app is taking over"
           }
         }
       }
@@ -2785,9 +1781,21 @@
     "有 %lld 项需要处理": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs attention: %lld"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item needs attention"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items need attention"
+                }
+              }
+            }
           }
         }
       }
@@ -2807,7 +1815,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use when traffic stops flowing after an update"
+            "value": "Use when traffic stops after an update"
           }
         }
       }
@@ -2827,7 +1835,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All apps go direct immediately"
+            "value": "All apps connect directly right away"
           }
         }
       }
@@ -2857,7 +1865,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removes the system proxy configuration; the extension stays installed"
+            "value": "Removes the network configuration. The extension stays installed."
           }
         }
       }
@@ -2867,7 +1875,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stopped. All apps connect directly"
+            "value": "Stopped. All apps are direct"
           }
         }
       }
@@ -2877,7 +1885,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resume"
+            "value": "Resume Routing"
           }
         }
       }
@@ -2885,9 +1893,21 @@
     "%lld 条连接": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld connections"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld connection"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld connections"
+                }
+              }
+            }
           }
         }
       }
@@ -2905,9 +1925,21 @@
     "%lld 台": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld proxies"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld proxy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld proxies"
+                }
+              }
+            }
           }
         }
       }
@@ -2955,9 +1987,21 @@
     "试用剩 %lld 天": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trial: %lld days left"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trial: %lld day left"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Trial: %lld days left"
+                }
+              }
+            }
           }
         }
       }
@@ -3047,7 +2091,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "was blocked from %@ (%lld× that day)"
+            "value": "was blocked from %1$@ (%#@n@ that day)"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg time"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg times"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -3127,7 +2193,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hits Today"
+            "value": "Matches today"
           }
         }
       }
@@ -3147,7 +2213,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hidden by rule %lld"
+            "value": "Covered by rule %lld"
           }
         }
       }
@@ -3157,7 +2223,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rule %lld is broader and comes first, so this rule never applies. Drag this one above it."
+            "value": "Rule %lld is broader and comes first, so this one never applies. Drag this one above it."
           }
         }
       }
@@ -3175,9 +2241,21 @@
     "%lld 次": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld time"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld times"
+                }
+              }
+            }
           }
         }
       }
@@ -3207,7 +2285,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Edit selected (or double-click, or press Return)"
+            "value": "Edit selected. You can also double-click or press Return."
           }
         }
       }
@@ -3227,7 +2305,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local proxy processes, bypassed automatically and not affected by rules:"
+            "value": "Local proxy apps, always bypassed:"
           }
         }
       }
@@ -3267,7 +2345,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local proxy process, bypassed automatically"
+            "value": "Local proxy app, always bypassed"
           }
         }
       }
@@ -3287,7 +2365,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No rule matches; direct by default"
+            "value": "No rule matches. Direct by default"
           }
         }
       }
@@ -3357,7 +2435,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default (follows active proxy)"
+            "value": "Default (the active proxy)"
           }
         }
       }
@@ -3397,7 +2475,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Use"
+            "value": "Included"
           }
         }
       }
@@ -3457,7 +2535,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used By"
+            "value": "Used by"
           }
         }
       }
@@ -3467,7 +2545,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing"
+            "value": "None"
           }
         }
       }
@@ -3747,7 +2825,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When appidge isn't running, it doesn't handle traffic and your rules don't apply."
+            "value": "Your rules only apply while appidge is running."
           }
         }
       }
@@ -3777,7 +2855,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Handles your traffic. You need to allow it once in System Settings."
+            "value": "Routes your traffic. You need to allow it once in System Settings."
           }
         }
       }
@@ -3852,16 +2930,6 @@
         }
       }
     },
-    "上游是 SOCKS5 且支持 UDP 时走代理，否则仍然拦截。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uses the proxy if it is SOCKS5 with UDP support. Otherwise still blocked."
-          }
-        }
-      }
-    },
     "已启用": {
       "localizations": {
         "en": {
@@ -3897,7 +2965,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You stopped appidge, so every app connects directly."
+            "value": "You stopped routing, so every app connects directly."
           }
         }
       }
@@ -3907,7 +2975,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can't reach the extension, so rules don't get through and Activity stays empty. Common right after an update. If Restart Handling doesn't help, restart your Mac."
+            "value": "Can't reach the extension, so rules don't get through and Activity stays empty. Common right after an update. If restarting routing doesn't help, restart your Mac."
           }
         }
       }
@@ -3927,7 +2995,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An old extension is running (running %@, installed %@). If Restart Handling doesn't help, restart your Mac."
+            "value": "An old extension is running (running %@, installed %@). If restarting routing doesn't help, restart your Mac."
           }
         }
       }
@@ -3947,7 +3015,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed: %@"
+            "value": "Not passed: %@"
           }
         }
       }
@@ -4032,16 +3100,6 @@
         }
       }
     },
-    "检测到疑似转发环：%@ 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查上游 / 规则是否形成回路。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Possible forwarding loop: %@ keeps being captured. Its source app now connects directly (see Settings → Network). If this continues, check your proxy and rules for a loop."
-          }
-        }
-      }
-    },
     "重新校验": {
       "localizations": {
         "en": {
@@ -4077,7 +3135,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter the license key you received after purchase. Activation is required to handle traffic and edit rules."
+            "value": "Enter the license key you received after purchase. Routing and rule editing need an active license."
           }
         }
       }
@@ -4147,7 +3205,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No license · Stopped"
+            "value": "No license. Routing stopped"
           }
         }
       }
@@ -4157,7 +3215,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activate a license to handle traffic and edit rules."
+            "value": "Routing and rule editing need an active license."
           }
         }
       }
@@ -4177,7 +3235,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rules don't get through and Activity stays empty. Restart Handling usually fixes it."
+            "value": "Rules don't get through and Activity stays empty. Restarting routing usually fixes it."
           }
         }
       }
@@ -4187,7 +3245,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable the network extension to handle traffic."
+            "value": "Enable the network extension to route traffic."
           }
         }
       }
@@ -4367,7 +3425,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "appidge handles traffic with a system extension. macOS needs you to allow it once."
+            "value": "appidge routes traffic with a system extension. macOS needs you to allow it once."
           }
         }
       }
@@ -4637,7 +3695,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proxy can't reach"
+            "value": "Unreachable"
           }
         }
       }
@@ -4837,7 +3895,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closed by"
+            "value": "Closed first by"
           }
         }
       }
@@ -4857,7 +3915,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Matched a rule that was since deleted"
+            "value": "The matching rule was deleted"
           }
         }
       }
@@ -4952,16 +4010,6 @@
         }
       }
     },
-    "对方回了 %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replied %lld"
-          }
-        }
-      }
-    },
     "连接是通的，但对方没有给出内容（HTTP %lld）。": {
       "localizations": {
         "en": {
@@ -5047,7 +4095,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "System proxy, shouldn't be here"
+            "value": "System proxy. It shouldn't go through here"
           }
         }
       }
@@ -5167,7 +4215,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It now uses the proxy. Go back to the app and try again"
+            "value": "Now uses the proxy. Try again in the app"
           }
         }
       }
@@ -5177,7 +4225,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It now connects directly. Go back to the app and try again"
+            "value": "Now connects directly. Try again in the app"
           }
         }
       }
@@ -5207,7 +4255,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adds a rule at the top, effective right away. You can change it back in Rules"
+            "value": "Adds a rule at the top, effective right away. You can change it back in Rules."
           }
         }
       }
@@ -5317,7 +4365,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld destinations didn't connect. %@"
+            "value": "%#@n@ didn't connect. %2$@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg destination"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg destinations"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5352,16 +4422,6 @@
         }
       }
     },
-    "记录你重做一遍出错操作时的连接，再对比直连和走代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Records connections while you repeat what failed, then compares direct and proxy"
-          }
-        }
-      }
-    },
     "正在记录。现在回到 %@，把出问题的操作再做一遍。": {
       "localizations": {
         "en": {
@@ -5382,16 +4442,6 @@
         }
       }
     },
-    "正在用两种走法各试一次…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trying both routes…"
-          }
-        }
-      }
-    },
     "再记录一次": {
       "localizations": {
         "en": {
@@ -5407,7 +4457,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more destinations are blocked by rules, which may also be the cause: %@"
+            "value": "%#@n@ blocked by your rules, which may also be the cause: %2$@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg more destination is"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg more destinations are"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5425,69 +4497,21 @@
     "记录期间 %lld 个目标都连通了。如果仍然报错，问题多半不在走法上。": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All %lld destinations connected while recording. If it still fails, the route is probably not the cause."
-          }
-        }
-      }
-    },
-    "走代理能通，直连不行。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The proxy works, direct doesn't."
-          }
-        }
-      }
-    },
-    "直连能通，走代理不行。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Direct works, the proxy doesn't."
-          }
-        }
-      }
-    },
-    "两种走法现在都能通，刚才的失败可能是暂时的，或出在对方。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Both routes work now. The failure may have been temporary, or on the other side."
-          }
-        }
-      }
-    },
-    "两种走法都不通，问题在对方或你的网络，换走法没有用。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neither route works. The problem is the other side or your network, so changing the route won't help."
-          }
-        }
-      }
-    },
-    "有的目标直连能通，有的要走代理。点下面的目标，分别建规则。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Some destinations work directly, others need the proxy. Click them below to add separate rules."
-          }
-        }
-      }
-    },
-    "扩展没有回应，没能对比。扩展可能还是旧版本，重启接管后再试。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The extension didn't answer, so nothing was compared. It may still be the old version. Restart takeover and try again."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld destination connected while recording. If the app still fails, the route is probably not the cause."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "All %lld destinations connected while recording. If the app still fails, the route is probably not the cause."
+                }
+              }
+            }
           }
         }
       }
@@ -5498,16 +4522,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No answer"
-          }
-        }
-      }
-    },
-    "没配代理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No proxy set"
           }
         }
       }
@@ -5557,7 +4571,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Click an app to see where it connects. Right-click to change its route"
+            "value": "Click an app to see where it connects. Right-click to change its route."
           }
         }
       }
@@ -5597,7 +4611,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld destinations didn't follow the rule. %@"
+            "value": "%#@n@ didn't follow the rule. %2$@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg destination"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg destinations"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -5605,9 +4641,21 @@
     "%lld 个目标有问题": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld with problems"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld problem"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld problems"
+                }
+              }
+            }
           }
         }
       }
@@ -5657,7 +4705,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connections that should use a proxy are closed, never sent directly. Add or choose one on the Proxies page."
+            "value": "Connections that should use a proxy are closed, never sent directly. Add or choose one in Proxies."
           }
         }
       }
@@ -5667,7 +4715,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The engine reported an error, so some apps may not connect. Your rules still apply; nothing was switched to direct."
+            "value": "The engine reported an error, so some apps may not connect. Your rules still apply. Nothing was switched to direct."
           }
         }
       }
@@ -5677,7 +4725,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used by %lld rules and %lld connections. After deletion those rules use the selected proxy. If there is none, connections are closed, never sent directly."
+            "value": "Rules using it: %lld. Connections: %lld. After deletion those rules use the active proxy. If there is none, connections are closed, never sent directly."
           }
         }
       }
@@ -5697,7 +4745,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No usable proxy: connections that need one are closed"
+            "value": "No usable proxy. Connections that need one are closed"
           }
         }
       }
@@ -5807,7 +4855,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traffic forwarded by appidge; bypassed local proxy processes are not counted"
+            "value": "Traffic forwarded by appidge. Bypassed local proxy apps aren't counted."
           }
         }
       }
@@ -5817,7 +4865,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uploads plus downloads forwarded by appidge today. Details are in Apps."
+            "value": "Sent plus received through appidge today. Details are in Apps."
           }
         }
       }
@@ -5827,7 +4875,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Senders Today"
+            "value": "Top senders today"
           }
         }
       }
@@ -5887,7 +4935,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Learning your apps. New apps that go online after %@ will show up here."
+            "value": "Getting to know your apps. New ones that go online after %@ appear here."
           }
         }
       }
@@ -5957,7 +5005,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connections are shown on screen only, never written to disk"
+            "value": "Connections are shown on screen only and never written to disk."
           }
         }
       }
@@ -6017,7 +5065,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connections are shown on screen only, never written to disk, and are gone when you turn this off or quit. Only traffic totals are counted. Rules and proxies keep working."
+            "value": "Connections are shown on screen only and are gone when you turn this off or quit. Only traffic totals are kept. Rules and proxies keep working."
           }
         }
       }
@@ -6297,7 +5345,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An AI assistant suggests a rule. Click to review."
+            "value": "An AI assistant suggests a rule"
           }
         }
       }
@@ -6437,7 +5485,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incognito is on: connections are shown on screen only and never written to disk. Click to turn off."
+            "value": "Incognito is on. Connections are shown on screen only and never written to disk. Click to turn off."
           }
         }
       }
@@ -6447,7 +5495,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on Incognito: connections are shown on screen only and never written to disk"
+            "value": "Turn on Incognito. Connections are shown on screen only and never written to disk."
           }
         }
       }
@@ -6477,7 +5525,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selected"
+            "value": "Next"
           }
         }
       }
@@ -6487,7 +5535,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not applied yet; still using “%@”. Applying only affects new connections."
+            "value": "Not applied yet. Still using “%@”. Applying affects new connections only."
           }
         }
       }
@@ -6557,7 +5605,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "MCP is off. Click to open Settings → MCP, then turn on “Let AI troubleshoot network problems over MCP”"
+            "value": "MCP is off. Click to open Settings → MCP, then turn on “Let AI troubleshoot network problems over MCP”."
           }
         }
       }
@@ -6582,32 +5630,12 @@
         }
       }
     },
-    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. list_problem_apps：看哪些应用没连上。如果不确定我说的是哪个，先问我。\n3. diagnose_app：看这个应用有哪些目标没连上。没有记录就请我重现一次。\n4. check_target：同样原因的目标挑一个，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\nUDP 被设置拦下时，网页一般会自动改用 TCP，不用管；如果是语音、视频通话或游戏有问题，告诉我去「设置 → 网络」看 UDP 选项，并说明「直连放行」会绕过代理。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. list_problem_apps: see which apps failed to connect. If you aren't sure which one I mean, ask me first.\n3. diagnose_app: see which destinations of the app failed. If there is no record, ask me to reproduce the problem.\n4. check_target: pick one target per cause. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nWhen UDP is blocked by the setting, websites usually switch to TCP by themselves, so ignore it. If voice or video calls or games have trouble, point me to the UDP option in Settings → Network, and mention that allowing direct UDP bypasses the proxy.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
-          }
-        }
-      }
-    },
     "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. diagnose_connection：用上面的编号，看这条连接当时的情况。\n3. check_target：用返回的 target_id，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n提示编号失效时，请我在「活动」里选中这条连接，再点一次「MCP 分析」。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. diagnose_connection: use the record ID above to see what happened to this connection.\n3. check_target: use the returned target_id. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\nIf the record ID is no longer valid, ask me to select the connection in Activity and click “Ask AI” again.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
-          }
-        }
-      }
-    },
-    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. diagnose_app：用上面的标识，看它有哪些目标没连上。\n3. check_target：同样原因的目标挑一个，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n没有记录时，请我打开这个应用、把出问题的操作再做一遍，然后重新查。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\nUDP 被设置拦下时，网页一般会自动改用 TCP，不用管；如果是语音、视频通话或游戏有问题，告诉我去「设置 → 网络」看 UDP 选项，并说明「直连放行」会绕过代理。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. diagnose_app: use the identifier above to see which of its destinations failed.\n3. check_target: pick one target per cause. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\nIf there is no record, ask me to open the app and repeat what went wrong, then check again.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nWhen UDP is blocked by the setting, websites usually switch to TCP by themselves, so ignore it. If voice or video calls or games have trouble, point me to the UDP option in Settings → Network, and mention that allowing direct UDP bypasses the proxy.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
           }
         }
       }
@@ -6628,6 +5656,571 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ran the fixed checks on a target"
+          }
+        }
+      }
+    },
+    "安装失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install failed: %@"
+          }
+        }
+      }
+    },
+    "粘贴许可证密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste license key"
+          }
+        }
+      }
+    },
+    "购买后从确认邮件或客户门户复制许可证密钥，粘贴到上面激活。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After purchase, copy the license key from the confirmation email or customer portal and paste it above to activate."
+          }
+        }
+      }
+    },
+    "许可证密钥无效：请核对是否从确认邮件完整复制。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid license key. Check that you copied all of it from the confirmation email."
+          }
+        }
+      }
+    },
+    "把现在的代理、规则和应用设置存成档案，随时切换": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your proxies, rules and app settings as a profile, and switch any time"
+          }
+        }
+      }
+    },
+    "把现在的代理、规则和应用设置存成档案，随时切换。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save your proxies, rules and app settings as a profile, and switch any time."
+          }
+        }
+      }
+    },
+    "只显示还在进行的连接，隐藏已关闭和失败的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show only open connections, hiding closed and failed ones"
+          }
+        }
+      }
+    },
+    "清空这里显示的连接记录，不影响规则和流量统计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the connections shown here. Rules and traffic totals aren't affected."
+          }
+        }
+      }
+    },
+    "走代理的连接都用「使用中」的那台。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All proxied connections use the active proxy."
+          }
+        }
+      }
+    },
+    "每条新连接在选中的代理之间轮流，分摊流量。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New connections rotate among the selected proxies to spread the load."
+          }
+        }
+      }
+    },
+    "代理是 SOCKS5 且支持 UDP 时走它，否则仍然拦截。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the proxy if it is SOCKS5 with UDP support. Otherwise still blocked."
+          }
+        }
+      }
+    },
+    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. list_problem_apps：看哪些应用没连上。如果不确定我说的是哪个，先问我。\n3. diagnose_app：看这个应用有哪些目标没连上。没有记录就请我重现一次。\n4. check_target：同样原因的目标挑一个，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\nUDP 被设置拦下时，网页一般会自动改用 TCP，不用管；如果是语音、视频通话或游戏有问题，告诉我去「设置 → 网络」看 UDP 选项，并说明「直连」会绕过代理。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. list_problem_apps: see which apps failed to connect. If you aren't sure which one I mean, ask me first.\n3. diagnose_app: see which destinations of the app failed. If there is no record, ask me to reproduce the problem.\n4. check_target: pick one target per cause. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nWhen UDP is blocked by the setting, websites usually switch to TCP by themselves, so ignore it. If voice or video calls or games have trouble, point me to the UDP option in Settings → Network, and mention that allowing direct UDP bypasses the proxy.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
+          }
+        }
+      }
+    },
+    "二、排查（按顺序，不要跳步）\n1. get_status：先看 appidge 自己是否正常。\n2. diagnose_app：用上面的标识，看它有哪些目标没连上。\n3. check_target：同样原因的目标挑一个，由它按固定顺序查：本机网络、appidge、DNS、代理、目标、应用。前一步不过就停。它只走规则指定的那条路，不会让该走代理的流量直连。\n没有记录时，请我打开这个应用、把出问题的操作再做一遍，然后重新查。\n\n三、告诉我结果\n按这四项回答，用简单的话：\n- 结论：照 check_target 给的结论说，没问题就直接说没问题。\n- 依据：查了哪几步，断在哪一步。\n- 我要做什么：照它给的下一步说。\n- 还不确定什么：没查到的、没试的，直接说不确定，不要猜。\n只有结论是「直连不行、走代理行」时才可以建议加规则：有权限用 propose_rule，由我点「添加」；没有权限就告诉我在「规则」页怎么加。\nUDP 被设置拦下时，网页一般会自动改用 TCP，不用管；如果是语音、视频通话或游戏有问题，告诉我去「设置 → 网络」看 UDP 选项，并说明「直连」会绕过代理。\n不要绕过我的代理：不要自己用 curl、dig、ping 或浏览器去连、去解析这些目标，不要建议改成直连，也不要为了测试关掉 appidge 或改系统代理。\n不要让我粘贴日志。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Troubleshoot (in this order, without skipping)\n1. get_status: check that appidge itself is working.\n2. diagnose_app: use the identifier above to see which of its destinations failed.\n3. check_target: pick one target per cause. It checks in a fixed order: this Mac's network, appidge, DNS, proxy, target, app, and stops at the first failure. It only uses the route my rules assign, so traffic meant for the proxy never goes direct.\nIf there is no record, ask me to open the app and repeat what went wrong, then check again.\n\n3. Tell me the result\nAnswer in these four parts, in plain words:\n- Conclusion: use the verdict from check_target. If nothing is wrong, just say so.\n- Evidence: which steps were checked and where it stopped.\n- What I should do: use the next step it gives.\n- What is still uncertain: say plainly what wasn't checked. Don't guess.\nOnly suggest a rule when the verdict is that direct fails and the proxy works: use propose_rule when permitted, and I'll click Add. Without permission, tell me what to add in the Rules tab.\nWhen UDP is blocked by the setting, websites usually switch to TCP by themselves, so ignore it. If voice or video calls or games have trouble, point me to the UDP option in Settings → Network, and mention that allowing direct UDP bypasses the proxy.\nDon't bypass my proxy: don't connect to or resolve these destinations yourself with curl, dig, ping or a browser, don't suggest going direct, and don't quit appidge or change the system proxy to test.\nDon't ask me to paste logs."
+          }
+        }
+      }
+    },
+    "部分应用走系统代理或环境变量，不经过 appidge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some apps use the system proxy or environment variables and skip appidge"
+          }
+        }
+      }
+    },
+    "直连的流量都由 appidge 按应用接管": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appidge routes all direct traffic app by app"
+          }
+        }
+      }
+    },
+    "未设置。认系统代理的应用会直连，由 appidge 接管": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set. Apps that follow the system proxy connect directly, so appidge can route them"
+          }
+        }
+      }
+    },
+    "启动时会扫描已安装的应用；右键一个应用，可以让它走代理、直连或拦截。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed apps are scanned at launch. Right-click an app to use a proxy, connect directly or block it."
+          }
+        }
+      }
+    },
+    "系统扩展等你允许。在「登录项与扩展 → 网络扩展」里打开 appidge，就会开始接管。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system extension needs your approval. Turn on appidge in Login Items & Extensions → Network Extensions to start routing."
+          }
+        }
+      }
+    },
+    "网络扩展已停用。在「登录项与扩展 → 网络扩展」里重新打开，会自动恢复接管。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network extension is off. Turn it back on in Login Items & Extensions → Network Extensions and routing resumes by itself."
+          }
+        }
+      }
+    },
+    "新版本扩展要重启电脑才生效。现在仍由旧版本接管，可以继续用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The new extension takes effect after you restart your Mac. Until then the previous version keeps working."
+          }
+        }
+      }
+    },
+    "另一个软件的虚拟网卡（%@）也在接管流量。如果是代理软件，请关掉它的 TUN 模式，只留本地端口给 appidge 用，否则可能断网；普通 VPN 可以忽略。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app's virtual interface (%@) is also routing traffic. If it's a proxy app, turn off its TUN mode and let appidge use its local port, or you may lose your connection. You can ignore a regular VPN."
+          }
+        }
+      }
+    },
+    "连不上网络扩展，规则送不进去，活动列表也收不到连接。常见于刚升级后，点「重启接管」通常能修好；反复出现请重启电脑。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach the network extension, so rules don't get through and Activity stays empty. Common right after an update. Restart Routing usually fixes it. If it keeps happening, restart your Mac."
+          }
+        }
+      }
+    },
+    "检测到疑似转发环：%@ 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查代理和规则有没有绕成圈。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible forwarding loop: %@ keeps being captured. Its source app now connects directly (see Settings → Network). If this continues, check your proxy and rules for a loop."
+          }
+        }
+      }
+    },
+    "tab.apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        }
+      }
+    },
+    "tab.proxies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxies"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理"
+          }
+        }
+      }
+    },
+    "window.proxies": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxies"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理服务器"
+          }
+        }
+      }
+    },
+    "column.enabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用"
+          }
+        }
+      }
+    },
+    "记录你重做一遍出错操作时的连接，再按现在的规则试一次。该走代理的不会直连": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records connections while you repeat what failed, then tests them by your current rules. Apps that should use a proxy never go direct"
+          }
+        }
+      }
+    },
+    "正在按现在的规则试一次…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testing by your current rules…"
+          }
+        }
+      }
+    },
+    "直连不通，走代理能通。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct fails, but the proxy works."
+          }
+        }
+      }
+    },
+    "代理用不了，所以要走代理的目标都不通。先检查代理。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy isn't working, so nothing that needs it can connect. Check the proxy first."
+          }
+        }
+      }
+    },
+    "代理正常，但它连不到目标。可以换一台代理再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy works but can't reach the destination. Try another proxy."
+          }
+        }
+      }
+    },
+    "直连不通，也没有代理能连到它。问题在对方或你的网络。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct fails, and no proxy could reach it either. The problem is the other side or your network."
+          }
+        }
+      }
+    },
+    "连得上，但对方返回了错误。可能要登录，或对方限制了来源地址。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It connects, but the other side returned an error. It may need a login, or restrict where you connect from."
+          }
+        }
+      }
+    },
+    "代理接受了连接，但没法确认对方有没有回应。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The proxy accepted the connection, but there's no way to tell whether the other side answered."
+          }
+        }
+      }
+    },
+    "按现在的规则能通。刚才的失败可能是暂时的，或出在对方。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It works by your current rules. The failure may have been temporary, or on the other side."
+          }
+        }
+      }
+    },
+    "规则已经变了，这次没有试。请再记录一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rule has changed, so nothing was tested. Record again."
+          }
+        }
+      }
+    },
+    "扩展没有回应。它可能还是旧版本，重启接管后再试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The extension didn't answer. It may still be the old version. Restart routing and try again."
+          }
+        }
+      }
+    },
+    "没有试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not tested"
+          }
+        }
+      }
+    },
+    "SOCKS5 问候失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOCKS5 greeting failed"
+          }
+        }
+      }
+    },
+    "代理要求认证，但未配账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the proxy needs a user name and password"
+          }
+        }
+      }
+    },
+    "账号过长": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the user name or password is too long"
+          }
+        }
+      }
+    },
+    "SOCKS5 认证被拒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wrong user name or password"
+          }
+        }
+      }
+    },
+    "SOCKS5 无可用认证方式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no supported SOCKS5 sign-in method"
+          }
+        }
+      }
+    },
+    "SOCKS5 CONNECT 被拒，代码 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SOCKS5 refused to connect, code %lld"
+          }
+        }
+      }
+    },
+    "SOCKS5 回复 ATYP 未知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unexpected SOCKS5 reply"
+          }
+        }
+      }
+    },
+    "连接超时 / 被取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "timed out"
+          }
+        }
+      }
+    },
+    "连接提前关闭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "closed early"
+          }
+        }
+      }
+    },
+    "响应非文本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unexpected reply"
+          }
+        }
+      }
+    },
+    "按应用或主机过滤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by app or host"
+          }
+        }
+      }
+    },
+    "切换语言会重新打开 appidge。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appidge reopens when you change the language."
+          }
+        }
+      }
+    },
+    "回了 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replied %lld"
+          }
+        }
+      }
+    },
+    "action.proxy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走代理"
           }
         }
       }

@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "NSSystemExtensionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appidge 用系统扩展按应用转发或拦截网络流量。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "appidge uses a system extension to forward or block network traffic app by app."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

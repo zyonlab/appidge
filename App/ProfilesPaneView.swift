@@ -16,7 +16,7 @@ struct ProfilesPaneView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("配置档案")
                 .font(.headline)
-            Text("把当前的代理服务器 / 规则 / 目录配置存成命名档案，随时载入切换。")
+            Text("把现在的代理、规则和应用设置存成档案，随时切换。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

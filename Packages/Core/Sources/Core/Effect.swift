@@ -27,7 +27,6 @@ public enum Effect: Sendable, Equatable {
     /// 也清空——不然下次启动 `restoreRecentConnectionLog` 又把刚清掉的记录读回来。
     case clearConnectionLogFile
     /// 请扩展把这些目标按直连和走代理各试一次。
-    case checkRoutes([RouteCheck])
     case checkTarget(TargetCheck)
 
     // MARK: - 授权（License）副作用

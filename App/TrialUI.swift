@@ -42,7 +42,7 @@ struct TrialPromptView: View {
 
             switch trial {
             case .trial(let days):
-                Text("试用中 — 剩 \(days) 天").font(.title2).bold()
+                Text("试用中，剩 \(days) 天").font(.title2).bold()
                 Text("购买后可解除试用限制并支持后续更新。")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

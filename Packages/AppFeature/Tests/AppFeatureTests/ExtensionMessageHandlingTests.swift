@@ -239,21 +239,13 @@ struct ExtensionMessageHandlingTests {
         ))
     }
 
-    @Test("对比两种走法:请求带上目标,结果原样翻回来")
+    @Test("试连:请求带上目标,结果原样翻回来")
     func routeCheck() {
         let target = TargetCheck(id: "t1", processID: ProcessID("com.a"), host: "a.com", port: 443, serverName: nil, mayGoDirect: false)
         #expect(target.requestMessage == .checkTarget(.init(id: "t1", app: "com.a", host: "a.com", port: 443, mayGoDirect: false)))
         #expect(ExtensionMessageHandling.actions(for: .targetChecked(.init(id: "t1", rule: .proxied, trial: .init(replied: true, millis: 3))))
             == [.targetCheckReceived(id: "t1", .init(rule: .proxied, trial: RouteTrial(replied: true, millis: 3)))])
-        let check = RouteCheck(id: "c1", host: "1.2.3.4", port: 443, serverName: "a.com")
-        #expect(check.requestMessage == .checkRoute(.init(id: "c1", host: "1.2.3.4", port: 443, serverName: "a.com")))
-        let actions = ExtensionMessageHandling.actions(for: .routeChecked(.init(
-            id: "c1", direct: .init(failure: .init(step: .directConnect, cause: .timeout, at: nil, detail: nil), millis: 9),
-            proxied: .init(replied: true, httpStatus: 200, millis: 80)
-        )))
-        #expect(actions == [.routeCheckReceived(
-            id: "c1", direct: RouteTrial(failure: ConnectionFailure(step: .directConnect, cause: .timeout), millis: 9),
-            proxied: RouteTrial(replied: true, httpStatus: 200, millis: 80)
-        )])
+        // 旧的对比方式会直连,回来的结果也不用。
+        #expect(ExtensionMessageHandling.actions(for: .routeChecked(.init(id: "c1", direct: .init(millis: 9), proxied: nil))).isEmpty)
     }
 }

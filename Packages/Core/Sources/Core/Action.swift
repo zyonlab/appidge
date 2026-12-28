@@ -49,7 +49,6 @@ public enum Action: Sendable, Equatable {
     case agentCheckRequested(TargetCheck)
     case targetCheckReceived(id: String, TargetCheck.Result)
     case agentCheckFinished(id: String)
-    case routeCheckReceived(id: String, direct: RouteTrial, proxied: RouteTrial?)
     /// 扩展迟迟没回(旧版本不认识这个请求)。`startedAt` 认准是哪一次排查。
     case appCheckTimedOut(startedAt: Date)
     /// 扩展主动检测到疑似转发环(signature = 命中目标;processID/executablePath = 触发那条 flow

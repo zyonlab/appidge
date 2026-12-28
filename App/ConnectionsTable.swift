@@ -54,7 +54,7 @@ struct ConnectionsTable: View {
             LiveCellContent("\(entry.displayHost):\(entry.port)", color: textColor(entry), monospaced: true,
                             tooltip: entry.insight?.serverName == nil ? nil : "\(entry.host):\(entry.port)")
         },
-        LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 108, minWidth: 96,
+        LiveColumn(id: "status", title: String(localized: "时长 / 状态"), width: 120, minWidth: 96,
                    sortKey: "openedAt", isVolatile: true) { entry, _ in status(entry) },
         LiveColumn(id: "route", title: String(localized: "规则 · 代理"), width: 160, minWidth: 126) { entry, _ in
             RouteText.cell(rule: entry.rule, kind: entry.proxyKind, isBypassed: entry.insight?.detour != nil)

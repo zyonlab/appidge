@@ -74,7 +74,7 @@ struct ConnectionDetail: View {
             HStack(spacing: 6) {
                 ForEach([ProxyRule.proxied, .direct, .block], id: \.self) { action in
                     Button { store.dispatch(.addMatchRule(entry.exactRule(action))) } label: {
-                        Text(RuleMenuText.title(action)).frame(maxWidth: .infinity)
+                        Text(action == .proxied ? String(localized: "action.proxy") : RuleMenuText.title(action)).frame(maxWidth: .infinity)
                             .foregroundStyle(.theme(action == .block ? Theme.block : Theme.ink))
                     }
                     .buttonStyle(SkyButtonStyle(height: 28))

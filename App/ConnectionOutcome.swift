@@ -20,7 +20,7 @@ struct ConnectionOutcome {
             self.init(RouteText.bypassed(entry.rule), "exclamationmark.triangle", Theme.block,
                       String(localized: "实际经过了 \(proxy)，不是 appidge 安排的路线。通常是系统设置里的代理。"))
         } else if let status = entry.insight?.httpStatus, status >= 400 {
-            self.init(String(localized: "对方回了 \(status)"), "exclamationmark.circle", Theme.observe,
+            self.init(String(localized: "回了 \(status)"), "exclamationmark.circle", Theme.observe,
                       String(localized: "连接是通的，但对方没有给出内容（HTTP \(status)）。"))
         } else if entry.endedWithoutReply {
             self.init(String(localized: "无响应"), "exclamationmark.circle", Theme.observe,

@@ -79,7 +79,7 @@ struct AppsPaneView: View {
             columns: Self.columns,
             rows: { [period] store, _, _ in Self.rows(store, period) },
             emptyTitle: String(localized: "还没有扫描到应用"),
-            emptyMessage: String(localized: "启动时会扫描已安装的应用；右键某个应用可设它走代理 / 直连 / 拦截。"),
+            emptyMessage: String(localized: "启动时会扫描已安装的应用；右键一个应用，可以让它走代理、直连或拦截。"),
             menu: { [store] in Self.menu(for: $0.map(\.process), store: store) },
             onSelect: { [$selection] in $selection.wrappedValue = $0.count == 1 ? $0.first : nil },
             opensOnSelect: true,
@@ -163,7 +163,7 @@ struct AppsPaneView: View {
         let proxied = ActionMenuItem(route: .proxied, isOn: current == .proxied) { assign(.proxied) }
         if !servers.isEmpty {
             let choices = NSMenu()
-            choices.addItem(ActionMenuItem(String(localized: "默认（跟随活动）")) { assign(.proxied) })
+            choices.addItem(ActionMenuItem(String(localized: "默认（跟随使用中）")) { assign(.proxied) })
             choices.addItem(.separator())
             for server in servers {
                 choices.addItem(ActionMenuItem("\(server.host):\(server.port)") { assign(.proxied, server.id) })

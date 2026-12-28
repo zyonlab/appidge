@@ -66,17 +66,17 @@ enum ExitIPChecker {
         // 问候:offer no-auth（+ user/pass 若有凭据）。
         try await send(conn, Data(hasCreds ? [0x05, 0x02, 0x00, 0x02] : [0x05, 0x01, 0x00]))
         let sel = try await readExactly(conn, 2)
-        guard sel.count == 2, sel[0] == 0x05 else { throw CheckError("SOCKS5 问候失败") }
+        guard sel.count == 2, sel[0] == 0x05 else { throw CheckError(String(localized: "SOCKS5 问候失败")) }
         switch sel[1] {
         case 0x00: break // no-auth
         case 0x02:
-            guard let username, let password else { throw CheckError("代理要求认证，但未配账号") }
+            guard let username, let password else { throw CheckError(String(localized: "代理要求认证，但未配账号")) }
             let u = Array(username.utf8), p = Array(password.utf8)
-            guard u.count <= 255, p.count <= 255 else { throw CheckError("账号过长") }
+            guard u.count <= 255, p.count <= 255 else { throw CheckError(String(localized: "账号过长")) }
             try await send(conn, Data([0x01, UInt8(u.count)] + u + [UInt8(p.count)] + p))
             let ar = try await readExactly(conn, 2)
-            guard ar.count == 2, ar[1] == 0x00 else { throw CheckError("SOCKS5 认证被拒") }
-        default: throw CheckError("SOCKS5 无可用认证方式")
+            guard ar.count == 2, ar[1] == 0x00 else { throw CheckError(String(localized: "SOCKS5 认证被拒")) }
+        default: throw CheckError(String(localized: "SOCKS5 无可用认证方式"))
         }
         // CONNECT echoHost:echoPort（域名 ATYP=3）。
         let host = Array(echoHost.utf8)
@@ -91,7 +91,7 @@ enum ExitIPChecker {
     private static func readSocks5ConnectReply(_ conn: NWConnection) async throws {
         let head = try await readExactly(conn, 4)
         guard head.count == 4, head[0] == 0x05, head[1] == 0x00 else {
-            throw CheckError("SOCKS5 CONNECT 被拒（REP=\(head.count > 1 ? head[1] : 255)）")
+            throw CheckError(String(localized: "SOCKS5 CONNECT 被拒，代码 \(head.count > 1 ? Int(head[1]) : 255)"))
         }
         let addrLen: Int
         switch head[3] {
@@ -100,7 +100,7 @@ enum ExitIPChecker {
         case 0x03:                      // 域名:先读 1 字节长度
             let l = try await readExactly(conn, 1)
             addrLen = Int(l.first ?? 0)
-        default: throw CheckError("SOCKS5 回复 ATYP 未知")
+        default: throw CheckError(String(localized: "SOCKS5 回复 ATYP 未知"))
         }
         _ = try await readExactly(conn, addrLen + 2) // BND.ADDR + BND.PORT，丢弃
     }
@@ -114,7 +114,7 @@ enum ExitIPChecker {
                 switch state {
                 case .ready: box.resume(.success(()))
                 case .failed(let e): box.resume(.failure(e))
-                case .cancelled: box.resume(.failure(CheckError("连接超时 / 被取消")))
+                case .cancelled: box.resume(.failure(CheckError(String(localized: "连接超时 / 被取消"))))
                 default: break
                 }
             }
@@ -135,7 +135,7 @@ enum ExitIPChecker {
         var buf = [UInt8]()
         while buf.count < n {
             let chunk = try await receiveOnce(conn, max: n - buf.count)
-            if chunk.isEmpty { throw CheckError("连接提前关闭") }
+            if chunk.isEmpty { throw CheckError(String(localized: "连接提前关闭")) }
             buf += chunk
         }
         return buf
@@ -149,7 +149,7 @@ enum ExitIPChecker {
             if chunk.isEmpty { break }
             data += Data(chunk)
         }
-        guard let text = String(data: data, encoding: .utf8) else { throw CheckError("响应非文本") }
+        guard let text = String(data: data, encoding: .utf8) else { throw CheckError(String(localized: "响应非文本")) }
         if let range = text.range(of: "\r\n\r\n") { return String(text[range.upperBound...]) }
         return text
     }

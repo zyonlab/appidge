@@ -151,7 +151,7 @@ struct MainWindow: View {
     private var activityFilterBar: some View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass").foregroundStyle(.theme(Theme.muted))
-            TextField("过滤连接（进程 / 主机）", text: $tabSelection.filter).textFieldStyle(.plain)
+            TextField("按应用或主机过滤", text: $tabSelection.filter).textFieldStyle(.plain)
             if !tabSelection.filter.isEmpty {
                 Button { tabSelection.filter = "" } label: { Label("清空过滤", systemImage: "xmark.circle.fill") }
                     .buttonStyle(SkyIconButtonStyle())
@@ -166,10 +166,10 @@ struct MainWindow: View {
             }
             .buttonStyle(SkyButtonStyle(prominent: showActiveOnly))
             .accessibilityAddTraits(showActiveOnly ? .isSelected : [])
-            .help("只显示仍在活动的连接(隐藏已关闭 / 失败的历史记录)")
+            .help("只显示还在进行的连接，隐藏已关闭和失败的")
             Button { showingClearConfirmation = true } label: { Label("清除记录", systemImage: "trash") }
                 .buttonStyle(SkyIconButtonStyle())
-                .help("清空当前显示的连接记录（不影响已生效的规则/流量统计）")
+                .help("清空这里显示的连接记录，不影响规则和流量统计")
         }
         .padding(.leading, 16)
         .padding(.trailing, 10)
@@ -223,7 +223,7 @@ struct MainWindow: View {
                 Label("配置档案", systemImage: "square.stack.3d.up")
             }
             .clickable()
-            .help("把当前代理 / 规则 / 目录配置存成命名档案,随时载入切换")
+            .help("把现在的代理、规则和应用设置存成档案，随时切换")
         }
         // 「设置」:紧挨档案,打开设置窗口(⌘, 场景),与菜单栏的 SettingsLink 同一入口。
         ToolbarItem(placement: .automatic) {
@@ -237,11 +237,11 @@ struct MainWindow: View {
     private var approvalPrompt: LocalizedStringKey? {
         switch store.state.extensionActivation {
         case .needsApproval:
-            "系统扩展等待批准——在「登录项与扩展 → 网络扩展」里允许 appidge 后即开始接管。"
+            "系统扩展等你允许。在「登录项与扩展 → 网络扩展」里打开 appidge，就会开始接管。"
         case .disabled:
-            "网络扩展已被停用——在「登录项与扩展 → 网络扩展」里重新打开后自动恢复接管。"
+            "网络扩展已停用。在「登录项与扩展 → 网络扩展」里重新打开，会自动恢复接管。"
         case .activePendingReboot:
-            "新版本扩展要重启电脑后才生效——当前仍由旧版本接管，功能不受影响，可继续使用。"
+            "新版本扩展要重启电脑才生效。现在仍由旧版本接管，可以继续用。"
         case .active, .inactive, .activating, .failed:
             nil
         }
@@ -260,11 +260,11 @@ struct MainWindow: View {
         var title: LocalizedStringKey {
             switch self {
             case .activity: "活动"
-            case .apps: "应用"
+            case .apps: "tab.apps"
             case .rules: "规则"
-            case .proxies: "代理"
+            case .proxies: "tab.proxies"
             }
         }
-        var windowTitle: LocalizedStringKey { self == .proxies ? "代理服务器" : title }
+        var windowTitle: LocalizedStringKey { self == .proxies ? "window.proxies" : title }
     }
 }

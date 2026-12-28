@@ -57,8 +57,9 @@ public enum ExtensionMessageHandling {
                 rule: coreRule(from: result.rule), trial: result.trial.map(Core.RouteTrial.init), proxied: result.proxied.map(Core.RouteTrial.init)
             ))]
 
-        case .routeChecked(let result):
-            return [.routeCheckReceived(id: result.id, direct: .init(result.direct), proxied: result.proxied.map(Core.RouteTrial.init))]
+        case .routeChecked:
+            // 旧的对比方式会替走代理的应用直连,app 不再发起。
+            return []
         }
     }
 

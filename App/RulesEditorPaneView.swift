@@ -104,7 +104,7 @@ struct RulesEditorPaneView: View {
                 ? LiveCellContent(String(localized: "还没有"), color: Theme.muted)
                 : LiveCellContent(String(localized: "\(hits) 次"))
         },
-        LiveColumn(id: "enabled", title: String(localized: "启用"), width: 60, minWidth: 56, maxWidth: 70) { rule, _ in
+        LiveColumn(id: "enabled", title: String(localized: "column.enabled"), width: 60, minWidth: 56, maxWidth: 70) { rule, _ in
             LiveCellContent(segments: [], toggle: rule.isEnabled, tooltip: String(localized: "启用这条规则"))
         } onClick: { rule, store in
             store.dispatch(.setMatchRuleEnabled(id: rule.id, enabled: !rule.isEnabled))
@@ -200,7 +200,7 @@ struct RulesEditorPaneView: View {
         HStack(spacing: 8) {
             RouteChip(rule: .observe, isShort: true)
             Text("本地代理进程，自动旁路，不受规则影响：").foregroundStyle(.theme(Theme.muted))
-            Text(verbatim: bypassed.map { ($0 as NSString).lastPathComponent }.joined(separator: "、"))
+            Text(verbatim: bypassed.map { ($0 as NSString).lastPathComponent }.formatted(.list(type: .and, width: .narrow)))
                 .font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                 .textSelection(.enabled)
                 .help(bypassed.joined(separator: "\n"))
@@ -235,7 +235,7 @@ private struct RuleTrialStrip: View {
             let known = KnownApp.find(app, store.state)
             AppMenu(store: store, title: known?.name ?? app, path: known?.path, onSelect: { app = $0 }, extra: {}).frame(width: 190)
             Text("访问").foregroundStyle(.theme(Theme.muted))
-            TextField("例如 www.example.com", text: $address)
+            TextField(text: $address, prompt: Text(verbatim: String(localized: "例如 www.example.com"))) { Text("访问") }
                 .textFieldStyle(.plain)
                 .padding(.horizontal, 9)
                 .frame(width: 250, height: 30)

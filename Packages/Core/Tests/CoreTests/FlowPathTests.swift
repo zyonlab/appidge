@@ -136,18 +136,20 @@ struct AppCheckTests {
         return Reducer.reduce(state, .finishAppCheck)
     }
 
-    @Test("只对比记录期间没连成的;错误码也算;UDP 不比")
+    @Test("只试记录期间没连成的;错误码也算;UDP 不试;该走代理的不许直连")
     func picks() {
         let (state, effects) = finished([
             entry("old", host: "old.com", phase: .failed, at: 1), entry("ok", host: "ok.com"),
-            entry("bad", host: "1.2.3.4", phase: .failed) { $0.serverName = "bad.com" },
+            entry("bad", host: "1.2.3.4", rule: .proxied, phase: .failed) { $0.serverName = "bad.com" },
             entry("http", host: "http.com", port: 80) { $0.httpStatus = 403 },
             entry("udp", host: "udp.com", phase: .failed) { $0.isUDP = true },
             entry("no", host: "ads.com", rule: .block), entry("x", app: "other", host: "x.com", phase: .failed)
         ])
         let checks = state.appCheck?.checks ?? []
         #expect(Set(checks.map(\.displayHost)) == ["bad.com", "http.com"])
-        #expect(effects == [.checkRoutes(checks)])
+        #expect(effects == checks.map { .checkTarget($0) })
+        #expect(checks.first { $0.displayHost == "bad.com" }?.mayGoDirect == false)
+        #expect(checks.first { $0.displayHost == "http.com" }?.mayGoDirect == true)
         #expect(state.appCheck?.phase == .comparing && state.appCheck?.blockedHosts == ["ads.com"] && state.appCheck?.destinationCount == 5)
     }
 
@@ -161,32 +163,41 @@ struct AppCheckTests {
     @Test("结果到齐才结束;超时只认这一次排查")
     func completes() {
         var state = finished([entry("1", host: "a.com", phase: .failed), entry("2", host: "b.com", phase: .failed)]).0
-        state = Reducer.reduce(state, .routeCheckReceived(id: "1", direct: bad, proxied: good)).0
+        state = Reducer.reduce(state, .targetCheckReceived(id: "1", .init(rule: .direct, trial: bad, proxied: good))).0
         #expect(state.appCheck?.phase == .comparing)
         #expect(Reducer.reduce(state, .appCheckTimedOut(startedAt: Date())).0.appCheck?.phase == .comparing)
         #expect(Reducer.reduce(state, .appCheckTimedOut(startedAt: start)).0.appCheck?.phase == .done)
-        state = Reducer.reduce(state, .routeCheckReceived(id: "2", direct: bad, proxied: good)).0
-        #expect(state.appCheck?.phase == .done && state.appCheck?.conclusion == .proxyIsBetter)
+        state = Reducer.reduce(state, .targetCheckReceived(id: "2", .init(rule: .direct, trial: bad, proxied: good))).0
+        #expect(state.appCheck?.phase == .done && state.appCheck?.conclusion == .onlyProxyWorks)
     }
 
     @Test("结论")
     func conclusions() {
-        func conclude(_ results: (RouteTrial?, RouteTrial?)...) -> RouteConclusion {
+        typealias Result = TargetCheck.Result
+        func conclude(_ results: Result?...) -> CheckConclusion {
             var check = AppCheck(processID: ProcessID("app"), startedAt: start)
             check.checks = results.map { result in
-                var one = RouteCheck(id: "1", host: "a", port: 1)
-                (one.direct, one.proxied) = result
+                var one = TargetCheck(id: "1", processID: ProcessID("app"), host: "a", port: 1, serverName: nil, mayGoDirect: true)
+                one.result = result
                 return one
             }
             return check.conclusion
         }
-        #expect(conclude((good, bad)) == .directIsBetter)
-        #expect(conclude((RouteTrial(httpStatus: 403), good)) == .proxyIsBetter)
-        #expect(conclude((good, good)) == .bothWork)
-        #expect(conclude((bad, bad)) == .neitherWorks)
-        #expect(conclude((good, bad), (bad, good)) == .mixed)
-        #expect(conclude((good, nil)) == .bothWork)
-        #expect(conclude((bad, nil)) == .neitherWorks)
-        #expect(conclude((nil, nil)) == .noAnswer)
+        func proxied(_ step: ConnectionFailure.Step) -> Result { Result(rule: .proxied, trial: RouteTrial(failure: failure(step))) }
+        #expect(conclude(Result(rule: .direct, trial: bad, proxied: good)) == .onlyProxyWorks)
+        // 代理只是答应了,没收到回话,不能说走代理能通。
+        #expect(conclude(Result(rule: .direct, trial: bad, proxied: RouteTrial())) == .targetUnreachable)
+        #expect(conclude(Result(rule: .direct, trial: bad)) == .targetUnreachable)
+        #expect(conclude(Result(rule: .direct, trial: RouteTrial())) == .worksNow)
+        #expect(conclude(Result(rule: .direct, trial: RouteTrial(replied: true, httpStatus: 403))) == .refused)
+        #expect(conclude(proxied(.proxyConnect)) == .proxyDown)
+        #expect(conclude(proxied(.proxyHandshake)) == .proxyDown)
+        #expect(conclude(proxied(.proxyTarget)) == .proxyCannotReachTarget)
+        #expect(conclude(proxied(.transfer)) == .proxyCannotReachTarget)
+        #expect(conclude(Result(rule: .proxied, trial: good)) == .worksNow)
+        #expect(conclude(Result(rule: .proxied, trial: RouteTrial())) == .unconfirmed)
+        #expect(conclude(Result(rule: .proxied, trial: good), proxied(.proxyTarget)) == .proxyCannotReachTarget)
+        #expect(conclude(Result(rule: .block, trial: nil)) == .notTested)
+        #expect(conclude(nil, nil) == .noAnswer)
     }
 }

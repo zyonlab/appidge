@@ -22,6 +22,8 @@
  *   流量过程、Ask AI、流量明细、建规则。再点同一行、✕ 或 Esc 收起。
  * - 右键连接行 → 规则菜单「Create rule for host:port」（对照 App/ConnectionsTable.swift）。
  * 建规则只影响「该应用 × 该目标」，与 App 一致；徽章即时切换、Log 追加判定行。
+ * - 日志标题 → 展开/收起（对照 App/EventLogPane.swift）：收起后标题栏显示最近一条变动；All / Important 可切换，
+ *   Important 只留变动（被拦截、加了规则）。收起时整个窗口变矮，不留空白。
  * 抽屉与菜单 SSR 输出但 hidden，无 JS 时不可见不碍事。
  */
 
@@ -144,7 +146,7 @@ const ROUTE: Record<Rule, string> = {
 };
 
 const logHtml = (t: string, p: Proc, dest: string, rule: Rule, state: string): string =>
-  `<div class="amock-ll"><span class="amock-lt">${t}</span><i class="amock-picon ${p.c || 'amock-picon-plain'}">${p.L}</i><b>${p.n}</b><span class="amock-ld">${dest}</span>${ROUTE[rule]}${rule === 'block' ? '' : state}</div>`;
+  `<div class="amock-ll${rule === 'block' ? ' amock-imp' : ''}"><span class="amock-lt">${t}</span><i class="amock-picon ${p.c || 'amock-picon-plain'}">${p.L}</i><b>${p.n}</b><span class="amock-ld">${dest}</span>${ROUTE[rule]}${rule === 'block' ? '' : state}</div>`;
 
 const LOGS: string[] = [
   logHtml('12:19:32', P.cursor, 'api2.cursor.sh:443', 'proxy', 'Closed'),
@@ -243,7 +245,8 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       </div>
     </div>
 
-    <!-- 过滤行 -->
+    <!-- 过滤行 + 连接表；详情抽屉只盖这一段，日志始终完整露出 -->
+    <div class="amock-main">
     <div class="amock-filter">
       <span class="amock-searchbox">
         <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"
@@ -308,9 +311,12 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
         </tbody>
       </table>
     </div>
+    <aside class="amock-drawer" id="amock-drawer" hidden aria-label="Traffic path"></aside>
+    </div>
 
     <!-- 日志 -->
-    <div class="amock-loghead">
+    <div class="amock-loghead" id="amock-loghead">
+      <button type="button" id="amock-logbtn" aria-expanded="true" aria-controls="amock-log">
       <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"
         ><path
           d="M2.5 4.5 6 8l3.5-3.5"
@@ -321,7 +327,11 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
           stroke-linejoin="round"></path></svg
       >
       <b>Log</b>
-      <span class="amock-scope"><span class="amock-on">All</span><span>Important</span></span>
+      </button>
+      <span class="amock-scope" id="amock-scope" role="group" aria-label="Log"
+        ><button type="button" class="amock-on" aria-pressed="true">All</button><button type="button" aria-pressed="false">Important</button></span
+      >
+      <span class="amock-last" id="amock-last"></span>
       <span class="amock-raw">
         <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"
           ><path
@@ -355,8 +365,6 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
     {/* 规则菜单：复刻 App/ConnectionsTable.swift 连接表右键菜单（英文文案取自 String Catalog：
         「为 %@:%u 建规则」→ Create rule for %@:%u，走代理/直连/拦截 → Proxy/Direct/Block）。
         SSR 输出但 hidden；无 JS 不可见。勾选 = 该进程当前规则态。 */}
-    <aside class="amock-drawer" id="amock-drawer" hidden aria-label="Traffic path"></aside>
-
     <div class="amock-menu" id="amock-menu" hidden role="menu" aria-label="Create rule">
       <div class="amock-menu-h" id="amock-menu-h">Create rule</div>
       <div class="amock-menu-sep" aria-hidden="true"></div>
@@ -419,10 +427,19 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       const k = tr.dataset.p, dest = tr.cells[1].textContent, rule = ruleOf(tr);
       live.push({ tr, k, sec: +tr.dataset.sec, sent: +tr.dataset.sent, recv: +tr.dataset.recv, n: P[k].n, dest, rule });
     }
+    const last = $('amock-last');
+    const showLast = () => {
+      const e = log.querySelector('.amock-imp');
+      last.innerHTML = e ? e.innerHTML : '';
+    };
+    const addNote = (text) => {
+      log.insertAdjacentHTML('afterbegin', '<div class="amock-ll amock-imp"><span class="amock-lt">' + clock() + '</span><i class="amock-picon amock-picon-plain"></i><b>appidge</b><span class="amock-ld">' + text + '</span></div>');
+    };
     const addLog = (o, active) => {
       const p = P[o.k];
-      log.insertAdjacentHTML('afterbegin', '<div class="amock-ll"><span class="amock-lt">' + clock() + '</span><i class="amock-picon ' + (p.c || 'amock-picon-plain') + '">' + p.L + '</i><b>' + p.n + '</b><span class="amock-ld">' + o.dest + '</span>' + lr(o.rule) + (o.rule === 'block' ? '' : '&nbsp;· ' + (active ? 'Active' : 'Closed')) + '</div>');
+      log.insertAdjacentHTML('afterbegin', '<div class="amock-ll' + (o.rule === 'block' ? ' amock-imp' : '') + '"><span class="amock-lt">' + clock() + '</span><i class="amock-picon ' + (p.c || 'amock-picon-plain') + '">' + p.L + '</i><b>' + p.n + '</b><span class="amock-ld">' + o.dest + '</span>' + lr(o.rule) + (o.rule === 'block' ? '' : '&nbsp;· ' + (active ? 'Active' : 'Closed')) + '</div>');
       while (log.children.length > 50) log.lastElementChild.remove();
+      showLast();
     };
     const setNum = (o, n) => {
       o.tr.cells[4].textContent = fb(o.sent);
@@ -466,6 +483,7 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
     const drawer = $('amock-drawer');
     const setRule = (k, dest, r) => {
       rules[k + '|' + dest] = r;
+      addNote('Rule added: ' + P[k].n + ' → ' + dest.split(':')[0]);
       for (const tr of body.children) {
         if (tr.dataset.p !== k || tr.cells[1].textContent !== dest) continue;
         tr.cells[3].innerHTML = badge(r);
@@ -510,6 +528,23 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       draw(sel);
       if (f) drawer.querySelector('[data-r="' + f + '"]').focus({ preventScroll: true });
     };
+    const btn = $('amock-logbtn'), scope = $('amock-scope');
+    btn.addEventListener('click', () => {
+      const shut = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!shut));
+      btn.closest('.amock').classList.toggle('amock-shut', shut);
+    });
+    scope.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      for (const x of scope.children) {
+        x.classList.toggle('amock-on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      }
+      log.classList.toggle('amock-only', b === scope.lastElementChild);
+      log.scrollTop = 0;
+    });
+    showLast();
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const select = (tr) => {
       if (sel) sel.classList.remove('amock-sel');

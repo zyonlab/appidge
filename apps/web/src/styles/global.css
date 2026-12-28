@@ -1032,14 +1032,19 @@ h2 {
   background: #cde2f6;
 }
 
-/* 详情抽屉——复刻 App/ConnectionDetail.swift，盖在天空与状态栏之间的右侧 */
+/* 详情抽屉——复刻 App/ConnectionDetail.swift，盖住连接表右侧 */
+.amock-main {
+  position: relative;
+  overflow: hidden;
+}
+
 .amock-drawer {
   --i-globe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M14.2 8A6.2 6.2 0 1 1 1.8 8a6.2 6.2 0 0 1 12.4 0ZM2 8h12M8 1.8c3.4 3.6 3.4 8.8 0 12.4M8 1.8c-3.4 3.6-3.4 8.8 0 12.4' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
   position: absolute;
   z-index: 20;
-  top: 104px;
+  top: 0;
   right: 0;
-  bottom: 36px;
+  bottom: 0;
   width: 348px;
   padding: 16px;
   overflow: hidden auto;
@@ -1403,21 +1408,101 @@ h2 {
   background: rgba(84, 97, 139, 0.5);
 }
 
-.amock-loghead b {
-  margin-left: 8px;
+.amock-loghead button {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+#amock-logbtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  width: 132px;
+  padding: 0;
   font-weight: 600;
+}
+
+#amock-logbtn b {
+  font-weight: 600;
+}
+
+#amock-logbtn svg {
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* 收起后：标题栏显示最近一条变动 */
+.amock-last {
+  display: none;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  margin-right: 14px;
+  white-space: nowrap;
+  color: var(--a-muted);
+}
+
+.amock-last b {
+  margin-right: 8px;
+  font-weight: 400;
+  color: var(--a-ink);
+}
+
+.amock-last .amock-lt {
+  width: 72px;
+}
+
+.amock-last .amock-picon {
+  margin-right: 8px;
+}
+
+.amock-shut .amock-last {
+  display: flex;
+}
+
+.amock-shut .amock-scope,
+.amock-shut .amock-loghead::after {
+  display: none;
+}
+
+.amock-shut #amock-logbtn svg {
+  transform: rotate(-90deg);
+}
+
+.amock-shut .amock-loghead {
+  border-bottom-color: transparent;
+}
+
+.amock-shut .amock-log {
+  height: 0;
+  visibility: hidden;
+  transition-delay: 0s, 0.22s;
+}
+
+.amock-log.amock-only .amock-ll:not(.amock-imp) {
+  display: none;
+}
+
+.amock-log.amock-only .amock-imp {
+  background: none;
+}
+
+.amock-log.amock-only .amock-imp:nth-last-child(even of .amock-imp) {
+  background: var(--a-stripe);
 }
 
 .amock-scope {
   display: flex;
   gap: 2px;
-  margin-left: 122px;
   padding: 2px;
   border-radius: 9px;
   background: var(--a-field);
 }
 
-.amock-scope span {
+.amock-scope button {
   padding: 3px 14px;
   border-radius: 7px;
 }
@@ -1432,6 +1517,9 @@ h2 {
 
 .amock-log {
   height: 204px;
+  transition:
+    height 0.22s cubic-bezier(0.2, 0.9, 0.3, 1),
+    visibility 0s;
   overflow: hidden auto;
   overscroll-behavior: contain;
   background: var(--a-bar);

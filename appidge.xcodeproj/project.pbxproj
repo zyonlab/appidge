@@ -15,7 +15,6 @@
 		095170D8AFA6A8CFDAA1D055 /* ColumnFitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E56500E1B62EAEF816DEE87D /* ColumnFitter.swift */; };
 		0C817732AC7E779AEE018475 /* SkyHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B79FC78F30CE2DD23319839 /* SkyHeader.swift */; };
 		0EACB721A74385FF9C5E9404 /* EventLogPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7211DFC8DDDD1053424E95FE /* EventLogPane.swift */; };
-		0F3C5F5D575F008E698D656D /* EventTestGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 499D818132BADCCD0D2BA1B4 /* EventTestGuide.swift */; };
 		13292EF7F746994DDBF9B5FE /* TrafficFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCF5FB636E2A7088A1D6CDF /* TrafficFormat.swift */; };
 		15A6A6124D2BEDB3733229C6 /* AgentSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C502E5CAA43F383DD5F72A /* AgentSettings.swift */; };
 		15D73A23468FD91F05399114 /* AppMenuCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = D691CAC126FD68DFD5F6FB1C /* AppMenuCommands.swift */; };
@@ -172,7 +171,6 @@
 		422DB25418BE9D0807A95572 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
 		44A1CA9827A56CA4EC3E3289 /* BrandIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandIcon.swift; sourceTree = "<group>"; };
 		45C6C1785E43C86A2C1D0F27 /* MatchRuleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchRuleSheet.swift; sourceTree = "<group>"; };
-		499D818132BADCCD0D2BA1B4 /* EventTestGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventTestGuide.swift; sourceTree = "<group>"; };
 		4A5B68425966099A3134F76F /* ProxyDialer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyDialer.swift; sourceTree = "<group>"; };
 		557A4F8E1ED30C760CBB0AD3 /* UsageText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageText.swift; sourceTree = "<group>"; };
 		5760DDA63F6D5AB07BEF302C /* ProxyFlowSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyFlowSupport.swift; sourceTree = "<group>"; };
@@ -356,7 +354,6 @@
 				706775126AB10E42358FB400 /* EnvironmentSignals.swift */,
 				7211DFC8DDDD1053424E95FE /* EventLogPane.swift */,
 				7616C3EB412590E7D84B12DC /* EventLogRow.swift */,
-				499D818132BADCCD0D2BA1B4 /* EventTestGuide.swift */,
 				9A87A795A5461972CB2EF668 /* ExitIPChecker.swift */,
 				F7BF41F9912F9053D52A2102 /* FlowPathView.swift */,
 				FFDDE9A63A80F6251D448102 /* IncognitoMode.swift */,
@@ -614,7 +611,6 @@
 				2E70A0E048FDD7413A923B7B /* EnvironmentSignals.swift in Sources */,
 				0EACB721A74385FF9C5E9404 /* EventLogPane.swift in Sources */,
 				D4258F22662E63EA9A709FE3 /* EventLogRow.swift in Sources */,
-				0F3C5F5D575F008E698D656D /* EventTestGuide.swift in Sources */,
 				CD510BD7F2C9201A67B92257 /* ExitIPChecker.swift in Sources */,
 				7A070DD99DE029364A1D0418 /* FlowPathView.swift in Sources */,
 				0806ECB5267F6E5D5447A078 /* IncognitoMode.swift in Sources */,

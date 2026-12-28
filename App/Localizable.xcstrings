@@ -7745,116 +7745,6 @@
         }
       }
     },
-    "试一条": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try it"
-          }
-        }
-      }
-    },
-    "一步步触发一条真实的事件，看看日志怎么记": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trigger a real event step by step and see how it’s logged"
-          }
-        }
-      }
-    },
-    "试一条事件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try an event"
-          }
-        }
-      }
-    },
-    "先关闭无痕。开着时不记录事件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn off incognito first. No events are recorded while it’s on."
-          }
-        }
-      }
-    },
-    "加一条规则，拦截测试专用地址 %@。它不对应任何网站。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add a rule that blocks %@, an address reserved for testing. No website uses it."
-          }
-        }
-      }
-    },
-    "加上规则": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add rule"
-          }
-        }
-      }
-    },
-    "在终端运行这条命令：": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run this command in a terminal:"
-          }
-        }
-      }
-    },
-    "日志里已经有这条了。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It’s in the log."
-          }
-        }
-      }
-    },
-    "删掉测试规则": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete test rule"
-          }
-        }
-      }
-    },
-    "拷贝": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy"
-          }
-        }
-      }
-    },
-    "已拷贝": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied"
-          }
-        }
-      }
-    },
     "全部": {
       "localizations": {
         "en": {
@@ -7891,16 +7781,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing yet. Connections, new apps, and rule and proxy changes appear here line by line."
-          }
-        }
-      }
-    },
-    "日志里会多一条到 %@ 的拦截记录。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The log gets a line for the blocked connection to %@."
           }
         }
       }

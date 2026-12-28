@@ -44,7 +44,8 @@ public enum AppSigner: Sendable, Equatable, Codable {
 
 /// Keeps system notifications rare. The event log still gets everything.
 public struct ReminderLimiter: Sendable {
-    static let proxyInterval: TimeInterval = 600
+    /// Doubles with each reminder of the day up to the maximum, for a proxy that keeps coming and going.
+    static let proxyInterval: TimeInterval = 600, maxProxyInterval: TimeInterval = 4 * 3600
     static let perDay = 3
 
     private var day = Date.distantPast
@@ -56,13 +57,15 @@ public struct ReminderLimiter: Sendable {
 
     /// Returns whether this reminder may be shown now, and counts it if so.
     public mutating func allow(_ kind: ReminderKind, now: Date) -> Bool {
-        if kind == .proxyDown {
-            guard now.timeIntervalSince(lastProxyDown) >= Self.proxyInterval else { return false }
-            lastProxyDown = now
-            return true
-        }
         let today = calendar.startOfDay(for: now)
         if today != day { (day, sent) = (today, [:]) }
+        if kind == .proxyDown {
+            let count = sent[kind, default: 0]
+            let interval = min(Self.proxyInterval * pow(2, Double(max(count - 1, 0))), Self.maxProxyInterval)
+            guard now.timeIntervalSince(lastProxyDown) >= interval else { return false }
+            (lastProxyDown, sent[kind]) = (now, count + 1)
+            return true
+        }
         guard sent[kind, default: 0] < Self.perDay else { return false }
         sent[kind, default: 0] += 1
         return true

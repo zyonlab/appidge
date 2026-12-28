@@ -282,7 +282,7 @@ public struct TrafficJournal: Sendable {
             id: id, date: now, kind: kind, processID: app, fallbackName: name, host: host, port: port, count: 1, bytes: 0
         )
         saved.events.insert(event, at: 0)
-        if saved.events.count > Self.eventCap { saved.events.removeLast() }
+        if saved.events.count > Self.eventCap { dropOne() }
         if reminds, event.reminder != nil { reminders.append(id) }
         return id
     }
@@ -324,6 +324,17 @@ extension TrafficJournal {
         }
         let id = append(.note, app: ProcessID(""), name: nil, host: subject, now: now)
         update(id) { ($0.note, $0.latestHost, $0.count) = (note, target, count) }
+    }
+}
+
+extension TrafficJournal {
+    /// Makes room: routine entries go first, so a burst of them can't push out a warning.
+    private mutating func dropOne() {
+        let routine = saved.events.lastIndex { $0.reminder == nil || $0.kind == .firstSeen }
+        let index = routine.flatMap { $0 > 0 ? $0 : nil } ?? saved.events.count - 1
+        let dropped = saved.events.remove(at: index)
+        // Otherwise later blocks of this target would only count up an entry that is gone.
+        if dropped.kind == .blocked { blockedEvents[Target(app: dropped.processID, host: dropped.host)] = nil }
     }
 }
 

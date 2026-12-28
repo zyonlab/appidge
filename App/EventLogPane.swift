@@ -20,7 +20,6 @@ struct EventLogPane: View {
     @State private var isMounted: Bool
     /// The table above has given up its space. It is resized once, while the pane covers the difference, never during the slide.
     @State private var isSettled: Bool
-    @State private var isShowingGuide = false
     @State private var showsAll = ReminderSettings.defaults.object(forKey: Self.showsAllKey) as? Bool ?? true
     @State private var height: CGFloat = 196
     /// 拖拽起点的基准高度(translation 是相对起点的累计量)。
@@ -149,20 +148,11 @@ struct EventLogPane: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 26, maxHeight: 26)
                 .shown(!isExpanded)
-                HStack(spacing: 12) {
-                    SkySegments(options: [true, false], title: Self.scopeTitle, selection: showsAll) {
-                        showsAll = $0
-                        ReminderSettings.defaults.set($0, forKey: Self.showsAllKey)
-                    }
-                    Spacer(minLength: 0)
-                    Button { isShowingGuide = true } label: { Label("试一条", systemImage: "play.circle") }
-                        .buttonStyle(.plain).clickable()
-                        .foregroundStyle(.theme(Theme.muted))
-                        .help("一步步触发一条真实的事件，看看日志怎么记")
-                        .popover(isPresented: $isShowingGuide, arrowEdge: .top) {
-                            LiveScope(store: store) { EventTestGuide(store: store) }
-                        }
+                SkySegments(options: [true, false], title: Self.scopeTitle, selection: showsAll) {
+                    showsAll = $0
+                    ReminderSettings.defaults.set($0, forKey: Self.showsAllKey)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .shown(isExpanded)
             }
             Button(action: revealRawLog) { Label("原始日志", systemImage: "folder") }

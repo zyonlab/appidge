@@ -1019,13 +1019,235 @@ h2 {
   color: #fff;
 }
 
-/* 连接行可点(左键/右键呼出规则菜单) */
+/* 连接行可点：左键看详情，右键建规则 */
 .amock tbody tr {
   cursor: pointer;
 }
 
 .amock tbody tr:hover {
   background: var(--a-hover);
+}
+
+.amock tbody tr.amock-sel {
+  background: #cde2f6;
+}
+
+/* 详情抽屉——复刻 App/ConnectionDetail.swift，盖在天空与状态栏之间的右侧 */
+.amock-drawer {
+  --i-globe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M14.2 8A6.2 6.2 0 1 1 1.8 8a6.2 6.2 0 0 1 12.4 0ZM2 8h12M8 1.8c3.4 3.6 3.4 8.8 0 12.4M8 1.8c-3.4 3.6-3.4 8.8 0 12.4' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+  position: absolute;
+  z-index: 20;
+  top: 104px;
+  right: 0;
+  bottom: 36px;
+  width: 348px;
+  padding: 16px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  border-left: 1px solid var(--a-line);
+  transform: translateX(calc(100% + 24px));
+  visibility: hidden;
+  transition:
+    transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1),
+    visibility 0s 0.22s;
+}
+
+.amock-drawer.amock-open {
+  transform: none;
+  visibility: visible;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.2);
+  transition-delay: 0s;
+}
+
+.amock-drawer h3 {
+  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--a-ink);
+}
+
+.amock-drawer h4 {
+  margin: 16px 0 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--a-muted);
+}
+
+.amock-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--a-muted);
+  background:
+    linear-gradient(45deg, transparent 47%, currentColor 47% 53%, transparent 53%) center / 12px 12px no-repeat,
+    linear-gradient(-45deg, transparent 47%, currentColor 47% 53%, transparent 53%) center / 12px 12px no-repeat;
+  cursor: pointer;
+}
+
+.amock-x:hover {
+  background-color: var(--a-field);
+}
+
+.amock-flow {
+  margin-bottom: 16px;
+  list-style: none;
+}
+
+.amock-flow li {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  padding-bottom: 15px;
+}
+
+.amock-flow li:last-child {
+  padding-bottom: 0;
+}
+
+/* 两站之间的连线：走通是实线，被拦后是虚线 */
+.amock-flow li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 23px;
+  bottom: 3px;
+  border-left: 2px solid var(--a-ok);
+  opacity: 0.6;
+}
+
+.amock-flow li.cut::after {
+  border-left: 2px dashed var(--a-muted);
+}
+
+.amock-flow div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.amock-flow b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.amock-flow em {
+  font-style: normal;
+  color: var(--a-muted);
+}
+
+.amock-flow div span {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: var(--a-muted);
+}
+
+.amock-flow .off b {
+  color: var(--a-muted);
+}
+
+.amock-fi {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  background: var(--a-ok);
+  -webkit-mask: var(--i) center / contain no-repeat;
+  mask: var(--i) center / contain no-repeat;
+}
+
+.amock-fi-proxy {
+  --i: var(--i-proxy);
+}
+
+.amock-fi-direct {
+  --i: var(--i-direct);
+}
+
+.amock-fi-block {
+  --i: var(--i-block);
+  background: var(--a-block);
+}
+
+.amock-fi-globe {
+  --i: var(--i-globe);
+}
+
+.amock-fi-none {
+  background: none;
+  border: 1.5px solid var(--a-muted);
+  border-radius: 50%;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.amock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--a-field);
+  font: inherit;
+  font-weight: 500;
+  color: var(--a-ink);
+  cursor: pointer;
+}
+
+.amock-btn:hover {
+  background: rgba(20, 32, 78, 0.12);
+}
+
+.amock-btn.amock-l-block {
+  color: var(--a-block);
+}
+
+.amock-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.amock-btns .amock-btn {
+  flex: 1;
+}
+
+.amock-drawer dl {
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--a-field);
+}
+
+.amock-drawer dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 32px;
+  white-space: nowrap;
+}
+
+.amock-drawer dd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--a-muted);
+}
+
+.amock-drawer code {
+  font-family: var(--mono);
+  font-size: 12px;
 }
 
 /* 状态列与走法胶囊。图标用 mask 一次定义，颜色跟随文字，不逐行重复 SVG。 */

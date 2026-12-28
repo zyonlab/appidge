@@ -96,7 +96,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       stateLatest: '最新生效',
       stateOverridden: '已覆盖',
       captionHtml:
-        '<b>点一下进程，或右键呼出菜单</b>，直接给它定规则——走代理、直连还是拦截，当场生效',
+        '<b>点一行试试</b>：看这条连接怎么走的，再给它定规则——走代理、直连还是拦截，当场生效',
     },
     scenes: {
       eyebrow: '这些坑你多半踩过',
@@ -205,7 +205,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       stateLatest: 'in effect',
       stateOverridden: 'overridden',
       captionHtml:
-        '<b>Click or right-click any process</b> to set its rule — proxy, direct, or block — and it takes effect on the spot',
+        '<b>Click any row</b> to see the path that connection took, then set its rule — proxy, direct, or block — effective on the spot',
     },
     scenes: {
       eyebrow: 'Sound familiar?',

@@ -17,10 +17,12 @@
  * 其余目的地用文档保留 IP（192.0.2.x / 198.51.100.x）。
  * UI 文本固定英文 —— 复刻的是 App 界面语言，中英官网共用本组件。
  *
- * 交互 mock（对照 App/ConnectionsTable.swift:98 的真实右键菜单）：
- * 左键/右键连接行 → macOS 风格菜单「Create rule for host:port」+ Proxy/Direct/Block
- * （文案取自 App String Catalog 英文译文），选择后该进程全部行徽章即时切换、Log 追加判定行、
- * 再次打开显示当前态勾选。Esc/点外部关闭。菜单 SSR 输出但 hidden，无 JS 时不可见不碍事。
+ * 交互 mock（文案取自 App String Catalog 英文译文）：
+ * - 左键连接行 → 选中该行，右侧滑出详情抽屉（对照 App/ConnectionDetail.swift、FlowPathView.swift）：
+ *   流量过程、Ask AI、流量明细、建规则。再点同一行、✕ 或 Esc 收起。
+ * - 右键连接行 → 规则菜单「Create rule for host:port」（对照 App/ConnectionsTable.swift）。
+ * 建规则只影响「该应用 × 该目标」，与 App 一致；徽章即时切换、Log 追加判定行。
+ * 抽屉与菜单 SSR 输出但 hidden，无 JS 时不可见不碍事。
  */
 
 interface Props {
@@ -353,6 +355,8 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
     {/* 规则菜单：复刻 App/ConnectionsTable.swift 连接表右键菜单（英文文案取自 String Catalog：
         「为 %@:%u 建规则」→ Create rule for %@:%u，走代理/直连/拦截 → Proxy/Direct/Block）。
         SSR 输出但 hidden；无 JS 不可见。勾选 = 该进程当前规则态。 */}
+    <aside class="amock-drawer" id="amock-drawer" hidden aria-label="Traffic path"></aside>
+
     <div class="amock-menu" id="amock-menu" hidden role="menu" aria-label="Create rule">
       <div class="amock-menu-h" id="amock-menu-h">Create rule</div>
       <div class="amock-menu-sep" aria-hidden="true"></div>
@@ -374,9 +378,10 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       新连接（Block 即刻关闭、0 字节，与截图一致）/ 关闭活跃行 / 某行流量突增。
     - hidden=3：状态栏 Active connections 初值 5 = 3（视口外）+ 表内 2 行 Active。
     - 日志新行插在最上面；时钟是 12:19:32 起步的虚拟时钟。
-    - 菜单：左键/右键行 → 定位显示（钳在窗口内）；选择 → rules[进程] 覆盖 + 该进程全部行
-      徽章切换 + Block 时收掉其活跃行 + spawn 一条按新规则判定的连接（写 Log）；
-      Esc / 点外部关闭；再次打开按当前徽章态勾选。 */}
+    - 建规则 setRule：rules[应用|目标] 覆盖 + 匹配行徽章切换 + Block 时收掉其活跃行 +
+      spawn 一条按新规则判定的连接（写 Log）。
+    - 抽屉：sel 是选中的行；内容由 draw() 从该行现有单元格生成，活跃行每秒只刷新两个字节数，
+      不重建 DOM（否则按钮会丢焦点）。选中的行不会被新连接挤出表格。 */}
 <script is:inline define:vars={{ P, POOL, TODAY0, PROXIED0, T0 }}>
   // @ts-nocheck — P/POOL/TODAY0/PROXIED0/T0 由 Astro define:vars 注入
   (() => {
@@ -387,10 +392,7 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
     let all = TODAY0, px = PROXIED0, up = 1843, dn = 6554;
     const hidden = 3, t0 = Date.now();
     const pad = (n) => String(n).padStart(2, '0');
-    const clock = () => {
-      const s = T0 + Math.round((Date.now() - t0) / 1000);
-      return pad(Math.floor(s / 3600) % 24) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
-    };
+    const clock = () => hms(now());
     const age = (s) => (s < 60 ? 'just now' : Math.floor(s / 60) + 'm');
     const rate = (n) => { const k = n / 1024; return k < 0.05 ? '—' : (k < 9.95 ? k.toFixed(1) : Math.round(k)) + 'K/s'; };
     const count = (rule, n) => { all += n; if (rule === 'proxy') px += n; };
@@ -406,6 +408,13 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
     const ruleOf = (tr) => (tr.cells[3].innerHTML.match(/amock-badge-(proxy|direct|block)/) || [0, 'direct'])[1];
     const rules = {};
     const live = [];
+    let sel = null;
+    let refresh = () => {};
+    const now = () => T0 + Math.round((Date.now() - t0) / 1000);
+    const hms = (s) => pad(Math.floor(s / 3600) % 24) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+    [...body.children].forEach((tr, i) => {
+      tr.dataset.at = T0 - (tr.dataset.sec ? +tr.dataset.sec : ruleOf(tr) === 'block' ? 3 : 8 + i * 9);
+    });
     for (const tr of body.querySelectorAll('tr[data-sec]')) {
       const k = tr.dataset.p, dest = tr.cells[1].textContent, rule = ruleOf(tr);
       live.push({ tr, k, sec: +tr.dataset.sec, sent: +tr.dataset.sent, recv: +tr.dataset.recv, n: P[k].n, dest, rule });
@@ -433,25 +442,91 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       o.tr.removeAttribute('data-sec');
       addLog(o, false);
       live.splice(i, 1);
+      if (o.tr === sel) refresh();
     };
     const spawn = (p) => {
       const on = p.rule !== 'block';
       if (on && live.length >= 5) closeAt(0);
       const sent = on ? 60 + rnd(700) : 0, recv = on ? 80 + rnd(900) : 0;
-      body.insertAdjacentHTML('afterbegin', '<tr data-p="' + p.k + '"' + (on ? ' data-sec="0"' : '') + '><td>' + appHtml(p) + '</td><td>' + p.dest + '</td><td>' + (on ? LIVE : BLOCKED) + '</td><td>' + badge(p.rule) + '</td><td>' + (on ? fb(sent) : '0 KB') + '</td><td>' + (on ? fb(recv) : '0 KB') + '</td><td>—</td></tr>');
+      body.insertAdjacentHTML('afterbegin', '<tr data-p="' + p.k + '" data-at="' + now() + '"' + (on ? ' data-sec="0"' : '') + '><td>' + appHtml(p) + '</td><td>' + p.dest + '</td><td>' + (on ? LIVE : BLOCKED) + '</td><td>' + badge(p.rule) + '</td><td>' + (on ? fb(sent) : '0 KB') + '</td><td>' + (on ? fb(recv) : '0 KB') + '</td><td>—</td></tr>');
       const o = { tr: body.firstElementChild, k: p.k, sec: 0, sent, recv, n: p.n, dest: p.dest, rule: p.rule };
       if (on) {
         live.unshift(o);
         count(p.rule, sent + recv);
       }
       while (body.children.length > 16) {
-        const last = body.lastElementChild;
+        const last = body.lastElementChild === sel ? sel.previousElementSibling : body.lastElementChild;
         const j = live.findIndex((x) => x.tr === last);
         if (j >= 0) live.splice(j, 1);
         last.remove();
       }
       addLog(o, on);
       status();
+    };
+    const drawer = $('amock-drawer');
+    const setRule = (k, dest, r) => {
+      rules[k + '|' + dest] = r;
+      for (const tr of body.children) {
+        if (tr.dataset.p !== k || tr.cells[1].textContent !== dest) continue;
+        tr.cells[3].innerHTML = badge(r);
+        if (!tr.dataset.sec) tr.cells[2].innerHTML = r === 'block' ? BLOCKED : CLOSED;
+      }
+      for (let i = live.length - 1; i >= 0; i--) {
+        const o = live[i];
+        if (o.k !== k || o.dest !== dest) continue;
+        o.rule = r;
+        if (r === 'block') closeAt(i);
+      }
+      spawn({ ...P[k], dest, rule: r });
+      refresh();
+    };
+    const stop = (icon, title, sub, cls, ms) =>
+      '<li class="' + cls + '">' + icon + '<div><b>' + title + '</b>' + (ms ? '<em>' + ms + '</em>' : '') + '<span>' + sub + '</span></div></li>';
+    const draw = (tr) => {
+      const p = P[tr.dataset.p], dest = tr.cells[1].textContent, r = ruleOf(tr), blocked = r === 'block';
+      const [host, port] = dest.split(':');
+      let h = 0;
+      for (const ch of dest) h = (h * 31 + ch.charCodeAt(0)) % 997;
+      const made = rules[tr.dataset.p + '|' + dest];
+      const why = made ? 'Rule: ' + p.n + ' · ' + host + ' · port ' + port
+        : r === 'direct' ? 'Direct by default' : 'Rule: ' + p.n + ' · ' + (blocked ? host : 'All destinations');
+      const ic = (c) => '<i class="amock-fi amock-fi-' + c + '"></i>';
+      const row = (n, v, id) => '<div><dt>' + n + '</dt><dd' + (id ? ' id="' + id + '"' : '') + '>' + v + '</dd></div>';
+      drawer.innerHTML =
+        '<button type="button" class="amock-x" aria-label="Close details"></button><h3>Traffic path</h3><ol class="amock-flow">' +
+        stop('<i class="amock-picon ' + (p.c || 'amock-picon-plain') + '">' + p.L + '</i>', p.n, 'Opened the connection, ' + hms(+tr.dataset.at), 'ok') +
+        stop(ic(r), blocked ? 'Blocked by rule' : r === 'proxy' ? 'Via proxy' : 'Direct', why, blocked ? 'cut' : 'ok') +
+        (r === 'proxy' ? stop(ic('proxy'), '127.0.0.1:1080', 'SOCKS5 proxy', 'ok') : '') +
+        stop(ic(blocked ? 'none' : 'globe'), dest, blocked ? 'Nothing was sent' : 'Replied in ' + (90 + (h % 240)) + ' ms', blocked ? 'off' : 'ok', blocked ? '' : 24 + (h % 60) + ' ms') +
+        '</ol><a class="amock-btn" href="#features">Ask AI</a><h4>Traffic</h4><dl>' +
+        row('Status', tr.cells[2].innerHTML) + row('Sent', tr.cells[4].textContent, 'amock-d-up') + row('Received', tr.cells[5].textContent, 'amock-d-down') +
+        row('App ID', '<code>' + p.id + '</code>') +
+        '</dl><h4>Create rule for this connection</h4><div class="amock-btns">' +
+        '<button type="button" class="amock-btn" data-r="proxy">Proxy</button><button type="button" class="amock-btn" data-r="direct">Direct</button><button type="button" class="amock-btn amock-l-block" data-r="block">Block</button></div>';
+    };
+    refresh = () => {
+      if (!sel) return;
+      const f = drawer.contains(document.activeElement) && document.activeElement.dataset.r;
+      draw(sel);
+      if (f) drawer.querySelector('[data-r="' + f + '"]').focus({ preventScroll: true });
+    };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const select = (tr) => {
+      if (sel) sel.classList.remove('amock-sel');
+      sel = tr;
+      drawer.classList.toggle('amock-open', !!tr);
+      if (!tr) return;
+      tr.classList.add('amock-sel');
+      if (drawer.hidden) {
+        drawer.hidden = false;
+        drawer.classList.remove('amock-open');
+        void drawer.offsetWidth;
+        drawer.classList.add('amock-open');
+      }
+      draw(tr);
+      drawer.scrollTop = 0;
+      const view = drawer.closest('.amock-viewport');
+      if (view.scrollWidth > view.clientWidth) view.scrollTo({ left: view.scrollWidth, behavior: calm ? 'auto' : 'smooth' });
     };
     if (menu) {
       const mh = $('amock-menu-h');
@@ -476,25 +551,15 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       };
       const pick = (r) => {
         const { k, dest } = tgt;
-        rules[k] = r;
-        for (const tr of body.querySelectorAll('tr[data-p="' + k + '"]')) tr.cells[3].innerHTML = badge(r);
-        for (let i = live.length - 1; i >= 0; i--) {
-          const o = live[i];
-          if (o.k !== k) continue;
-          o.rule = r;
-          if (r === 'block') closeAt(i);
-        }
-        spawn({ ...P[k], dest, rule: r });
         closeMenu();
+        setRule(k, dest, r);
       };
-      const onRow = (e) => {
+      body.addEventListener('contextmenu', (e) => {
         const tr = e.target.closest('#amock-rows tr');
         if (!tr) return;
         e.preventDefault();
         openMenu(tr, e.clientX, e.clientY);
-      };
-      body.addEventListener('click', onRow);
-      body.addEventListener('contextmenu', onRow);
+      });
       menu.addEventListener('contextmenu', (e) => e.preventDefault());
       menu.addEventListener('click', (e) => {
         const b = e.target.closest('button');
@@ -504,10 +569,22 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
         if (!menu.hidden && !menu.contains(e.target)) closeMenu();
       }, true);
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !menu.hidden) closeMenu();
+        if (e.key !== 'Escape') return;
+        if (!menu.hidden) closeMenu();
+        else if (sel) select(null);
       });
     }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    body.addEventListener('click', (e) => {
+      const tr = e.target.closest('#amock-rows tr');
+      if (tr) select(tr === sel ? null : tr);
+    });
+    drawer.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || !sel) return;
+      if (b.dataset.r) setRule(sel.dataset.p, sel.cells[1].textContent, b.dataset.r);
+      else select(null);
+    });
+    if (calm) return;
     setInterval(() => {
       up = 0;
       dn = 0;
@@ -522,6 +599,12 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
         dn += dr;
         count(o.rule, ds + dr);
         setNum(o, ds + dr);
+        if (o.tr === sel) {
+          $('amock-d-up').textContent = fb(o.sent);
+          $('amock-d-down').textContent = fb(o.recv);
+          const t = drawer.querySelector('.amock-dur');
+          if (t) t.textContent = age(o.sec);
+        }
       }
       status();
     }, 1000);
@@ -530,7 +613,7 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
         const r = Math.random();
         if (r < 0.3) {
           const q = POOL[rnd(POOL.length)];
-          spawn({ ...q, rule: rules[q.k] || q.rule });
+          spawn({ ...q, rule: rules[q.k + '|' + q.dest] || q.rule });
         } else if (r < 0.6 && live.length > 1) closeAt(rnd(live.length));
         else if (live.length) {
           const o = live[rnd(live.length)];

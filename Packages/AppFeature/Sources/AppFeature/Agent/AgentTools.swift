@@ -141,14 +141,14 @@ final class AgentTools {
     private func problemApps() -> Object {
         let counts = AppDestination.problemCounts(in: store.state.connectionLog, since: since)
         let apps = counts.sorted { ($0.value, $1.key.value) > ($1.value, $0.key.value) }.prefix(20).map { app, count -> Object in
-            ["app": app.value, "name": name(app), "failing_destinations": count]
+            ["app": shown(app), "name": name(app), "failing_destinations": count]
         }
         let blocked = AppDestination.udpBlockedCounts(in: store.state.connectionLog, since: since)
             .sorted { ($0.value.total, $1.key.value) > ($1.value.total, $0.key.value) }.prefix(20).map { app, count -> Object in
-                ["app": app.value, "name": name(app)].merging(udpBlocked(count)) { $1 }
+                ["app": shown(app), "name": name(app)].merging(udpBlocked(count)) { $1 }
             }
         let waiting = Set(store.state.connectionLog.filter { $0.openedAt >= since && $0.isAwaitingReply(now: .now) }.map(\.processID))
-            .sorted { $0.value < $1.value }.prefix(20).map { ["app": $0.value, "name": name($0)] }
+            .sorted { $0.value < $1.value }.prefix(20).map { ["app": shown($0), "name": name($0)] }
         return ["apps": Array(apps), "apps_with_no_reply_yet": Array(waiting), "udp_blocked_apps": Array(blocked), "window_hours": 24]
     }
 
@@ -159,7 +159,7 @@ final class AgentTools {
 
     private func diagnose(_ query: String, _ access: AgentAccess) throws -> Object {
         let known = store.state.processes.values
-        guard let app = known.first(where: { $0.id.value == query })
+        guard let app = known.first(where: { $0.id.value == query || shown($0.id) == query })
             ?? known.first(where: { $0.displayName.localizedCaseInsensitiveCompare(query) == .orderedSame }) else {
             throw AgentToolError(message: "No connections from this app in the last 24 hours. Ask the user to reproduce the problem, then try again.")
         }
@@ -176,7 +176,7 @@ final class AgentTools {
         let healthy = destinations.count { $0.latest.problem == nil && $0.latest.rule != .block } - refused.count - waiting.count
         let blocked = AppDestination.udpBlockedCounts(in: store.state.connectionLog, since: since)[app.id] ?? .init()
         return [
-            "app": app.id.value, "name": name(app.id), "problems": Array(groups),
+            "app": shown(app.id), "name": name(app.id), "problems": Array(groups),
             "http_errors": refused.prefix(10).map { describe($0, access) },
             "no_reply_yet": waiting.prefix(10).map { describe($0, access) },
             "blocked_by_user_rule": destinations.count { $0.latest.rule == .block && $0.latest.insight?.decision != .udpPolicy },
@@ -193,7 +193,7 @@ final class AgentTools {
         // 还在表里就用最新的:选的时候可能还没连完。
         let entry = store.state.connectionLog.last { $0.id == record.entry.id } ?? record.entry
         var result = describe(entry, access)
-        result.merge(["app": entry.processID.value, "name": name(entry.processID)]) { $1 }
+        result.merge(["app": shown(entry.processID), "name": name(entry.processID)]) { $1 }
         if let problem = entry.problem {
             result["result"] = "failed"
             result.merge(self.problem(problem)) { $1 }
@@ -238,7 +238,7 @@ final class AgentTools {
     private func rules(_ access: AgentAccess) -> Object {
         let rules = store.state.rules.prefix(200).enumerated().map { index, rule -> Object in
             let ports = rule.portRange.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)-\($0.upperBound)" }
-            return ["rule": index + 1, "app": rule.appPattern, "destination": shown(rule.hostPattern, access),
+            return ["rule": index + 1, "app": HostMask.hideUser(rule.appPattern), "destination": shown(rule.hostPattern, access),
                     "port": ports ?? "any", "action": route(rule.action), "enabled": rule.isEnabled,
                     "includes_processes_started_by_app": rule.includesLaunched]
         }
@@ -356,8 +356,11 @@ extension AgentTools {
         access.showsHosts && !store.state.isIncognito ? HostMask.clean(host, limit: 253) : HostMask.mask(host)
     }
 
+    /// The identifier handed to the AI; `diagnose_app` accepts it back.
+    func shown(_ app: ProcessID) -> String { HostMask.hideUser(app.value) }
+
     func name(_ app: ProcessID) -> String {
-        HostMask.clean(store.state.catalog[app]?.displayName ?? store.state.processes[app]?.displayName ?? app.value, limit: 60)
+        HostMask.clean(HostMask.hideUser(store.state.catalog[app]?.displayName ?? store.state.processes[app]?.displayName ?? app.value), limit: 60)
     }
 
     private func route(_ rule: ProxyRule) -> String {

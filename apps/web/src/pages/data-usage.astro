@@ -112,8 +112,8 @@ const description =
         <p>To find the problem, the AI gets these as they are:</p>
         <ul>
           <li>Apps that failed to connect, got no reply or had UDP blocked in the last 24 hours,
-            and any app the AI asks about by name: name and identifier. <strong>For command-line programs the identifier can be a file
-            path, which may contain your Mac username.</strong></li>
+            and any app the AI asks about by name: name and identifier. For command-line programs the identifier is a file path
+            with your Mac username left out, such as <code>~/bin/tool</code>.</li>
           <li>For problem connections: port, route, matching rule, the step that failed, HTTP
             status, number of attempts and rough time. For a connection you pick, also its timing
             and which side closed it first.</li>

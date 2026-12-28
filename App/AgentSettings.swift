@@ -152,7 +152,7 @@ enum AgentText {
     /// 排查用户选中的一个应用。
     @MainActor static func prompt(for app: ProcessID, _ agent: AgentCenter) -> String {
         let name = agent.name(of: app), id = agent.identifier(of: app)
-        let connect = AgentConnect(socketPath: agent.socketPath, tool: "diagnose_app", arguments: ["app": app.value])
+        let connect = AgentConnect(socketPath: agent.socketPath, tool: "diagnose_app", arguments: ["app": agent.query(for: app)])
         return [String(localized: """
         帮我排查 appidge 里的一个应用。appidge 装在这台 Mac 上，按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。
         要排查的应用是 \(name)，标识是 \(id)。

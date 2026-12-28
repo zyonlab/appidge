@@ -20,6 +20,14 @@ enum HostMask {
         IPv4Address(host) != nil ? "ipv4" : IPv6Address(host) != nil ? "ipv6" : "hostname"
     }
 
+    /// File paths carry the Mac account name: this user's home becomes `~`, other accounts become `/Users/*`.
+    static func hideUser(_ text: String, home: String = NSHomeDirectory()) -> String {
+        guard text.contains("/Users/") else { return text }
+        return text.replacing(/(?:\/System\/Volumes\/Data)?(\/Users\/(?!Shared(?:\/|$))[^\/]+)(?=\/|$)/) { match in
+            match.output.1 == home ? "~" : "/Users/*"
+        }
+    }
+
     /// 来自外部的文字(应用名、AI 写的理由):去掉换行和控制字符,限长。
     static func clean(_ text: String, limit: Int) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.map {

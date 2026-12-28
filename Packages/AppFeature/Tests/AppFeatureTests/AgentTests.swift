@@ -41,6 +41,13 @@ private func json(_ object: Any) -> String {
     ])
     func mask(_ host: String, _ expected: String) { #expect(HostMask.mask(host) == expected) }
 
+    @Test("Account names in paths are hidden", arguments: [
+        ("/Users/me/.local/bin/uv", "~/.local/bin/uv"), ("/Users/me", "~"), ("/Users/mercy/a", "/Users/*/a"), ("/Users/me/*", "~/*"),
+        ("/System/Volumes/Data/Users/me/x", "~/x"), ("/Users/Shared/tool", "/Users/Shared/tool"),
+        ("/usr/bin/git", "/usr/bin/git"), ("com.apple.Safari", "com.apple.Safari")
+    ])
+    func user(_ path: String, _ expected: String) { #expect(HostMask.hideUser(path, home: "/Users/me") == expected) }
+
     @Test("外来文字去掉换行") func clean() { #expect(HostMask.clean("a\nb\u{1B}[0m\u{2028}c", limit: 4) == "a b ") }
 }
 
@@ -63,6 +70,28 @@ private func json(_ object: Any) -> String {
         for useful in ["*.bank.com", "proxyTarget", "timeout", "unreachable", "public IPv6 address", "\"working_destinations\":1", "My App"] {
             #expect(all.contains(useful), "\(useful)")
         }
+    }
+
+    @Test("Command-line programs: the account name never leaves, and the shortened path still finds the app") func commandLinePath() async throws {
+        let path = NSHomeDirectory() + "/.local/bin/uv", app = ProcessID(path)
+        let store = makeStore { state in
+            state.processes[app] = MonitoredProcess(id: app, displayName: path, executablePath: path)
+            state.rules.append(ProxyMatchRule(id: RuleID("uv"), appPattern: path, hostPattern: "*", portRange: nil, action: .proxied))
+            var insight = ConnectionInsight(decision: .defaultDirect)
+            insight.failure = ConnectionFailure(step: .directConnect, cause: .timeout)
+            state.connectionLog.append(ConnectionLogEntry(id: "uv", processID: app, host: "pypi.org", port: 443, rule: .direct, proxyKind: nil,
+                                                          phase: .failed, bytesUp: 0, bytesDown: 0, openedAt: Date(), insight: insight))
+        }
+        let tools = AgentTools(store: store, isStopped: { false })
+        var all = ""
+        let record = tools.share(try #require(store.state.connectionLog.last))
+        for (name, arguments) in [("list_problem_apps", [:]), ("diagnose_app", ["app": "~/.local/bin/uv"]), ("list_rules", [:]),
+                                  ("diagnose_connection", ["record_id": record])] {
+            let result = json(try await tools.call(name, arguments, access: AgentAccess(), client: "t"))
+            #expect(result.contains("~/.local/bin/uv"), "\(name)")
+            all += result
+        }
+        #expect(!all.contains(NSHomeDirectory()))
     }
 
     @Test("被 UDP 设置拦下的只给数量,不算故障也不算规则拦截") func udpBlocked() async throws {
@@ -239,8 +268,32 @@ private func json(_ object: Any) -> String {
         for try await line in output.fileHandleForReading.bytes.lines { replies.append(line) }
         #expect(replies.count == 3)
         #expect(replies.contains { $0.contains("diagnose_app") } && replies.contains { $0.contains("takeover") })
+        #expect(try launch(connect) == ["/bin/sh", "-c", "exec /usr/bin/nc -U \"\(path)\""])
+    }
+
+    private func launch(_ connect: AgentConnect) throws -> [String] {
         let config = try #require(try JSONSerialization.jsonObject(with: Data(connect.config.utf8)) as? [String: [String: [String: Any]]])
-        #expect(config["mcpServers"]?["appidge"]?["args"] as? [String] == ["-U", path])
+        let server = try #require(config["mcpServers"]?["appidge"])
+        let command = try #require(server["command"] as? String), arguments = try #require(server["args"] as? [String])
+        return [command] + arguments
+    }
+
+    @Test("The commands never contain the account name, and the shell fills the path back in") func homePath() throws {
+        let path = NSHomeDirectory() + "/Library/Application Support/appidge/mcp.sock"
+        let connect = AgentConnect(socketPath: path)
+        for text in [connect.codex, connect.claudeCode, connect.config, connect.direct] { #expect(!text.contains(NSHomeDirectory())) }
+        func run(_ script: String) throws -> String {
+            let process = Process(), output = Pipe()
+            process.executableURL = URL(fileURLWithPath: "/bin/sh")
+            process.arguments = ["-c", script]
+            process.standardOutput = output
+            try process.run()
+            return String(bytes: output.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        }
+        // Print the last argument in place of connecting.
+        let configured = try launch(connect)[2].replacingOccurrences(of: "exec /usr/bin/nc -U", with: "printf %s")
+        #expect(try run(configured) == path)
+        #expect(try run(connect.codex.replacingOccurrences(of: "codex mcp add appidge -- /usr/bin/nc -U", with: "printf %s")) == path)
     }
 
     @Test("应用标识带引号时不放进终端命令") func unsafeIdentifier() {

@@ -71,7 +71,10 @@ public final class AgentCenter {
 
     /// 写进提示词的应用名和标识。它们来自外部程序,去掉换行和控制字符。
     public func name(of app: ProcessID) -> String { tools.name(app) }
-    public func identifier(of app: ProcessID) -> String { HostMask.clean(app.value, limit: 200) }
+    public func identifier(of app: ProcessID) -> String { HostMask.clean(tools.shown(app), limit: 200) }
+
+    /// What `diagnose_app` takes for this app; unlike `identifier`, never shortened.
+    public func query(for app: ProcessID) -> String { tools.shown(app) }
 
     /// 清除记录时一起忘掉选过的连接。
     public func forgetRecords() { tools.forgetRecords() }

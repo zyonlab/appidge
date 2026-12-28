@@ -3,7 +3,7 @@ import SwiftUI
 import Core
 import AppFeature
 
-/// 无痕开关:菜单栏面板、状态栏和设置共用。开着就一直开着,重启 app 也不变。
+/// 无痕开关:主窗口工具栏、菜单栏面板和设置共用。开着就一直开着,重启 app 也不变。
 @MainActor
 enum IncognitoMode {
     private static let key = "incognito"
@@ -14,13 +14,11 @@ enum IncognitoMode {
     }
 
     static func binding(_ store: Store) -> Binding<Bool> {
-        Binding(get: { store.state.isIncognito }, set: { $0 ? askToTurnOn(store) : turnOff(store) })
+        Binding(get: { store.state.isIncognito }, set: { $0 ? askToTurnOn(store) : set(false, store) })
     }
 
-    static func turnOff(_ store: Store) { set(false, store) }
-
     /// 以前的记录删不删由用户定,不自动删。
-    static func askToTurnOn(_ store: Store) {
+    private static func askToTurnOn(_ store: Store) {
         let alert = NSAlert()
         alert.messageText = String(localized: "开启无痕？")
         alert.informativeText = String(localized: """

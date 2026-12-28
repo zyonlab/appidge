@@ -3,17 +3,17 @@ import SwiftUI
 import Core
 import AppFeature
 
-/// 设置 → AI 助手:开关、权限、怎么接进来、它问过什么。
+/// 设置 → MCP:开关、给 AI 的提示词、权限、它问过什么。
 struct AgentSettings: View {
     let store: Store
     let agent: AgentCenter
-    @State private var copied: String?
+    @State private var isCopied = false
 
     var body: some View {
         Form {
             Section {
                 Toggle(isOn: Binding(get: { agent.isEnabled }, set: agent.setEnabled)) {
-                    SettingLabel("允许 AI 助手排查网络问题", "Codex、Claude Code 等可以在 appidge 打开时查看哪些应用没连上、断在哪一步，再告诉你怎么处理。")
+                    SettingLabel("让 AI 通过 MCP 排查网络问题", "appidge 打开时，AI 可以查看哪些应用没连上、断在哪一步，再告诉你怎么处理。")
                 }
                 if let error = agent.startError {
                     Text("没能开启：\(error)").font(.system(size: 12)).foregroundStyle(.theme(Theme.block))
@@ -22,8 +22,8 @@ struct AgentSettings: View {
                     .font(.system(size: 12)).foregroundStyle(.theme(Theme.muted)).fixedSize(horizontal: false, vertical: true)
             }
             if agent.isEnabled {
-                permissions
                 connect
+                permissions
                 history
             }
         }
@@ -46,24 +46,24 @@ struct AgentSettings: View {
     }
 
     private var connect: some View {
-        Section("接入") {
-            command("Codex", "codex mcp add appidge -- /usr/bin/nc -U \"\(agent.socketPath)\"")
-            command("Claude Code", "claude mcp add --scope user appidge -- /usr/bin/nc -U \"\(agent.socketPath)\"")
-        }
-    }
-
-    private func command(_ name: String, _ text: String) -> some View {
-        LabeledContent {
-            Button(copied == name ? "已复制" : "复制命令") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
-                copied = name
+        let prompt = AgentText.prompt(AgentConnect(socketPath: agent.socketPath))
+        return Section {
+            LabeledContent {
+                Button(isCopied ? "已复制" : "复制提示词") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(prompt, forType: .string)
+                    isCopied = true
+                }
+                .buttonStyle(.borderedProminent)
+            } label: {
+                SettingLabel("把这段话发给你的 AI", "Codex、Claude Code、Cursor 等都行。它会自己接入，再开始排查。")
             }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: name)
-                Text("在终端里运行一次，然后重开它").font(.system(size: 12)).foregroundStyle(.theme(Theme.muted))
+            ScrollView {
+                Text(verbatim: prompt)
+                    .font(.system(size: 11.5, design: .monospaced)).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(height: 190)
         }
     }
 
@@ -96,6 +96,40 @@ struct AgentSettings: View {
 }
 
 enum AgentText {
+    /// 整段发给 AI 就能用:先接入,再按步骤排查。
+    static func prompt(_ connect: AgentConnect) -> String {
+        String(localized: """
+        帮我排查这台 Mac 上应用连不上网的问题。我在用 appidge，它按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。
+
+        一、接入
+        如果你已经有 appidge 的工具（例如 get_status），直接看第二步。否则按你自己是哪种工具，选一种接入：
+
+        Codex：
+        \(connect.codex)
+
+        Claude Code：
+        \(connect.claudeCode)
+
+        其他工具，加到 MCP 配置里：
+        \(connect.config)
+
+        接入后通常要新开会话才能看到工具。如果现在还看不到，就在终端里直接调用，每行一条 JSON-RPC，换掉最后一条就能调用别的工具（test_route 要把 sleep 改成 35）：
+        \(connect.direct)
+
+        连不上时，请我确认 appidge 已经打开，并且「设置 → MCP」里的开关是开的。如果是你的沙盒不允许访问这个文件，请向我申请权限。
+
+        二、排查
+        1. get_status：先看 appidge 自己是否正常。
+        2. list_problem_apps：看哪些应用没连上。如果不确定我说的是哪个，先问我。
+        3. diagnose_app：看这个应用断在哪一步、命中了哪条规则。没有记录就请我重现一次。
+        4. test_route：对连不上的目标，比较直连和走代理哪个能通。
+
+        三、告诉我结果
+        用简单的话说明原因和怎么处理。如果换一种走法能通，有权限就用 propose_rule 提建议，由我在 appidge 里点「添加」；没有权限就告诉我在「规则」页怎么加。两种走法都不通时，说明问题不在规则，再看代理软件、网站或本机网络。
+        不要让我粘贴日志，也不要自己改系统代理或关掉 appidge。
+        """)
+    }
+
     static func tool(_ name: String) -> LocalizedStringKey {
         switch name {
         case "get_status": "看了运行状态"

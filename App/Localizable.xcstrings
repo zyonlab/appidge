@@ -6002,16 +6002,6 @@
         }
       }
     },
-    "关闭无痕": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn Off Incognito"
-          }
-        }
-      }
-    },
     "今天发送最多的应用（无痕前）": {
       "localizations": {
         "en": {
@@ -6078,36 +6068,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connections, events, per-app traffic and packet captures"
-          }
-        }
-      }
-    },
-    "AI 助手": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI Assistant"
-          }
-        }
-      }
-    },
-    "允许 AI 助手排查网络问题": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Let AI assistants troubleshoot network problems"
-          }
-        }
-      }
-    },
-    "Codex、Claude Code 等可以在 appidge 打开时查看哪些应用没连上、断在哪一步，再告诉你怎么处理。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "While appidge is open, Codex, Claude Code and others can see which apps can't connect and at which step, then tell you how to fix it."
           }
         }
       }
@@ -6212,42 +6172,12 @@
         }
       }
     },
-    "接入": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connect"
-          }
-        }
-      }
-    },
-    "复制命令": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy Command"
-          }
-        }
-      }
-    },
     "已复制": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Copied"
-          }
-        }
-      }
-    },
-    "在终端里运行一次，然后重开它": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run it once in Terminal, then reopen the assistant"
           }
         }
       }
@@ -6498,6 +6428,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move to Applications"
+          }
+        }
+      }
+    },
+    "帮我排查这台 Mac 上应用连不上网的问题。我在用 appidge，它按我的规则决定每个应用直连、走代理还是拦截，并提供了本机 MCP 服务。\n\n一、接入\n如果你已经有 appidge 的工具（例如 get_status），直接看第二步。否则按你自己是哪种工具，选一种接入：\n\nCodex：\n%@\n\nClaude Code：\n%@\n\n其他工具，加到 MCP 配置里：\n%@\n\n接入后通常要新开会话才能看到工具。如果现在还看不到，就在终端里直接调用，每行一条 JSON-RPC，换掉最后一条就能调用别的工具（test_route 要把 sleep 改成 35）：\n%@\n\n连不上时，请我确认 appidge 已经打开，并且「设置 → MCP」里的开关是开的。如果是你的沙盒不允许访问这个文件，请向我申请权限。\n\n二、排查\n1. get_status：先看 appidge 自己是否正常。\n2. list_problem_apps：看哪些应用没连上。如果不确定我说的是哪个，先问我。\n3. diagnose_app：看这个应用断在哪一步、命中了哪条规则。没有记录就请我重现一次。\n4. test_route：对连不上的目标，比较直连和走代理哪个能通。\n\n三、告诉我结果\n用简单的话说明原因和怎么处理。如果换一种走法能通，有权限就用 propose_rule 提建议，由我在 appidge 里点「添加」；没有权限就告诉我在「规则」页怎么加。两种走法都不通时，说明问题不在规则，再看代理软件、网站或本机网络。\n不要让我粘贴日志，也不要自己改系统代理或关掉 appidge。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help me find out why apps on this Mac can't connect. I use appidge, which decides per app, by my rules, whether traffic goes direct, through a proxy or gets blocked. It provides a local MCP server.\n\n1. Connect\nIf you already have appidge's tools (such as get_status), skip to step 2. Otherwise connect in the way that fits the tool you are:\n\nCodex:\n%1$@\n\nClaude Code:\n%2$@\n\nOther tools, add this to the MCP config:\n%3$@\n\nThe tools usually appear only in a new session. If you can't see them yet, call them from the terminal instead, one JSON-RPC message per line. Replace the last message to call another tool (for test_route, change sleep to 35):\n%4$@\n\nIf you can't connect, ask me to check that appidge is open and the switch in Settings → MCP is on. If your sandbox blocks access to this file, ask me for permission.\n\n2. Troubleshoot\n1. get_status: check that appidge itself is working.\n2. list_problem_apps: see which apps failed to connect. If you aren't sure which one I mean, ask me first.\n3. diagnose_app: see which step this app fails at and which rule matched. If there is no record, ask me to reproduce the problem.\n4. test_route: for a failing destination, compare direct with the proxy.\n\n3. Tell me the result\nExplain the cause and the fix in plain words. If the other route works, suggest it with propose_rule when permitted, and I'll click Add in appidge. Without permission, tell me what to add in the Rules tab. If neither route works, my rules aren't the cause, so look at the proxy program, the site or this Mac's network.\nDon't ask me to paste logs, and don't change the system proxy or quit appidge yourself."
+          }
+        }
+      }
+    },
+    "复制提示词": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Prompt"
+          }
+        }
+      }
+    },
+    "把这段话发给你的 AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send this to your AI"
+          }
+        }
+      }
+    },
+    "Codex、Claude Code、Cursor 等都行。它会自己接入，再开始排查。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works with Codex, Claude Code, Cursor and others. It connects itself, then starts troubleshooting."
+          }
+        }
+      }
+    },
+    "让 AI 通过 MCP 排查网络问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let AI troubleshoot network problems over MCP"
+          }
+        }
+      }
+    },
+    "appidge 打开时，AI 可以查看哪些应用没连上、断在哪一步，再告诉你怎么处理。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While appidge is open, AI can see which apps failed to connect and at which step, then tell you what to do."
+          }
+        }
+      }
+    },
+    "无痕已开启：连接只显示在屏幕上，不写进磁盘。点一下关闭。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incognito is on: connections are shown on screen only and never written to disk. Click to turn off."
+          }
+        }
+      }
+    },
+    "开启无痕：连接只显示在屏幕上，不写进磁盘": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Incognito: connections are shown on screen only and never written to disk"
           }
         }
       }

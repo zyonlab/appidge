@@ -131,6 +131,24 @@ private func json(_ object: Any) -> String {
         return (AgentCenter(store: store, socketPath: path, defaults: defaults, isStopped: { false }), path)
     }
 
+    @Test("提示词里的终端命令照抄就能用,配置是合法 JSON") func pasteAndRun() async throws {
+        let (center, path) = try center(makeStore())
+        center.setEnabled(true)
+        defer { center.stop() }
+        let connect = AgentConnect(socketPath: path)
+        let process = Process(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-f", "-c", connect.direct]
+        process.standardOutput = output
+        try process.run()
+        var replies: [String] = []
+        for try await line in output.fileHandleForReading.bytes.lines { replies.append(line) }
+        #expect(replies.count == 3)
+        #expect(replies.contains { $0.contains("diagnose_app") } && replies.contains { $0.contains("takeover") })
+        let config = try #require(try JSONSerialization.jsonObject(with: Data(connect.config.utf8)) as? [String: [String: [String: Any]]])
+        #expect(config["mcpServers"]?["appidge"]?["args"] as? [String] == ["-U", path])
+    }
+
     /// 和真实的 AI 工具一样,用系统自带的 nc 接进来。
     private func talk(_ path: String, _ lines: [String]) async throws -> [String] {
         let process = Process(), input = Pipe(), output = Pipe()

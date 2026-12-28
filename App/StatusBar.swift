@@ -24,16 +24,6 @@ struct StatusBar: View {
             if TakeoverStatus.shared.isStopped {
                 Button("恢复接管") { TransparentProxyController.start() }.buttonStyle(SkyButtonStyle(prominent: true, height: 24))
             }
-            if store.state.isIncognito {
-                separator
-                BarMenu(help: "连接只显示在屏幕上，不写进磁盘") {
-                    Image(systemName: "eye.slash").imageScale(.small)
-                    Text("无痕")
-                } items: {
-                    Button("关闭无痕") { IncognitoMode.turnOff(store) }
-                }
-                .foregroundStyle(.theme(Theme.accent))
-            }
             separator
             ProxyMenu(store: store, health: health, onManage: onManageProxies)
             Spacer(minLength: 0)

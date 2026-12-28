@@ -28,7 +28,7 @@ struct SettingsView: View {
             Tab("诊断", systemImage: "waveform.path.ecg", value: SettingsPage.diagnostics.rawValue) {
                 DiagnosticsSettings(store: store).modifier(SettingsForm())
             }
-            Tab("AI 助手", systemImage: "sparkles", value: SettingsPage.agent.rawValue) {
+            Tab("MCP", systemImage: "sparkles", value: SettingsPage.agent.rawValue) {
                 AgentSettings(store: store, agent: agent).modifier(SettingsForm())
             }
             Tab("许可证", systemImage: "key", value: SettingsPage.license.rawValue) {

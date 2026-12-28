@@ -208,6 +208,14 @@ struct MainWindow: View {
         ToolbarItem(placement: .principal) {
             tabPicker
         }
+        // 「无痕」:带文字,开着时高亮,任何分段都能看到、一点就切换。
+        ToolbarItem(placement: .automatic) {
+            Toggle(isOn: IncognitoMode.binding(store)) {
+                Label("无痕", systemImage: "eye.slash").labelStyle(.titleAndIcon)
+            }
+            .toggleStyle(.button)
+            .help(store.state.isIncognito ? "无痕已开启：连接只显示在屏幕上，不写进磁盘。点一下关闭。" : "开启无痕：连接只显示在屏幕上，不写进磁盘")
+        }
         // 「档案」:弹 sheet,4 个分段不含它但功能保留,任何分段都可见。
         ToolbarItem(placement: .automatic) {
             Button { showingProfiles = true } label: {

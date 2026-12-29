@@ -96,23 +96,7 @@ struct PersistenceStoreTests {
         #expect(loaded?.hasCompletedOnboarding == true)
     }
 
-    @Test("save then load round-trips loopAutoExclusions — 环自愈学到的硬旁路跨重启不丢")
-    func fileStoreRoundTripPreservesLoopAutoExclusions() async throws {
-        let url = makeTempFileURL()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-
-        let config = PersistedConfiguration(loopAutoExclusions: OriginExclusionDiscovery(
-            identifiers: ["com.example.yunti"],
-            executablePaths: ["/Users/admin/.yunti/xray-core/xray"]
-        ))
-        await FilePersistenceStore(fileURL: url).save(config)
-        let loaded = await FilePersistenceStore(fileURL: url).load()
-
-        #expect(loaded == config)
-        #expect(loaded?.loopAutoExclusions.executablePaths == ["/Users/admin/.yunti/xray-core/xray"])
-    }
-
-    @Test("旧版存下的环旁路名单作废:里面混有被误判的正常应用,分不出来;其余配置照常读出")
+    @Test("旧版存下的环旁路名单不再读:里面混有被误判的正常应用;其余配置照常读出")
     func fileStoreDiscardsExclusionsLearnedByRate() async throws {
         let url = makeTempFileURL()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -131,31 +115,9 @@ struct PersistenceStoreTests {
         try Data(oldJSON.utf8).write(to: url)
 
         let loaded = await FilePersistenceStore(fileURL: url).load()
-        #expect(loaded?.loopAutoExclusions == OriginExclusionDiscovery())
         #expect(loaded?.hasCompletedOnboarding == true)
-    }
-
-    @Test("load on a config.json that predates the loopAutoExclusions field decodes fine with an empty set")
-    func fileStoreDecodesLegacyFileMissingLoopAutoExclusionsKey() async throws {
-        let url = makeTempFileURL()
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-
-        // matchRules 在、loopAutoExclusions 不在——模拟上一个版本写盘的 config.json。
-        let legacyJSON = """
-        {
-            "processes": [], "catalog": [], "proxyServers": [],
-            "activeProxyServerID": null, "proxyRoutingMode": {"single": {}},
-            "hasCompletedOnboarding": true, "matchRules": []
-        }
-        """
-        try Data(legacyJSON.utf8).write(to: url)
-
-        let loaded = await FilePersistenceStore(fileURL: url).load()
-
-        #expect(loaded != nil)
-        #expect(loaded?.loopAutoExclusions == OriginExclusionDiscovery())
-        #expect(loaded?.hasCompletedOnboarding == true)
+        let state = (loaded?.restorationActions() ?? []).reduce(AppState()) { Reducer.reduce($0, $1).0 }
+        #expect(state.loopAutoExclusions == OriginExclusionDiscovery())
     }
 
     @Test("UDP 选项重启后还在", arguments: UDPPolicy.allCases)
@@ -255,7 +217,6 @@ struct PersistenceStoreTests {
         state.rules = [ProxyMatchRule(
             id: RuleID("r1"), appPattern: "x", hostPattern: "*", portRange: nil, action: .block
         )]
-        state.loopAutoExclusions = OriginExclusionDiscovery(executablePaths: ["/opt/xray"])
 
         let config = PersistedConfiguration(from: state)
 
@@ -265,7 +226,6 @@ struct PersistenceStoreTests {
         #expect(config.matchRules == state.rules)
         // 环自愈学到的硬旁路是「学到的配置」而非瞬时状态——切语言重启靠它不丢(dynamicOriginExclusion
         // 则仍是运行时状态:启动后端口发现会重查,不持久化)。
-        #expect(config.loopAutoExclusions == state.loopAutoExclusions)
         // isEngineHealthy / diagnostics deliberately have no
         // counterpart on PersistedConfiguration — the type system, not a runtime
         // assertion, is the proof they're excluded.

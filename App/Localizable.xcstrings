@@ -844,6 +844,16 @@
         }
       }
     },
+    "移除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
     "停用": {
       "localizations": {
         "en": {
@@ -4700,12 +4710,12 @@
         }
       }
     },
-    "已自动改为直连，免得连接反复绕圈。": {
+    "确认和本地代理是同一个软件，已自动直连。代理更换或退出后会重新判断。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switched to direct automatically so connections stop looping."
+            "value": "Confirmed to be part of the local proxy app, so they connect directly. Checked again when the proxy changes or quits."
           }
         }
       }

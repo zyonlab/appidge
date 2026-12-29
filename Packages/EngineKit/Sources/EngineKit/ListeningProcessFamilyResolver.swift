@@ -16,15 +16,22 @@ public enum ListeningProcessFamilyResolver {
     /// 返回 nil——调用方按 fail-open 处理。
     public static func family(ofPid pid: Int32) -> ProcessFamily? {
         guard pid > 0 else { return nil }
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.stride)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else {
+        guard let info = bsdInfo(pid) else {
             // 进程存在但 TBSDINFO 拿不到(罕见):退化为只有 pid 的家族——同 pid 判定仍然成立。
             return ProcessFamily(pid: pid)
         }
+        // 组长已退出时查不到(或 pid 已被别的组用了),按「不是 app」算。
+        let leader = info.pbi_pgid == info.pbi_pid ? info : bsdInfo(Int32(bitPattern: info.pbi_pgid))
         return ProcessFamily(
-            pid: pid, parentPid: Int32(bitPattern: info.pbi_ppid), groupID: Int32(bitPattern: info.pbi_pgid)
+            pid: pid, parentPid: Int32(bitPattern: info.pbi_ppid), groupID: Int32(bitPattern: info.pbi_pgid),
+            isAppGroup: leader?.pbi_ppid == 1 && leader?.pbi_pgid == info.pbi_pgid
         )
+    }
+
+    private static func bsdInfo(_ pid: Int32) -> proc_bsdinfo? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.stride)
+        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? info : nil
     }
 
     /// 遍历所有 pid,找监听 `port`(TCP LISTEN 态,任意本机地址)的进程并返回其家族信息。

@@ -7,8 +7,8 @@ extension Reducer {
         switch action {
         case .loopWarningRaised(let signature, let processID, let executablePath):
             return loopWarningRaised(signature, processID: processID, executablePath: executablePath, state)
-        case .loopAutoExclusionsRestored(let restored):
-            return loopAutoExclusionsRestored(restored, state)
+        case .clearLoopExclusions:
+            return clearLoopExclusions(state)
         case .dismissLoopWarning:
             return dismissLoopWarning(state)
         case .dismissTunnelConflictWarning:
@@ -133,6 +133,8 @@ extension Reducer {
     ) -> (AppState, [Effect]) {
         guard state.dynamicOriginExclusion != discovery else { return (state, []) }
         var state = state
+        // 之前的代理换了或退出了:凭它认出来的「同一家」不再算数。第一次查到代理时不清,那不是换。
+        if state.dynamicOriginExclusion != OriginExclusionDiscovery() { state.loopAutoExclusions = OriginExclusionDiscovery() }
         state.dynamicOriginExclusion = discovery
         return (state, [state.originExclusionsPush])
     }
@@ -165,20 +167,10 @@ extension Reducer {
         return (state, effects)
     }
 
-    /// 启动恢复:持久化的环自愈排除并集灌回。**并集而非替换**——恢复可能晚于本次运行已学到的
-    /// 新条目(理论窗口),不能把它们冲掉。入集前同样过 a.out 歧义滤网(与 `loopWarningRaised`
-    /// 的学习路径同一条政策,防旧盘面数据把未签名 CLI 连坐进来)。有真实变化才回推扩展(幂等)。
-    static func loopAutoExclusionsRestored(
-        _ restored: OriginExclusionDiscovery, _ state: AppState
-    ) -> (AppState, [Effect]) {
-        var merged = state.loopAutoExclusions
-        merged.identifiers.formUnion(
-            restored.identifiers.filter { !OriginExclusionDiscovery.isAmbiguousIdentifier($0) }
-        )
-        merged.executablePaths.formUnion(restored.executablePaths)
-        guard merged != state.loopAutoExclusions else { return (state, []) }
+    static func clearLoopExclusions(_ state: AppState) -> (AppState, [Effect]) {
+        guard state.loopAutoExclusions != OriginExclusionDiscovery() else { return (state, []) }
         var state = state
-        state.loopAutoExclusions = merged
+        state.loopAutoExclusions = OriginExclusionDiscovery()
         return (state, [state.originExclusionsPush])
     }
 

@@ -323,11 +323,11 @@ extension ProxyExtensionProvider {
     }
 
     /// 「来源即上游」主动环判定的编排(判定本体是 EngineKit 的纯值 ``SelfForwardLoopDetector``):
-    /// 本条 flow 的来源进程与「即将拨号的本机上游端口的监听进程」同族(同 pid/父子/兄弟/同进程组)
+    /// 本条 flow 的来源进程与「即将拨号的本机上游端口的监听进程」是同一个软件
     /// ⇒ 把它转发给上游就是转发回它自己,按定义成环——单条 flow 即报,零阈值,微信式高并发天然
     /// 免疫(来源与监听者无亲缘)。监听者解析(全进程表遍历,毫秒级)异步跑、TTL 缓存回灌,
     /// 不进转发热路径;缓存冷/解析失败 fail-open,由速率检测器(LoopDetector)兜底。
-    /// 命中经既有 loopDetected 通道交 app 自愈(硬旁路 + 持久化),扩展侧不当场改路由——
+    /// 命中经既有 loopDetected 通道交 app 自愈(硬旁路),扩展侧不当场改路由——
     /// 「接管+强制直连」曾在 0.2.30 引入第四次同根因故障后回退(a1655c5),不重蹈。
     func evaluateSelfForwardLoop(origin: FlowOrigin, signature: String) {
         guard origin.rule == .proxied else { return }

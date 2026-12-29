@@ -1,16 +1,14 @@
 /// 「来源即上游」主动环判定 —— 确定性、单条 flow 即判,零阈值零窗口。
 ///
 /// 转发环的充分条件其实不需要任何速率/时序统计:一条被判 `.proxied` 的 flow,若它的**来源进程**
-/// 与「即将拨号的本机上游端口的监听进程」是同一个软件(同 pid / 父子 / 兄弟 / 同进程组),
+/// 与「即将拨号的本机上游端口的监听进程」是同一个软件(见 ``ProcessFamily/isSameSoftware(asListener:)``),
 /// 那么把它转发给上游就是把它转发回它自己——按定义成环,当场可报。这是 ``LoopDetector``
 /// (速率启发式,60 次/0.25s)之上的一级判定:速率检测对慢环(每圈一次 TCP+SOCKS 握手,
 /// 未必冲得到 240/s)可能永远不触发,而这里两跳都不用等;速率检测退居兜底,只覆盖
 /// 「监听者解析失败」的 fail-open 缺口。
 ///
 /// 为什么必须比「进程家族」而不是 pid 相等:yunti 一类多进程代理,监听配置端口的进程和实际
-/// 出站的进程**不是同一个**(真机实锤,见 `ProcessPathResolver` 的类型注释)——父子/兄弟/同组
-/// 才能把「同一个软件的另一个进程」认出来。launchd(pid 1)的子进程不算兄弟,否则所有 GUI app
-/// 互相连坐。
+/// 出站的进程**不是同一个**(真机实锤,见 `ProcessPathResolver` 的类型注释)。
 ///
 /// 与 ``LoopDetector`` 同一套设计纪律:纯值类型、无 I/O、不读时钟(时间戳一律调用方传入),
 /// 任意隔离域可用。监听者解析(全进程表遍历)是毫秒级系统调用,**不在**本类型内——调用方拿着
@@ -59,7 +57,7 @@ public struct SelfForwardLoopDetector: Sendable {
 
         for port in localCandidatePorts {
             if let cached = listenerCache[port], now - cached.at < cacheTTLSeconds {
-                if let listener = cached.family, let flowFamily, flowFamily.isRelated(to: listener) {
+                if let listener = cached.family, let flowFamily, flowFamily.isSameSoftware(asListener: listener) {
                     isLoop = true
                 }
                 continue
@@ -80,6 +78,9 @@ public struct SelfForwardLoopDetector: Sendable {
         listenerCache[port] = (family, now)
         resolutionRequestedAt.removeValue(forKey: port)
     }
+
+    /// app 换了排除名单:刚报过的来源可能已不在里面,再绕圈要立刻能报,不能等节流过去。
+    public mutating func forgetReports() { lastReportedAt.removeAll(keepingCapacity: true) }
 
     /// 判环后是否该向 app 上报(同一来源按 `reportIntervalSeconds` 节流)。
     public mutating func shouldReport(sourceKey: String, now: Double) -> Bool {
@@ -117,32 +118,31 @@ extension SelfForwardLoopDetector {
     }
 }
 
-/// 进程亲缘信息:pid + 父 pid + 进程组 id,``isRelated(to:)`` 判两个进程是否属于同一个软件家族。
-/// 值语义、可注入构造,真实采样在 ``ListeningProcessFamilyResolver``(系统调用,不进单测)。
+/// 进程亲缘信息。值语义、可注入构造,真实采样在 ``ListeningProcessFamilyResolver``(系统调用,不进单测)。
 public struct ProcessFamily: Sendable, Equatable {
     public let pid: Int32
     public let parentPid: Int32?
     public let groupID: Int32?
+    /// 进程组的组长是 launchd 直接启动的,也就是一个正常打开的 app 或系统服务。
+    /// 终端、脚本、AI 工具里启动的程序,组长的父进程是 shell 之类,这里是 false。
+    public let isAppGroup: Bool
 
-    public init(pid: Int32, parentPid: Int32? = nil, groupID: Int32? = nil) {
+    public init(pid: Int32, parentPid: Int32? = nil, groupID: Int32? = nil, isAppGroup: Bool = false) {
         self.pid = pid
         self.parentPid = parentPid
         self.groupID = groupID
+        self.isAppGroup = isAppGroup
     }
 
-    /// 同族判定:同 pid / 父子(任一方向)/ 兄弟(共同父进程,launchd 除外)/ 同进程组。
-    /// launchd(pid 1)是所有 GUI app 的父进程,把它算作共同父会让全系统互相连坐,故排除;
-    /// 进程组同理只认 > 1 的组。
-    public func isRelated(to other: ProcessFamily) -> Bool {
-        if pid == other.pid { return true }
-        if let parentPid, parentPid == other.pid { return true }
-        if let otherParent = other.parentPid, otherParent == pid { return true }
-        if let parentPid, let otherParent = other.parentPid, parentPid == otherParent, parentPid > 1 {
-            return true
-        }
-        if let groupID, let otherGroup = other.groupID, groupID == otherGroup, groupID > 1 {
-            return true
-        }
-        return false
+    /// 和监听代理端口的 `listener` 是不是同一个软件。判成是,这个程序就会改成直连,所以宁可漏判:
+    /// - 同一个进程:ClashX(核心在 app 进程里)、Clash Party 的 mihomo、xray 都是自己监听自己出站;
+    /// - 代理启动的子进程;
+    /// - 同一个 app 里的进程(云梯和它的 xray):同进程组,且组长是正常打开的 app。
+    ///
+    /// 「启动了代理」和「同一个父进程」都不算:从同一个终端或 Claude Code 里启动代理,不等于它们是代理。
+    public func isSameSoftware(asListener listener: ProcessFamily) -> Bool {
+        if pid == listener.pid || parentPid == listener.pid { return true }
+        guard isAppGroup, listener.isAppGroup, let groupID, groupID > 1 else { return false }
+        return groupID == listener.groupID
     }
 }

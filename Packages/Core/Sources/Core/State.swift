@@ -36,7 +36,7 @@ public struct AppState: Sendable, Equatable {
     /// (对齐 Proxifier「检测到环 → 自动建该进程 Direct 置顶规则」的行为)。与 `dynamicOriginExclusion`
     /// 分开存——后者每次 applyProxyConfig 都会被发现结果**整体替换**,自愈加的不能被冲掉;
     /// 语义也不同档:发现档 = 接管+强制直连(可见),自愈档 = 完全旁路(最保守,当场断环)。
-    /// 运行时状态,不持久化。
+    /// 运行时状态,不持久化;本机代理换了或退出就清空,重新判断。
     public var loopAutoExclusions: OriginExclusionDiscovery
     /// 进入 / 场景激活时探测到的代理环境(系统代理 + 环境变量 + 额外 TUN)——UI 据此解释
     /// "appidge 能管哪一层、哪些流量会绕过"。运行时状态,不持久化。见 ``ProxyEnvironment``。

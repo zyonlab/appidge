@@ -55,12 +55,11 @@ public extension PersistedConfiguration {
         return change
     }
 
-    /// For a file that leaves this Mac: no password (never stored here), no list of installed apps, nothing learned locally.
+    /// For a file that leaves this Mac: no password (never stored here), no list of installed apps.
     var portable: PersistedConfiguration {
         var copy = self
         copy.catalog = [:]
         copy.processes = [:]
-        copy.loopAutoExclusions = OriginExclusionDiscovery()
         copy.udpPolicy = nil
         copy.hasCompletedOnboarding = true
         return copy

@@ -59,10 +59,8 @@ public enum Action: Sendable, Equatable {
     /// 的来源双信号,解析不出为 nil)。reducer 据此把来源进程**自动加入旁路排除**并回推扩展
     /// (对齐 Proxifier 的 loop 自愈:检测到环即自动建「该进程 → Direct」),并弹告警条。
     case loopWarningRaised(signature: String, processID: ProcessID?, executablePath: String?)
-    /// 启动恢复:把持久化的环自愈排除(`loopAutoExclusions`)灌回来。语言切换/普通重启起的新实例
-    /// 不再丢掉已学到的硬旁路——否则 resync 会把空集整体覆盖到扩展,本地代理(xray 等)瞬间落回
-    /// 兜底「走代理」规则,真环重开。reducer 取**并集**(不冲掉本次运行已学到的)并回推扩展。
-    case loopAutoExclusionsRestored(OriginExclusionDiscovery)
+    /// 用户在设置里移除自动直连的程序;真的在绕圈的会马上被重新认出来。
+    case clearLoopExclusions
     /// 用户关闭环告警。
     case dismissLoopWarning
     /// 用户忽略 TUN 冲突警示——记下**当前**警示的接口名(见 `dismissedTunnelInterfaces`),

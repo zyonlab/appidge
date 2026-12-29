@@ -219,7 +219,10 @@ private struct NetworkSettings: View {
                     SettingLabel("本机地址", "127.0.0.1、::1、localhost，不可关闭。")
                 }
                 bypass("本地代理程序", "自动识别，始终直连，免得代理又绕回它自己。", store.state.dynamicOriginExclusion)
-                bypass("检测到转发环的程序", "已自动改为直连，免得连接反复绕圈。", store.state.loopAutoExclusions)
+                bypass("检测到转发环的程序", "确认和本地代理是同一个软件，已自动直连。代理更换或退出后会重新判断。", store.state.loopAutoExclusions)
+                if store.state.loopAutoExclusions != OriginExclusionDiscovery() {
+                    Button("移除") { store.dispatch(.clearLoopExclusions) }
+                }
             }
         }
     }

@@ -2,49 +2,50 @@ import Testing
 import IPCContract
 @testable import EngineKit
 
-@Suite("ProcessFamily — 进程亲缘判定(同 pid / 父子 / 兄弟 / 同进程组),多进程本地代理的同族识别")
+@Suite("ProcessFamily — 和监听代理端口的程序是不是同一个软件;判成是就会直连,宁可漏判")
 struct ProcessFamilyTests {
+    private let yunti = ProcessFamily(pid: 562, parentPid: 1, groupID: 562, isAppGroup: true)
+    private let xray = ProcessFamily(pid: 700, parentPid: 562, groupID: 562, isAppGroup: true)
+    /// 在终端里手动启动的代理:自己一个组,父进程是 shell。
+    private let manual = ProcessFamily(pid: 900, parentPid: 800, groupID: 900)
 
-    @Test("同 pid 即同族")
-    func samePid() {
-        let a = ProcessFamily(pid: 100)
-        #expect(a.isRelated(to: ProcessFamily(pid: 100)))
+    @Test("ClashX、mihomo:自己监听自己出站")
+    func sameProcess() {
+        let clashX = ProcessFamily(pid: 300, parentPid: 1, groupID: 300, isAppGroup: true)
+        #expect(clashX.isSameSoftware(asListener: clashX))
+        #expect(manual.isSameSoftware(asListener: manual))
     }
 
-    @Test("父子同族:flow 进程的 ppid == 监听进程(yunti 主程序监听、子进程 xray 出站)")
-    func childOfListener() {
-        let listener = ProcessFamily(pid: 100)
-        let child = ProcessFamily(pid: 200, parentPid: 100)
-        #expect(child.isRelated(to: listener))
-        #expect(listener.isRelated(to: child))
+    @Test("同一个 app 里的进程:云梯、xray、云梯的另一个子进程")
+    func sameApp() {
+        let worker = ProcessFamily(pid: 701, parentPid: 562, groupID: 562, isAppGroup: true)
+        #expect(yunti.isSameSoftware(asListener: xray))
+        #expect(worker.isSameSoftware(asListener: xray))
     }
 
-    @Test("兄弟同族:共享同一个非 launchd 父进程")
-    func siblingsShareParent() {
-        let a = ProcessFamily(pid: 200, parentPid: 100)
-        let b = ProcessFamily(pid: 300, parentPid: 100)
-        #expect(a.isRelated(to: b))
+    @Test("代理启动的子进程算,启动代理的程序不算")
+    func parentAndChild() {
+        #expect(ProcessFamily(pid: 901, parentPid: 900, groupID: 901).isSameSoftware(asListener: manual))
+        let claude = ProcessFamily(pid: 800, parentPid: 1, groupID: 800, isAppGroup: true)
+        #expect(!claude.isSameSoftware(asListener: manual))
     }
 
-    @Test("launchd 兄弟不连坐:ppid 都是 1 的两个无关 GUI app 不算同族")
-    func launchdChildrenAreNotSiblings() {
-        let wechat = ProcessFamily(pid: 200, parentPid: 1)
-        let xray = ProcessFamily(pid: 300, parentPid: 1)
-        #expect(!wechat.isRelated(to: xray))
+    @Test("同一个终端里启动的 curl、claude 不算")
+    func siblingsInOneShell() {
+        #expect(!ProcessFamily(pid: 950, parentPid: 800, groupID: 950).isSameSoftware(asListener: manual))
     }
 
-    @Test("同进程组(pgid > 1)同族")
-    func sameProcessGroup() {
-        let a = ProcessFamily(pid: 200, parentPid: 1, groupID: 150)
-        let b = ProcessFamily(pid: 300, parentPid: 1, groupID: 150)
-        #expect(a.isRelated(to: b))
+    @Test("同一个脚本里启动代理和别的程序:同进程组也不算")
+    func oneScript() {
+        let proxy = ProcessFamily(pid: 910, parentPid: 890, groupID: 890)
+        #expect(!ProcessFamily(pid: 911, parentPid: 890, groupID: 890).isSameSoftware(asListener: proxy))
     }
 
-    @Test("无关进程不同族(父不同、组不同)")
-    func unrelatedProcesses() {
-        let a = ProcessFamily(pid: 200, parentPid: 50, groupID: 200)
-        let b = ProcessFamily(pid: 300, parentPid: 60, groupID: 300)
-        #expect(!a.isRelated(to: b))
+    @Test("两个无关的 app 不算")
+    func unrelatedApps() {
+        let weChat = ProcessFamily(pid: 200, parentPid: 1, groupID: 200, isAppGroup: true)
+        #expect(!weChat.isSameSoftware(asListener: xray))
+        #expect(!weChat.isSameSoftware(asListener: yunti))
     }
 }
 
@@ -174,6 +175,15 @@ struct SelfForwardLoopDetectorTests {
             of: .failover([remote, local, localhost])) == [1080, 8888])
         #expect(SelfForwardLoopDetector.localCandidatePorts(
             of: .loadBalance([localhost, remote])) == [8888])
+    }
+
+    @Test("排除名单换了之后,刚报过的来源可以立刻再报")
+    func reportsAgainAfterExclusionsChange() {
+        var detector = SelfForwardLoopDetector()
+        _ = detector.shouldReport(sourceKey: "/opt/xray", now: 0)
+        detector.forgetReports()
+        let again = detector.shouldReport(sourceKey: "/opt/xray", now: 1)
+        #expect(again)
     }
 
     @Test("上报节流:同一来源间隔内只报一次,过间隔再报;不同来源互不影响")

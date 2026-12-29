@@ -359,6 +359,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
             storedHardBypassIdentifiers = Set(message.hardBypassIdentifiers)
             storedHardBypassPaths = Set(message.hardBypassExecutablePaths)
             storedHostAppBundlePath = message.hostAppBundlePath
+            storedSelfForwardDetector.forgetReports()
             storedExclusionsMessage = message // 原样留存,配置指纹对账用(见 configFingerprintLocked)
         }
         receiveConfiguration(.exclusions)

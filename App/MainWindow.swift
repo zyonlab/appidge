@@ -25,12 +25,21 @@ struct MainWindow: View {
     @State private var showingProfiles = false
     @State private var showingExtensionGuide = false
     /// 每次打开应用只自动弹一次,关掉后靠横幅再打开。
-    @State private var hasOfferedExtensionGuide = false
+    @State private var hasOfferedExtensionGuide: Bool
     /// A rule started from an event, waiting to be confirmed.
     @State private var ruleDraft: ProxyMatchRule?
     /// 连接表只看活动连接(对齐 Proxifier:上表活跃、历史沉底)。默认关(全部可见)。
     @State private var showActiveOnly = false
     @Namespace private var tabNamespace
+
+    /// `hasSeenExtensionSteps`:刚在首次引导里看过同样的步骤,这次就不再自动弹。
+    init(store: Store, agent: AgentCenter, profiles: ProfilesModel, tabSelection: MainTabSelection, hasSeenExtensionSteps: Bool = false) {
+        self.store = store
+        self.agent = agent
+        self.profiles = profiles
+        self.tabSelection = tabSelection
+        _hasOfferedExtensionGuide = State(initialValue: hasSeenExtensionSteps)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,11 +74,15 @@ struct MainWindow: View {
         .sheet(isPresented: $showingExtensionGuide) { ExtensionGuideSheet(store: store) }
         // 用过 appidge 的人不会再看到首次引导,扩展却可能要重新允许(卸载过、换了电脑)。
         .onChange(of: store.state.extensionActivation, initial: true) { _, activation in
-            guard activation == .needsApproval, !hasOfferedExtensionGuide else { return }
+            guard Self.offersExtensionGuide(activation, hasSeenSteps: hasOfferedExtensionGuide) else { return }
             hasOfferedExtensionGuide = true
             showingExtensionGuide = true
         }
         .task { health.check(store.state.orderedProxyServers) }
+    }
+
+    static func offersExtensionGuide(_ activation: ExtensionActivation, hasSeenSteps: Bool) -> Bool {
+        activation == .needsApproval && !hasSeenSteps
     }
 
     /// 只留真正需要打断用户的告警(环 / XPC 通道断 / TUN 冲突 / 待批准)。

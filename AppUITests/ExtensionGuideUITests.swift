@@ -22,5 +22,12 @@ extension UITests {
             await screen.press("查看步骤")
             #expect(isShown)
         }
+
+        @Test("opens by itself only while approval is needed, and not right after the first-run guide") func offer() {
+            #expect(MainWindow.offersExtensionGuide(.needsApproval, hasSeenSteps: false))
+            #expect(!MainWindow.offersExtensionGuide(.needsApproval, hasSeenSteps: true))
+            #expect(!MainWindow.offersExtensionGuide(.disabled, hasSeenSteps: false))
+            #expect(!MainWindow.offersExtensionGuide(.active, hasSeenSteps: false))
+        }
     }
 }

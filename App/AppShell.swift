@@ -106,6 +106,8 @@ struct RootContentView: View {
     /// 天空淡出,露出界面。窗口关掉再开时直接是界面。
     @State private var showsSky: Bool
     @State private var openedAt = ContinuousClock.now
+    /// 这次打开走过首次引导:进主窗口后不再自动弹同样的扩展步骤。
+    @State private var wentThroughOnboarding = false
 
     init(store: Store, agent: AgentCenter, profiles: ProfilesModel, tabSelection: MainTabSelection) {
         self.store = store
@@ -140,9 +142,11 @@ struct RootContentView: View {
     @ViewBuilder private var content: some View {
         if store.state.isLicenseActive {
             if store.state.hasCompletedOnboarding {
-                MainWindow(store: store, agent: agent, profiles: profiles, tabSelection: tabSelection)
+                MainWindow(
+                    store: store, agent: agent, profiles: profiles, tabSelection: tabSelection, hasSeenExtensionSteps: wentThroughOnboarding
+                )
             } else {
-                OnboardingView(store: store)
+                OnboardingView(store: store).onAppear { wentThroughOnboarding = true }
             }
         } else if store.state.isLicensePhaseResolved {
             LicenseGateView(store: store)

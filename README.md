@@ -92,7 +92,7 @@ The forwarding test uses local connections and Appidge's own forwarding code. It
 
 Requires macOS 26 or later and Apple silicon.
 
-**Try it free for 7 days.** Then US$9.99 once for 3 Macs, with a 14-day refund. No subscription. See [current pricing](https://appidge.com).
+**Try it free for 7 days.** Then pay once for 3 Macs, with a 14-day refund. No subscription. See [current pricing](https://appidge.com).
 
 <a id="faq"></a>
 ## FAQ

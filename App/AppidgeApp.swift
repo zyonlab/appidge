@@ -31,9 +31,17 @@ struct AppidgeApp: App {
     // updaterDelegate 负责在安装/重启前停掉接管会话，释放旧扩展占用，让系统扩展替换能当场完成
     // 而不是落进「重启电脑后生效」（见 UpdaterSessionRelease）。
     private static let updaterSessionRelease = UpdaterSessionRelease()
-    private let updaterController = SPUStandardUpdaterController(
-        startingUpdater: true, updaterDelegate: AppidgeApp.updaterSessionRelease, userDriverDelegate: nil
-    )
+    private let updaterController = AppidgeApp.startUpdater()
+
+    /// 每次打开都查一次新版。Sparkle 要求紧跟在启动更新器之后调用,晚了会打乱它的定时;用户关了自动检查就不查。
+    private static func startUpdater() -> SPUStandardUpdaterController {
+        let controller = SPUStandardUpdaterController(
+            startingUpdater: true, updaterDelegate: updaterSessionRelease, userDriverDelegate: nil
+        )
+        if controller.updater.automaticallyChecksForUpdates { controller.updater.checkForUpdatesInBackground() }
+        return controller
+    }
+
     // 代理密码存 Keychain，不落 JSON（见 PersistedProxyServer 结构上无 password 字段）。
     let credentialStore: any CredentialStore = KeychainCredentialStore()
     // 连接日志落盘：每条连接事件顺带写 rolling JSONL，启动时 loadRecent 回灌（重启不丢历史）。

@@ -18,7 +18,8 @@
     `Config/AppConfig.xcconfig` 的 `SPARKLE_FEED_URL` 提供,发布时经 `ops/bin/appidge-ops
     build-macos <env>` 按环境显式注入,不再手改 xcconfig。
   - `SUPublicEDKey` = `TODO-REPLACE-WITH-ED-PUBLIC-KEY`(**占位**,发布前替换成真实 base64 公钥)。
-  - `SUEnableAutomaticChecks` = `true`。
+  - `SUEnableAutomaticChecks` = `true`;`SUScheduledCheckInterval` = `21600`(6 小时)。每次打开应用另查一次
+    (`AppidgeApp.startUpdater`)。只提醒,用户点了才安装:安装时会短暂停止接管。
 - app 非沙盒(Developer ID 分发),用 Sparkle 标准配置,无需 XPC 服务分离 / 额外 sandbox 桥接。
 
 ## 剩余人工步骤

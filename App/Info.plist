@@ -53,5 +53,8 @@
 	<!-- 自动检查更新(用户仍可在首次弹窗里改;详细策略见 docs/sparkle-autoupdate.md)。 -->
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
+	<!-- 每 6 小时查一次(Sparkle 默认 24 小时);打开应用时另查一次,见 AppidgeApp。只提醒,不自动安装。 -->
+	<key>SUScheduledCheckInterval</key>
+	<integer>21600</integer>
 </dict>
 </plist>

@@ -50,6 +50,7 @@
 		62F04AAF57F01ECD1256C923 /* ProxyExtension.systemextension in Embed System Extensions */ = {isa = PBXBuildFile; fileRef = 88C15509479EC265EC4FD6F2 /* ProxyExtension.systemextension */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		6369AE69868E28E903F02CE3 /* ProxyExtensionProviderXPCHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C0EE99538DE5CC1BCAC6CC /* ProxyExtensionProviderXPCHealth.swift */; };
 		65F7EBCDE09E76D09179C10C /* ProxyHealth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03AFBBC5E5B89F62C5C3A297 /* ProxyHealth.swift */; };
+		6A011A67AA5FBED00A0D98AF /* UpdateCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EC94E0AAB14DF9FDC5F495 /* UpdateCheckTests.swift */; };
 		6B7BE8BD351B4B3E598618EF /* ProxyWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102BB416EF64EAC3623B7B57 /* ProxyWatcher.swift */; };
 		6E46EA6DED240707302344D8 /* ProxyDialer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A5B68425966099A3134F76F /* ProxyDialer.swift */; };
 		6E548D025B438A87B3650958 /* ProxyFlowSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5760DDA63F6D5AB07BEF302C /* ProxyFlowSupport.swift */; };
@@ -243,6 +244,7 @@
 		DB4CEECA5450051EBDB80C7F /* ExtensionGuideUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionGuideUITests.swift; sourceTree = "<group>"; };
 		DD2E40DAA2780C1672A00465 /* LiveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveView.swift; sourceTree = "<group>"; };
 		E2A462FBBF9A236E13C062DA /* dove-flight.heic */ = {isa = PBXFileReference; path = "dove-flight.heic"; sourceTree = "<group>"; };
+		E4EC94E0AAB14DF9FDC5F495 /* UpdateCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckTests.swift; sourceTree = "<group>"; };
 		E56500E1B62EAEF816DEE87D /* ColumnFitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColumnFitter.swift; sourceTree = "<group>"; };
 		E936719B3A220F1FC530C783 /* RouteReason.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteReason.swift; sourceTree = "<group>"; };
 		EAB815D4F93F681726F9901B /* LiveTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTable.swift; sourceTree = "<group>"; };
@@ -313,6 +315,7 @@
 				8C5643E081909D6F7E1B6B0D /* RuleImportUITests.swift */,
 				78BA6F308F22BC03CA87FE43 /* Screen.swift */,
 				3A0F8128A015794017F9B48C /* StressUITests.swift */,
+				E4EC94E0AAB14DF9FDC5F495 /* UpdateCheckTests.swift */,
 			);
 			path = AppUITests;
 			sourceTree = "<group>";
@@ -691,6 +694,7 @@
 				FDB0C913BB15F59FDC77DDC2 /* RuleImportUITests.swift in Sources */,
 				21D3B0C16BB865832E6C9FC6 /* Screen.swift in Sources */,
 				8B6A2618AC3E94EEF5DA4C68 /* StressUITests.swift in Sources */,
+				6A011A67AA5FBED00A0D98AF /* UpdateCheckTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

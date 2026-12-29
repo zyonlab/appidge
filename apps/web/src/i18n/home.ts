@@ -84,7 +84,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
         '这些软件可能不理会系统代理。Appidge 在系统网络层按进程接管连接，转给<strong>你正在用的 Clash、Surge，或其他 SOCKS5、HTTP 代理</strong>。',
       ctaDownload: '免费下载试用',
       ctaBuy: '购买许可证',
-      noteHtml: '免费试用 7 天 · 买后 14 天内可退款 · <a href="https://github.com/zyonlab/appidge" rel="noopener">源码公开</a> · 不是 VPN，不含节点',
+      noteHtml: '免费试用 7 天 · 买后 14 天内可退款 · <a href="https://github.com/zyonlab/appidge" rel="noopener">源码公开</a> · 支持无痕模式 · 不是 VPN，不含节点',
     },
     panel: {
       title: 'Appidge — 活动进程',
@@ -219,7 +219,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       ctaDownload: 'Download free trial',
       ctaBuy: 'Buy a license',
       noteHtml:
-        '7-day free trial · 14-day refund · <a href="https://github.com/zyonlab/appidge" rel="noopener">Public source</a> · Not a VPN, no nodes',
+        '7-day free trial · 14-day refund · <a href="https://github.com/zyonlab/appidge" rel="noopener">Public source</a> · Incognito mode · Not a VPN, no nodes',
     },
     panel: {
       title: 'Appidge — Active Processes',

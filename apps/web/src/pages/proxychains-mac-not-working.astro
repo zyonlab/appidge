@@ -1,0 +1,104 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'proxychains not working on Mac: why, and what to use';
+const description =
+  'We tested proxychains-ng 4.17 on macOS. It has no effect on the built-in curl, git or python3, and shows no error. How to spot it, and fixes that keep SIP on.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/proxychains-mac-not-working`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/proxychains-mac-not-working" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>proxychains not working on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Tested on</b> macOS 27.2.1, proxychains-ng 4.17</span>
+      </div>
+
+      <p class="lede">
+        <strong>System Integrity Protection (SIP) stops proxychains from changing commands that come with macOS.</strong> Worse, you get no error. The command succeeds, but it <strong>connects directly instead of using your proxy</strong>. You don’t need to turn SIP off. There are other fixes below.
+      </p>
+
+      <h2 id="check">How to tell whether it worked</h2>
+      <p>Look for a <code>DLL init</code> line. When proxychains works, you see this:</p>
+      <pre><code>{`[proxychains] preloading /opt/homebrew/…/libproxychains4.dylib
+[proxychains] DLL init: proxychains-ng 4.17
+[proxychains] Strict chain  ...  127.0.0.1:7890  ...  example.com:443  ...  OK`}</code></pre>
+      <p>
+        <strong>If you see “preloading” but no “DLL init” or “chain”, it had no effect.</strong> The <code>-q</code> option hides these lines, so remove it while you check.
+      </p>
+
+      <h2 id="results">Which programs work</h2>
+      <p>We tested each one with SIP on, using a SOCKS5 proxy that logs connections:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Program</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>/usr/bin/curl</td><td><strong>Not proxied, goes direct</strong></td></tr>
+            <tr><td>/usr/bin/git</td><td><strong>Not proxied, goes direct</strong></td></tr>
+            <tr><td>/usr/bin/python3</td><td><strong>Not proxied, goes direct</strong></td></tr>
+            <tr><td>/bin/bash, then another program started from it</td><td><strong>Not proxied</strong></td></tr>
+            <tr><td>Codex CLI 0.180.0</td><td><strong>Not proxied</strong></td></tr>
+            <tr><td>Node 22.17 from the Node website</td><td>Proxied</td></tr>
+            <tr><td>uv from Homebrew</td><td>Proxied</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Codex doesn’t come with macOS, but it’s released with Apple’s Hardened Runtime, which also keeps other code out. Node uses it too, but its signature includes an exception that allows this.
+      </p>
+
+      <h2 id="copy">Copying the system command doesn’t help</h2>
+      <p>The proxychains readme suggests copying a system command to your own folder and running it there. We tried that with <code>curl</code> on this Apple silicon Mac, and it didn’t work:</p>
+      <ul>
+        <li>Running the plain copy ended with <code>Killed: 9</code>.</li>
+        <li>After signing the copy again, we got <code>incompatible architecture (have 'arm64', need 'arm64e')</code>.</li>
+      </ul>
+
+      <h2 id="fix">What to do instead</h2>
+      <h3>1. Use the tool’s own proxy setting (free, try this first)</h3>
+      <p>Common tools such as curl, git and npm support proxies already, so you don’t need proxychains:</p>
+      <pre><code>https_proxy=socks5h://127.0.0.1:7890 curl -I https://example.com</code></pre>
+      <p>See <a href="/mac-terminal-proxy#results">which variables 8 tools follow</a>. Git has <a href="/git-socks5-proxy-mac">its own guide</a>.</p>
+
+      <h3>2. Use a version from Homebrew (free)</h3>
+      <p>
+        SIP doesn’t protect programs you install yourself, so proxychains has a chance with them. For example, install Homebrew’s curl and run it by its full path. We haven’t tested this one, so check for <code>DLL init</code> as described above.
+      </p>
+      <pre><code>{`brew install curl
+proxychains4 "$(brew --prefix curl)/bin/curl" -I https://example.com`}</code></pre>
+
+      <h3 id="per-app">3. Redirect traffic at the macOS level (an app)</h3>
+      <p>
+        Proxifier, ProxyBridge and <a href="/">Appidge</a>, which we make, don’t add code to other programs. macOS hands them the connections, so SIP can stay on. ProxyBridge is free and open source. See <a href="/proxifier-alternative-mac">how the four main options compare</a>.
+      </p>
+
+      <div class="callout">
+        <h3>We don’t recommend turning SIP off</h3>
+        <p>
+          SIP protects your whole system from being changed by malware. That’s too much to give up so one command can use a proxy. Appidge needs macOS 26 or later on Apple silicon. It has a 7-day free trial, then costs $9.99 once. If your proxy goes down, it closes the connection and never quietly goes direct.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Download the Appidge trial</a></p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The table and both copy errors: tested on 2026-12-29 on an Apple silicon Mac with SIP on.</li>
+        <li><a href="https://github.com/rofl0r/proxychains-ng#readme" rel="noopener">proxychains-ng readme</a>, which says SIP prevents it from hooking system apps.</li>
+        <li><a href="https://support.apple.com/en-us/102149" rel="noopener">Apple: About System Integrity Protection</a>.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

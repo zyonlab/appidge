@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Git 走 SOCKS5 代理：HTTPS 和 SSH 设置（Mac）';
+const description =
+  'Mac 上让 Git 走 SOCKS5 代理：https 地址用 http.proxy，git@ 地址改 ~/.ssh/config。附只代理 GitHub、取消代理，以及 nc 报 Proxy error 的原因。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/git-socks5-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/git-socks5-proxy-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Git 怎么走 SOCKS5 代理</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>实测环境</b> macOS 27.2.1，Git 2.54</span>
+      </div>
+
+      <p class="lede">
+        <strong>先看仓库地址，两种地址的设法不同。</strong><code>https://</code> 开头的改 Git 设置；<code>git@</code> 开头的走 SSH，要改 <code>~/.ssh/config</code>。设了 <code>http.proxy</code> 却没用，多半是因为你的仓库用的是 SSH 地址。
+      </p>
+      <p>在仓库里运行这条命令，看看是哪一种：</p>
+      <pre><code>git remote -v</code></pre>
+
+      <h2 id="https">地址是 https://</h2>
+      <p>把 <code>7890</code> 换成你的 SOCKS5 端口。推荐只让 GitHub 走代理，不影响公司内网的仓库：</p>
+      <pre><code>git config --global http.https://github.com.proxy socks5h://127.0.0.1:7890</code></pre>
+      <p>想让所有 https 仓库都走代理：</p>
+      <pre><code>git config --global http.proxy socks5h://127.0.0.1:7890</code></pre>
+      <p>用一个公开仓库测试，能看到一行提交编号就通了：</p>
+      <pre><code>git ls-remote https://github.com/octocat/Hello-World HEAD</code></pre>
+      <p>
+        <code>socks5h</code> 里的 h 表示域名也交给代理解析。写成 <code>socks5</code> 也能连，但会先在你的 Mac 上解析域名。
+      </p>
+
+      <h2 id="ssh">地址是 git@github.com</h2>
+      <p>SSH 不读 <code>http.proxy</code>，也不读 <code>ALL_PROXY</code>。打开 <code>~/.ssh/config</code>，加上：</p>
+      <pre><code>{`Host github.com
+  HostName ssh.github.com
+  Port 443
+  User git
+  ProxyCommand /usr/bin/nc -X 5 -x 127.0.0.1:7890 %h %p`}</code></pre>
+      <p>
+        这里用了 GitHub 官方提供的 443 端口，因为不少代理会拦 22 端口。文件里如果已经有 <code>Host github.com</code>，把这几行合并进去，不要写两段。然后测试：
+      </p>
+      <pre><code>ssh -T git@github.com</code></pre>
+      <p>
+        第一次会问你是否信任这台服务器，请先和 <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints" rel="noopener">GitHub 公布的指纹</a>核对。看到 successfully authenticated 就好了；看到 Permission denied (publickey)，说明代理已经通了，问题在 SSH 密钥。
+      </p>
+
+      <h2 id="problems">常见问题</h2>
+      <h3 id="nc-error">nc: Proxy error: "HTTP/1.1 200 Connection established"</h3>
+      <p>
+        网上常见的 <code>nc -X connect</code> 是连 HTTP 代理的写法。我们测了 macOS 自带的 <code>nc</code>：代理用 <code>HTTP/1.0 200</code> 回应时能连，用 <code>HTTP/1.1 200</code> 回应时就报这个错，哪怕代理其实已经同意连接。<strong>改用 SOCKS5 端口和 <code>-X 5</code> 就能绕开。</strong>
+      </p>
+      <h3>改了变量，Git 还是用旧代理</h3>
+      <p>Git 自己的设置优先于 <code>https_proxy</code> 变量。查一下是谁设的：</p>
+      <pre><code>git config --show-origin --get-regexp 'http.*proxy'</code></pre>
+      <h3>取消代理</h3>
+      <pre><code>{`git config --global --unset http.proxy
+git config --global --unset http.https://github.com.proxy`}</code></pre>
+      <p>SSH 的代理，删掉 <code>~/.ssh/config</code> 里的 <code>ProxyCommand</code> 那一行即可。</p>
+      <h3>Failed to connect to 127.0.0.1 port …</h3>
+      <p>Git 已经去找代理了，但那个端口没有程序在听。检查代理软件有没有打开，端口有没有写错。</p>
+
+      <h2 id="per-app">两种都不想设：按应用转发</h2>
+      <p>
+        也可以在 macOS 这一层转发。用我们做的 <a href="/zh/">Appidge</a>，给终端或代码编辑器建一条走代理的规则，勾选“包括它启动的程序”，它启动的 git 和 ssh 就都走代理，不用区分地址。
+      </p>
+      <div class="callout">
+        <h3>什么时候不需要它</h3>
+        <p>
+          只有 Git 要走代理的话，上面的免费设置就够了，设一次一直有效。还有别的工具也不走代理时，它才更省事。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断。它不是 VPN，不提供代理节点。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用版</a>，或看<a href="/zh/mac-terminal-proxy">其他终端工具怎么设</a>。</p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>https 设置、SSH 走 SOCKS5、<code>nc</code> 报错：2026-12-29 在一台 Apple 芯片的 Mac 上实测。SSH 测到 GitHub 要求验证密钥这一步，没有用真实账号登录。</li>
+        <li><a href="https://git-scm.com/docs/git-config#Documentation/git-config.txt-httpproxy" rel="noopener">Git 文档：http.proxy</a>（英文）。</li>
+        <li><a href="https://docs.github.com/en/authentication/troubleshooting-ssh/using-ssh-over-the-https-port" rel="noopener">GitHub 文档：用 443 端口连 SSH</a>（英文）。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

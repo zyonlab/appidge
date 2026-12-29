@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'proxychains 在 Mac 上不生效：原因和替代办法';
+const description =
+  '实测 proxychains-ng 4.17：对 macOS 自带的 curl、git、python3 不起作用，而且不报错、直接连出去。教你一眼看出有没有生效，以及不用关闭 SIP 的替代办法。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/proxychains-mac-not-working`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/proxychains-mac-not-working" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>proxychains 在 Mac 上不生效</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>实测环境</b> macOS 27.2.1，proxychains-ng 4.17</span>
+      </div>
+
+      <p class="lede">
+        <strong>macOS 的系统保护（SIP）不让 proxychains 改动系统自带的命令。</strong>更麻烦的是它不报错：命令照常成功，但<strong>没有走代理，是直接连出去的</strong>。不用为此关闭 SIP，下面有别的办法。
+      </p>
+
+      <h2 id="check">一眼看出有没有生效</h2>
+      <p>运行后看有没有 <code>DLL init</code> 这一行。生效时是这样：</p>
+      <pre><code>{`[proxychains] preloading /opt/homebrew/…/libproxychains4.dylib
+[proxychains] DLL init: proxychains-ng 4.17
+[proxychains] Strict chain  ...  127.0.0.1:7890  ...  example.com:443  ...  OK`}</code></pre>
+      <p>
+        <strong>只有 preloading，没有 DLL init 和 chain，就是没生效。</strong>如果你用了 <code>-q</code>，这些提示会被隐藏，先去掉它再看。
+      </p>
+
+      <h2 id="results">哪些程序能用</h2>
+      <p>我们在 SIP 打开的 Mac 上，用一个会记录连接的 SOCKS5 代理逐个测试：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>程序</th><th>结果</th></tr></thead>
+          <tbody>
+            <tr><td>/usr/bin/curl</td><td><strong>没走代理，直接连</strong></td></tr>
+            <tr><td>/usr/bin/git</td><td><strong>没走代理，直接连</strong></td></tr>
+            <tr><td>/usr/bin/python3</td><td><strong>没走代理，直接连</strong></td></tr>
+            <tr><td>先开 /bin/bash，再从里面运行别的程序</td><td><strong>没走代理</strong></td></tr>
+            <tr><td>Codex CLI 0.180.0</td><td><strong>没走代理</strong></td></tr>
+            <tr><td>官网安装的 Node 22.17</td><td>走代理</td></tr>
+            <tr><td>Homebrew 安装的 uv</td><td>走代理</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Codex 不是系统自带的，但发布时打开了 Apple 的“强化运行时”，同样不让别的程序往里加东西。Node 也打开了，不过它的签名里写明了允许，所以能用。
+      </p>
+
+      <h2 id="copy">把系统命令复制出来，也不行</h2>
+      <p>
+        proxychains 的官方说明建议，把系统命令复制到自己的文件夹再运行。我们用 <code>curl</code> 试了，在这台 Apple 芯片的 Mac 上没有成功：
+      </p>
+      <ul>
+        <li>直接复制后运行，被系统终止，显示 <code>Killed: 9</code>。</li>
+        <li>重新签名后运行，提示 <code>incompatible architecture (have 'arm64', need 'arm64e')</code>。</li>
+      </ul>
+
+      <h2 id="fix">可以怎么办</h2>
+      <h3>办法一：用工具自己的代理设置（免费，先试这个）</h3>
+      <p>curl、git、npm 这些常用工具本来就支持代理，不需要 proxychains：</p>
+      <pre><code>https_proxy=socks5h://127.0.0.1:7890 curl -I https://example.com</code></pre>
+      <p>哪些工具认哪些变量，见 <a href="/zh/mac-terminal-proxy#results">8 个命令的实测表</a>；Git 见<a href="/zh/git-socks5-proxy-mac">单独的说明</a>。</p>
+
+      <h3>办法二：换成 Homebrew 安装的版本（免费）</h3>
+      <p>
+        自己安装的程序不受 SIP 保护，有机会生效。比如装一个 Homebrew 版的 curl，用完整路径运行。我们没有测这一个，运行后请按上面的办法确认有没有 <code>DLL init</code>。
+      </p>
+      <pre><code>{`brew install curl
+proxychains4 "$(brew --prefix curl)/bin/curl" -I https://example.com`}</code></pre>
+
+      <h3 id="per-app">办法三：在 macOS 这一层转发（付费软件）</h3>
+      <p>
+        Proxifier、ProxyBridge 和我们做的 <a href="/zh/">Appidge</a> 都不往程序里加东西，而是由 macOS 把连接交给它们，所以不需要关闭 SIP。其中 ProxyBridge 免费开源，可以先看<a
+          href="/zh/proxifier-alternative-mac">四款对比</a
+        >。
+      </p>
+
+      <div class="callout">
+        <h3>不建议关闭 SIP</h3>
+        <p>
+          SIP 保护整个系统不被恶意程序改动。只为让一个命令走代理就关掉它，不划算。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断；代理断开时它会断开连接，不会悄悄直连。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用版</a></p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>表格、复制命令的两个报错：2026-12-29 在一台 Apple 芯片的 Mac 上实测，SIP 为打开状态。</li>
+        <li><a href="https://github.com/rofl0r/proxychains-ng#readme" rel="noopener">proxychains-ng 说明</a>（英文），其中写明 SIP 会阻止它作用于系统程序。</li>
+        <li><a href="https://support.apple.com/zh-cn/102149" rel="noopener">Apple：关于系统完整性保护</a>。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

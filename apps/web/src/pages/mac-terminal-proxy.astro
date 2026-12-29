@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'Mac terminal proxy not working? 8 tools tested';
+const description =
+  'We tested which proxy variables curl, git, npm, pip, Homebrew, Node, Go and Python follow on a Mac. Includes setup, a quick check and the pip SOCKS error fix.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/mac-terminal-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/mac-terminal-proxy" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Mac terminal proxy not working?</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Tested on</b> macOS 27.2.1</span>
+      </div>
+
+      <p class="lede">
+        <strong>Most command-line tools ignore the macOS system proxy and look only at environment variables.</strong> Set <code>https_proxy</code> to an HTTP proxy address and most of them will work. Don’t rely on <code>ALL_PROXY</code> alone: npm and Go ignore it and connect directly, with no error.
+      </p>
+
+      <h2 id="setup">Start with this</h2>
+      <p>Replace <code>7890</code> with your proxy client’s HTTP or mixed port:</p>
+      <pre><code>{`export http_proxy=http://127.0.0.1:7890
+export https_proxy=http://127.0.0.1:7890
+export HTTP_PROXY=$http_proxy HTTPS_PROXY=$https_proxy
+export no_proxy=localhost,127.0.0.1 NO_PROXY=localhost,127.0.0.1`}</code></pre>
+      <p>This lasts until you close the window. To keep it, add the lines to <code>~/.zshrc</code> and open a new terminal window.</p>
+
+      <h2 id="results">Which tools follow which variables</h2>
+      <p>We ran a local proxy that logs connections, then ran each command to see whether its request really went through:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Tool</th><th>https_proxy, HTTP</th><th>https_proxy, SOCKS5</th><th>Only ALL_PROXY, SOCKS5</th></tr></thead>
+          <tbody>
+            <tr><td>curl 8.7.1</td><td>Works</td><td>Works</td><td>Works</td></tr>
+            <tr><td>git 2.54 (https URLs)</td><td>Works</td><td>Works</td><td>Works</td></tr>
+            <tr><td>Homebrew 7.0.9</td><td>Works</td><td>Works</td><td>Works</td></tr>
+            <tr><td>npm 10.9.2</td><td>Works</td><td>Works</td><td><strong>Ignored, goes direct</strong></td></tr>
+            <tr><td>Go 1.27 (standard library)</td><td>Works</td><td>Works</td><td><strong>Ignored, goes direct</strong></td></tr>
+            <tr><td>pip 21.2.4</td><td>Works</td><td>Error, <a href="#pip">needs PySocks</a></td><td>Same error</td></tr>
+            <tr><td>Python 3.9 urllib</td><td>Works</td><td>Connection fails</td><td><strong>Ignored, goes direct</strong></td></tr>
+            <tr><td>Node 22.17 fetch</td><td><strong>Ignored, goes direct</strong></td><td><strong>Ignored, goes direct</strong></td><td><strong>Ignored, goes direct</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        “Goes direct” is the one that fools people: the command succeeds, but not through your proxy. Uppercase and lowercase <code>https_proxy</code> gave the same results (we tested only lowercase with Homebrew). Other versions may behave differently.
+      </p>
+
+      <h2 id="check">Check that a tool really uses the proxy</h2>
+      <p>Point the proxy at a port nothing is using, then run the same command:</p>
+      <pre><code>https_proxy=http://127.0.0.1:1 npm view left-pad version</code></pre>
+      <p><strong>If it fails, the tool follows the variable. If it still works, it isn’t using the proxy.</strong> npm may answer from its cache, so try a package you haven’t looked up before.</p>
+
+      <h2 id="problems">Common problems</h2>
+      <h3 id="pip">pip: Missing dependencies for SOCKS support</h3>
+      <p>pip doesn’t include SOCKS support. Install PySocks through an HTTP proxy first, and SOCKS5 will work after that:</p>
+      <pre><code>{`python3 -m pip install --proxy http://127.0.0.1:7890 PySocks
+https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
+      <p>If your own Python program shows this error with requests, install <code>"requests[socks]"</code>. We tested both fixes and they work.</p>
+
+      <h3 id="node">Node programs skip the proxy</h3>
+      <p>
+        Node can read proxy variables from versions 22.21 and 24.0, but you have to turn that on. Older versions ignore the switch. We tried it on 22.17 and it had no effect.
+      </p>
+      <pre><code>NODE_USE_ENV_PROXY=1 https_proxy=http://127.0.0.1:7890 node app.js</code></pre>
+
+      <h3 id="socks5h">socks5 or socks5h?</h3>
+      <p>
+        The difference is who looks up the domain name. With <code>socks5://</code>, curl, git and npm find the IP address on your Mac and pass that to the proxy. With <code>socks5h://</code>, the proxy does the lookup. If the proxy works but some sites don’t, try <code>socks5h://</code>.
+      </p>
+
+      <h3>SSH and git@ addresses skip the proxy</h3>
+      <p>SSH doesn’t read these variables and needs its own setting. See <a href="/git-socks5-proxy-mac#ssh">Git over a SOCKS5 proxy</a>.</p>
+
+      <h2 id="per-app">Skip the per-tool setup: route by app</h2>
+      <p>
+        If a tool ignores the variables, or you use too many to set up one by one, you can redirect traffic at the macOS level. In <a href="/">Appidge</a>, the app we make, create a proxy rule for your terminal app and tick “Include programs it starts”. Commands you run there then use the proxy with no variables.
+      </p>
+      <div class="callout">
+        <h3>When you don’t need it</h3>
+        <p>
+          If you only use curl, git, npm and Homebrew, the free setup above is enough. Appidge needs macOS 26 or later on Apple silicon. It has a 7-day free trial, then costs $9.99 once. It isn’t a VPN and doesn’t include proxy servers.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Download the Appidge trial</a>, or <a href="/proxifier-alternative-mac">compare similar apps</a> first.</p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The table and pip fixes: tested on 2026-12-29 on an Apple silicon Mac, with a clean environment and temporary folders.</li>
+        <li><a href="https://nodejs.org/api/cli.html#node_use_env_proxy1" rel="noopener">Node.js: NODE_USE_ENV_PROXY</a>. The switch for newer versions comes from the docs. We didn’t test a newer Node.</li>
+        <li><a href="https://pkg.go.dev/net/http#ProxyFromEnvironment" rel="noopener">Go: ProxyFromEnvironment</a>. ALL_PROXY isn’t among the variables it lists.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Mac 终端代理不生效？8 个命令实测';
+const description =
+  '在 Mac 上实测 curl、git、npm、pip、Homebrew、Node、Go 和 Python 认哪些代理变量，附正确设置、检查方法，以及 Missing dependencies for SOCKS support 的解决办法。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/mac-terminal-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/mac-terminal-proxy" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Mac 终端代理不生效怎么办</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>实测环境</b> macOS 27.2.1</span>
+      </div>
+
+      <p class="lede">
+        <strong>大多数命令行工具不看 macOS 的系统代理，只看环境变量。</strong>先用 HTTP 代理地址设好 <code>https_proxy</code>，多数工具就能用。别只设 <code>ALL_PROXY</code>：npm 和 Go 会忽略它，直接连出去，而且不报错。
+      </p>
+
+      <h2 id="setup">先这样设</h2>
+      <p>把 <code>7890</code> 换成你的代理软件的 HTTP 端口或混合端口：</p>
+      <pre><code>{`export http_proxy=http://127.0.0.1:7890
+export https_proxy=http://127.0.0.1:7890
+export HTTP_PROXY=$http_proxy HTTPS_PROXY=$https_proxy
+export no_proxy=localhost,127.0.0.1 NO_PROXY=localhost,127.0.0.1`}</code></pre>
+      <p>这只对当前窗口有效。想一直生效，把它们加到 <code>~/.zshrc</code>，再新开一个终端窗口。</p>
+
+      <h2 id="results">哪些工具认哪些变量</h2>
+      <p>我们在本机放了一个会记录连接的代理，逐个运行这些命令，看请求有没有真的经过它：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>工具</th><th>https_proxy 填 HTTP</th><th>https_proxy 填 SOCKS5</th><th>只设 ALL_PROXY（SOCKS5）</th></tr></thead>
+          <tbody>
+            <tr><td>curl 8.7.1</td><td>可以</td><td>可以</td><td>可以</td></tr>
+            <tr><td>git 2.54（https 地址）</td><td>可以</td><td>可以</td><td>可以</td></tr>
+            <tr><td>Homebrew 7.0.9</td><td>可以</td><td>可以</td><td>可以</td></tr>
+            <tr><td>npm 10.9.2</td><td>可以</td><td>可以</td><td><strong>忽略，直接连</strong></td></tr>
+            <tr><td>Go 1.27（标准库）</td><td>可以</td><td>可以</td><td><strong>忽略，直接连</strong></td></tr>
+            <tr><td>pip 21.2.4</td><td>可以</td><td>报错，<a href="#pip">要先装 PySocks</a></td><td>报错，同左</td></tr>
+            <tr><td>Python 3.9 urllib</td><td>可以</td><td>连接失败</td><td><strong>忽略，直接连</strong></td></tr>
+            <tr><td>Node 22.17 的 fetch</td><td><strong>忽略，直接连</strong></td><td><strong>忽略，直接连</strong></td><td><strong>忽略，直接连</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        “忽略，直接连”最容易误判：命令成功了，但没走代理。表里用的是大写或小写的 <code>https_proxy</code>，这八个工具对两种写法的反应一样（Homebrew 只测了小写）。其他版本的结果可能不同。
+      </p>
+
+      <h2 id="check">怎么确认真的走了代理</h2>
+      <p>把代理故意写成一个没人用的端口，再运行同一条命令：</p>
+      <pre><code>https_proxy=http://127.0.0.1:1 npm view left-pad version</code></pre>
+      <p><strong>报错，说明它认这个变量；照样成功，说明它没走代理。</strong>npm 可能先读本地缓存，换一个没查过的包名更准。</p>
+
+      <h2 id="problems">常见问题</h2>
+      <h3 id="pip">pip：Missing dependencies for SOCKS support</h3>
+      <p>pip 默认不带 SOCKS 支持。先用 HTTP 代理装上 PySocks，之后就能用 SOCKS5：</p>
+      <pre><code>{`python3 -m pip install --proxy http://127.0.0.1:7890 PySocks
+https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
+      <p>自己的 Python 程序用 requests 时报同样的错，就装 <code>"requests[socks]"</code>。这两种办法我们都测过，有效。</p>
+
+      <h3 id="node">Node 程序不走代理</h3>
+      <p>
+        Node 从 22.21 和 24.0 起支持读取代理变量，但默认关闭，要另外打开。更早的版本会忽略这个开关，我们用 22.17 测过，确实没用。
+      </p>
+      <pre><code>NODE_USE_ENV_PROXY=1 https_proxy=http://127.0.0.1:7890 node app.js</code></pre>
+
+      <h3 id="socks5h">socks5 和 socks5h 有什么区别</h3>
+      <p>
+        区别在谁来解析域名。curl、git 和 npm 用 <code>socks5://</code> 时，会先在你的 Mac 上查好 IP，再交给代理；用 <code>socks5h://</code> 时，把域名交给代理去查。能连上代理、却打不开某些网站时，换成 <code>socks5h://</code> 试试。
+      </p>
+
+      <h3>SSH 和 git@ 地址不走代理</h3>
+      <p>SSH 不读这些变量，要单独设置，见 <a href="/zh/git-socks5-proxy-mac#ssh">Git 走 SOCKS5 代理</a>。</p>
+
+      <h2 id="per-app">不想逐个设置：按应用转发</h2>
+      <p>
+        如果工具不认变量，或者你常用的工具太多，可以在 macOS 这一层转发。用我们做的 <a href="/zh/">Appidge</a>，给终端应用建一条走代理的规则，勾选“包括它启动的程序”，在里面运行的命令就都走代理，不用设变量。
+      </p>
+      <div class="callout">
+        <h3>什么时候不需要它</h3>
+        <p>
+          只用 curl、git、npm 和 Homebrew 的话，上面几行免费设置就够了。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断。它不是 VPN，不提供代理节点。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用版</a>，或先看<a href="/zh/proxifier-alternative-mac">同类软件对比</a>。</p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>表格和 pip 的办法：2026-12-29 在一台 Apple 芯片的 Mac 上实测，使用全新的环境变量和临时目录。</li>
+        <li><a href="https://nodejs.org/api/cli.html#node_use_env_proxy1" rel="noopener">Node.js：NODE_USE_ENV_PROXY</a>（英文）。新版 Node 的开关按文档写，我们没有测新版。</li>
+        <li><a href="https://pkg.go.dev/net/http#ProxyFromEnvironment" rel="noopener">Go：ProxyFromEnvironment</a>（英文），列出的变量里没有 ALL_PROXY。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

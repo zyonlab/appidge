@@ -79,6 +79,10 @@ const routes = {
   '/claude-code-socks5-proxy': 'claude-code-socks5-proxy/index.html',
   '/docker-desktop-proxy-mac': 'docker-desktop-proxy-mac/index.html',
   '/proxifier-alternative-mac': 'proxifier-alternative-mac/index.html',
+  '/mac-terminal-proxy': 'mac-terminal-proxy/index.html',
+  '/git-socks5-proxy-mac': 'git-socks5-proxy-mac/index.html',
+  '/codex-cli-proxy': 'codex-cli-proxy/index.html',
+  '/proxychains-mac-not-working': 'proxychains-mac-not-working/index.html',
   '/zh/': 'zh/index.html',
   '/zh/refund': 'zh/refund/index.html',
   '/zh/privacy': 'zh/privacy/index.html',
@@ -87,6 +91,10 @@ const routes = {
   '/zh/claude-code-socks5-proxy': 'zh/claude-code-socks5-proxy/index.html',
   '/zh/docker-desktop-proxy-mac': 'zh/docker-desktop-proxy-mac/index.html',
   '/zh/proxifier-alternative-mac': 'zh/proxifier-alternative-mac/index.html',
+  '/zh/mac-terminal-proxy': 'zh/mac-terminal-proxy/index.html',
+  '/zh/git-socks5-proxy-mac': 'zh/git-socks5-proxy-mac/index.html',
+  '/zh/codex-cli-proxy': 'zh/codex-cli-proxy/index.html',
+  '/zh/proxychains-mac-not-working': 'zh/proxychains-mac-not-working/index.html',
 };
 for (const [route, file] of Object.entries(routes)) {
   ok(existsSync(join(dist, file)), `缺少路由产物 ${route} (${file})`);

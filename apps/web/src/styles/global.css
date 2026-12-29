@@ -2585,7 +2585,8 @@ h2 {
   }
 }
 
-.footer-grid h4 {
+.footer-grid h4,
+.footer-guides h4 {
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -2610,6 +2611,21 @@ h2 {
   max-width: 28em;
   font-size: 13px;
   color: var(--faint);
+}
+
+.footer-guides {
+  margin-bottom: 32px;
+}
+
+.footer-guides ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 24px;
+}
+
+.footer-guides a:hover {
+  color: var(--ink);
 }
 
 .footer-meta {

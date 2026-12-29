@@ -18,8 +18,14 @@ const productLinks = [
 ];
 const supportLinks = [
   { path: '/#faq', label: t.nav.faq },
+];
+const guideLinks = [
+  { path: '/mac-terminal-proxy', label: t.footer.guideTerminal },
+  { path: '/git-socks5-proxy-mac', label: t.footer.guideGit },
   { path: '/claude-code-socks5-proxy', label: t.footer.guideClaudeSocks },
+  { path: '/codex-cli-proxy', label: t.footer.guideCodex },
   { path: '/docker-desktop-proxy-mac', label: t.footer.guideDocker },
+  { path: '/proxychains-mac-not-working', label: t.footer.guideProxychains },
   { path: '/proxifier-alternative-mac', label: t.footer.guideAlternatives },
 ];
 const sourceLinks = [
@@ -70,6 +76,12 @@ const legalLinks = [
         </ul>
       </nav>
     </div>
+    <nav class="footer-guides" aria-label={t.footer.guides}>
+      <h4>{t.footer.guides}</h4>
+      <ul>
+        {guideLinks.map((l) => <li><a href={localePath(locale, l.path)}>{l.label}</a></li>)}
+      </ul>
+    </nav>
     <div class="footer-meta">
       <p>© {year} {SITE_NAME}. {t.footer.rights} · {t.footer.meta}</p>
       <p>{t.footer.trademark}</p>

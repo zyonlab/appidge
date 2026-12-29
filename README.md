@@ -74,8 +74,8 @@ Appidge handles your connections all day, so it has to stay out of the way.
 
 | | Measured |
 | --- | --- |
-| **CPU in light everyday use**, app and extension together | **1.0–2.5%** of one core |
-| **Memory**, window open | **59 MB** app + **18 MB** extension |
+| **CPU in light everyday use**, app and extension together | **0.6–2.8%** of one core |
+| **Memory**, window open | **58–75 MB** app + **23 MB** extension |
 | **Forwarding speed**, one connection | **10–11 Gbit/s** |
 | **Time added per round trip** | about **0.06 ms** |
 | **Time added per new connection** | about **0.5 ms** |

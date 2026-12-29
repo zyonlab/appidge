@@ -184,8 +184,8 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       bench: {
         title: '一直开着，占用多少？',
         stats: [
-          { value: '1.0–2.5%', label: 'CPU，占一个核心的比例' },
-          { value: '59 MB', label: '应用内存，网络扩展另占 18 MB' },
+          { value: '0.6–2.8%', label: 'CPU，占一个核心的比例' },
+          { value: '58–75 MB', label: '应用内存，网络扩展另占 23 MB' },
           { value: '10 Gbit/s', label: '单条连接的转发速度' },
           { value: '0.06 ms', label: '每次往返增加的延迟' },
         ],
@@ -331,8 +331,8 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       bench: {
         title: 'What it costs to leave running',
         stats: [
-          { value: '1.0–2.5%', label: 'CPU, as a share of one core' },
-          { value: '59 MB', label: 'app memory, plus 18 MB for the network extension' },
+          { value: '0.6–2.8%', label: 'CPU, as a share of one core' },
+          { value: '58–75 MB', label: 'app memory, plus 23 MB for the network extension' },
           { value: '10 Gbit/s', label: 'forwarding speed on one connection' },
           { value: '0.06 ms', label: 'added to each round trip' },
         ],

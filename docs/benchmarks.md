@@ -6,19 +6,19 @@ These tests answer one question: how much of your Mac does Appidge use?
 
 ## 1. The installed app in light everyday use
 
-App 0.2.35 (build 112), extension 0.2.46 (build 96), window open, four one-minute readings. CPU comes from the CPU time in `ps`. New connections are counted from the app's log.
+App 2.0.0 (build 114), extension 0.2.46 (build 96), window open, four one-minute readings. CPU comes from the CPU time in `ps`. New connections are counted from the app's log.
 
 | Reading | New connections | App CPU | Extension CPU | Together |
 | --- | --- | --- | --- | --- |
-| 1 | 8 | 1.12% | 0.70% | 1.82% |
-| 2 | 18 | 1.57% | 0.88% | 2.45% |
-| 3 | 15 | 0.82% | 0.22% | 1.04% |
-| 4 | 16 | 0.78% | 0.23% | 1.01% |
+| 1 | 19 | 2.07% | 0.70% | 2.77% |
+| 2 | 22 | 1.67% | 0.55% | 2.22% |
+| 3 | 4 | 0.93% | 0.17% | 1.10% |
+| 4 | 3 | 0.50% | 0.12% | 0.62% |
 
 | Memory | App | Extension |
 | --- | --- | --- |
-| Footprint, as `footprint` reports it | 59 MB in every reading, 119 MB at its highest since launch | not measured |
-| Resident size, as `ps` reports it | 151–152 MB | 18 MB |
+| Footprint, as `footprint` reports it | moved between 58 and 75 MB, 122 MB at its highest since launch | not measured |
+| Resident size, as `ps` reports it | 149–150 MB | 23 MB |
 
 Resident size includes memory shared with other apps, so it is higher than the footprint.
 

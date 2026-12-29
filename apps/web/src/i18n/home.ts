@@ -81,7 +81,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       h1Pain: '开了全局代理，Claude、Docker、pip 还是连不上？',
       h1Em: '不认代理的软件，也能走代理',
       subHtml:
-        '很多软件不看系统代理设置，直接就连出去了。Appidge 在系统网络层按进程接管连接，转给<strong>你正在用的 Clash、Surge，或其他 SOCKS5、HTTP 代理</strong>。',
+        '这些软件可能不理会系统代理。Appidge 在系统网络层按进程接管连接，转给<strong>你正在用的 Clash、Surge，或其他 SOCKS5、HTTP 代理</strong>。',
       ctaDownload: '免费下载试用',
       ctaBuy: '购买许可证',
       noteHtml: '免费试用 7 天 · 买后 14 天内可退款 · <a href="https://github.com/zyonlab/appidge" rel="noopener">源码公开</a> · 不是 VPN，不含节点',
@@ -214,7 +214,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       h1Pain: 'Proxy on, but Claude, Docker and pip still can’t connect?',
       h1Em: 'Make any app use your proxy',
       subHtml:
-        'Many apps ignore the macOS proxy settings and connect directly. Appidge takes over connections per process and sends them to <strong>the proxy you already run</strong>: Clash, Surge, or any other SOCKS5 or HTTP proxy.',
+        'These apps may ignore the macOS proxy settings. Appidge takes over connections per process and sends them to <strong>the proxy you already run</strong>: Clash, Surge, or any other SOCKS5 or HTTP proxy.',
       ctaDownload: 'Download free trial',
       ctaBuy: 'Buy a license',
       noteHtml:

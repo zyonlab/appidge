@@ -215,6 +215,16 @@ extension AppidgeApp {
         }
     }
 
+    /// 从系统设置回来时重查一次:刚打开的开关马上反映出来,不用重启应用。只查询,不弹任何提示;
+    /// 查到已启用时,`onStateChange` 会把会话起起来。
+    @MainActor
+    func recheckExtensionApproval() {
+        switch store.state.extensionActivation {
+        case .needsApproval, .disabled: SystemExtensionActivator.shared.checkStatus()
+        case .inactive, .activating, .active, .activePendingReboot, .failed: break
+        }
+    }
+
     @MainActor
     func persistCurrentConfiguration() {
         // 配置 JSON **同步立即**落盘——改动一发生就在磁盘上,crash / 强杀不丢(退出钩子同一条路径)。

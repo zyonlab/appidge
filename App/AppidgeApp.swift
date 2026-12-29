@@ -263,6 +263,7 @@ struct AppidgeApp: App {
                 // 回到前台重探一次代理环境:用户可能刚在系统设置里改了系统代理 / 开关了 myproxy。
                 // 本地代理身份也顺带重发现——切走去换代理软件再切回来是最常见的易主时机。
                 Task { await EnvironmentSignals.refresh(store: store) }
+                recheckExtensionApproval()
             } else {
                 // 简单的持久化触发点：场景失焦/进后台时落盘一次（覆盖"规则/目录被改过、
                 // app 被关闭或切到后台"的常见路径）。

@@ -25,7 +25,7 @@ final class SystemExtensionActivator: NSObject, OSSystemExtensionRequestDelegate
 
     /// **只查询、不激活**:用 `propertiesRequest` 查扩展的真实安装/启用状态,不触发任何
     /// 安装/授权 UI。区分四种情况回灌(经 `onStateChange` 进 store,再走 completion):
-    /// - 未安装(结果为空)→ `.inactive`
+    /// - 未安装(结果为空,或只剩等重启卸载的残留)→ `.inactive`
     /// - 已安装、等待批准 → `.needsApproval`
     /// - 已安装、**被用户在系统设置里停用** → `.disabled`(真机实锤:此状态下扩展无人监听
     ///   XPC,app 侧曾因重连风暴空转 100%+ CPU——启动先查这个,停用就不再 activate/起会话)
@@ -162,17 +162,9 @@ private final class ExtensionStatusProbe: NSObject, OSSystemExtensionRequestDele
         _ request: OSSystemExtensionRequest,
         foundProperties properties: [OSSystemExtensionProperties]
     ) {
-        let state: ExtensionActivation
-        if properties.contains(where: { $0.isEnabled }) {
-            state = .active
-        } else if properties.contains(where: { $0.isAwaitingUserApproval }) {
-            state = .needsApproval
-        } else if properties.isEmpty {
-            state = .inactive
-        } else {
-            state = .disabled
-        }
-        finish(state)
+        finish(ExtensionActivation(records: properties.map {
+            ExtensionRecord(isEnabled: $0.isEnabled, isAwaitingApproval: $0.isAwaitingUserApproval, isUninstalling: $0.isUninstalling)
+        }))
     }
 
     func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {

@@ -23,6 +23,9 @@ struct MainWindow: View {
     @State private var health = ProxyHealth()
     @State private var showingClearConfirmation = false
     @State private var showingProfiles = false
+    @State private var showingExtensionGuide = false
+    /// 每次打开应用只自动弹一次,关掉后靠横幅再打开。
+    @State private var hasOfferedExtensionGuide = false
     /// A rule started from an event, waiting to be confirmed.
     @State private var ruleDraft: ProxyMatchRule?
     /// 连接表只看活动连接(对齐 Proxifier:上表活跃、历史沉底)。默认关(全部可见)。
@@ -59,6 +62,13 @@ struct MainWindow: View {
         .frame(minWidth: 900, minHeight: 520)
         .sheet(isPresented: $showingProfiles) { ProfilesPaneView(model: profiles) { showingProfiles = false } }
         .sheet(item: $ruleDraft) { MatchRuleSheet(store: store, editing: nil, draft: $0) }
+        .sheet(isPresented: $showingExtensionGuide) { ExtensionGuideSheet(store: store) }
+        // 用过 appidge 的人不会再看到首次引导,扩展却可能要重新允许(卸载过、换了电脑)。
+        .onChange(of: store.state.extensionActivation, initial: true) { _, activation in
+            guard activation == .needsApproval, !hasOfferedExtensionGuide else { return }
+            hasOfferedExtensionGuide = true
+            showingExtensionGuide = true
+        }
         .task { health.check(store.state.orderedProxyServers) }
     }
 
@@ -84,7 +94,7 @@ struct MainWindow: View {
                 store.dispatch(.dismissTunnelConflictWarning)
             }
         } else if let prompt = approvalPrompt {
-            ExtensionApprovalBanner(text: prompt)
+            ExtensionApprovalBanner(text: prompt, onShowSteps: store.state.extensionActivation.isRunning ? nil : { showingExtensionGuide = true })
         }
     }
 

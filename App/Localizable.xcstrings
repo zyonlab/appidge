@@ -7904,6 +7904,26 @@
           }
         }
       }
+    },
+    "查看步骤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Steps"
+          }
+        }
+      }
+    },
+    "允许后这里会自动关闭，开始接管。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once allowed, this closes and routing starts."
+          }
+        }
+      }
     }
   }
 }

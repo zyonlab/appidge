@@ -48,12 +48,15 @@ struct AgentProposalBanner: View {
 /// 扩展待批准/被停用时的顶部引导条:一句话 + 直达系统设置按钮。需要用户行动,非错误。
 struct ExtensionApprovalBanner: View {
     let text: LocalizedStringKey
+    /// nil = 没有步骤可看(例如只差重启电脑)。
+    var onShowSteps: (() -> Void)?
 
     var body: some View {
         Banner(
             symbol: "exclamationmark.circle.fill", color: Theme.observe, fill: Theme.observeFill,
             text: text
         ) {
+            if let onShowSteps { Button("查看步骤", action: onShowSteps) }
             Button("打开系统设置") { SystemSettingsOpener.openExtensionsPane() }
         }
     }

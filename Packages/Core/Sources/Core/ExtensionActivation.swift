@@ -44,3 +44,30 @@ public enum ExtensionActivation: Sendable, Equatable, Codable {
     /// （重启隧道对这一态无效）。
     public var isPendingReboot: Bool { self == .activePendingReboot }
 }
+
+/// 系统扩展列表里的一条。同一个扩展可以有很多条:卸载或替换掉的旧条目要到重启电脑才消失。
+public struct ExtensionRecord: Sendable, Equatable {
+    public let isEnabled: Bool
+    public let isAwaitingApproval: Bool
+    public let isUninstalling: Bool
+
+    public init(isEnabled: Bool, isAwaitingApproval: Bool, isUninstalling: Bool) {
+        self.isEnabled = isEnabled
+        self.isAwaitingApproval = isAwaitingApproval
+        self.isUninstalling = isUninstalling
+    }
+}
+
+extension ExtensionActivation {
+    /// 等重启卸载的残留一律不算:只剩残留就是没装(要重新提交安装),不是「被用户停用」。
+    public init(records: [ExtensionRecord]) {
+        let installed = records.filter { !$0.isUninstalling }
+        if installed.contains(where: \.isEnabled) {
+            self = .active
+        } else if installed.contains(where: \.isAwaitingApproval) {
+            self = .needsApproval
+        } else {
+            self = installed.isEmpty ? .inactive : .disabled
+        }
+    }
+}

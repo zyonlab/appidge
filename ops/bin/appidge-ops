@@ -366,10 +366,21 @@ check_appcast_consistency() { # $1=目录（含 appcast.xml 与 dmg）
   grep -q 'sparkle:edSignature="' "$ac" || ops_die "appcast 缺 EdDSA 签名"
   dmg_in_dir=$(ls "$d"/appidge-*-"$BUILD_NUMBER".dmg 2>/dev/null | head -1 || true)
   [ -n "$dmg_in_dir" ] || ops_die "目录缺版本 DMG：$d"
-  len=$(grep -oE 'length="[0-9]+"' "$ac" | tail -1 | grep -oE '[0-9]+')
+  # 更新源里可以有几个版本，只取本次 DMG 那一条的长度。
+  len=$(grep -F "/$(basename "$dmg_in_dir")\"" "$ac" | grep -oE 'length="[0-9]+"' | head -1 | grep -oE '[0-9]+' || true)
   sz=$(file_size "$dmg_in_dir")
   [ "$len" = "$sz" ] || ops_die "appcast length=$len ≠ DMG 实际 $sz"
   assert_static_assets_within_limit "$d" || ops_die "静态文件超 25MiB——迁移 DMG 到 R2 后再发布"
+}
+
+# 新版不支持的旧系统仍要能下载最后一个能用的版本；publish 会整目录替换，所以每次都带上它。
+fetch_legacy_dmg() {
+  [ -n "${LEGACY_DMG_NAME:-}" ] || return 0
+  legacy="$RELEASE_DIR/$LEGACY_DMG_NAME"
+  [ -f "$legacy" ] || curl -fsSL -m 120 -o "$legacy" "https://$UPDATES_HOST/$LEGACY_DMG_NAME" \
+    || { rm -f "$legacy"; ops_die "下载不到旧版 $LEGACY_DMG_NAME"; }
+  [ "$(shasum -a 256 "$legacy" | awk '{print $1}')" = "$LEGACY_DMG_SHA256" ] \
+    || { rm -f "$legacy"; ops_die "旧版 $LEGACY_DMG_NAME 的 SHA-256 不符（拒绝）"; }
 }
 
 cmd_prepare_updates() {
@@ -384,7 +395,13 @@ cmd_prepare_updates() {
   # 可重复执行（CLAUDE.md §5.6）：上一次运行留下的 appidge-latest.dmg 与版本 DMG 内容相同，
   # generate_appcast 会判定 "Duplicate update archives" 直接报错。生成前先清掉，生成后再重建。
   rm -f "$RELEASE_DIR/appidge-latest.dmg"
-  "$GEN" "$RELEASE_DIR" --download-url-prefix "https://$UPDATES_HOST/"
+  fetch_legacy_dmg
+  # 更新说明与 DMG 同名放进来，Sparkle 会显示它；直接嵌进 appcast，不用另发文件。
+  notes="$OPS_ROOT/docs/release-notes/$MARKETING_VERSION.html"
+  [ -f "$notes" ] || ops_die "缺更新说明：$notes"
+  cp "$notes" "$RELEASE_DIR/appidge-$MARKETING_VERSION-$BUILD_NUMBER.html"
+  # 不出增量包：publish 只上传 DMG，留着 delta 条目会指向不存在的文件。
+  "$GEN" "$RELEASE_DIR" --download-url-prefix "https://$UPDATES_HOST/" --embed-release-notes --maximum-deltas 0 ${OPS_APPCAST_ARGS:-}
   cp "$RELEASE_DIR/appidge-$MARKETING_VERSION-$BUILD_NUMBER.dmg" "$RELEASE_DIR/appidge-latest.dmg"
   check_appcast_consistency "$RELEASE_DIR"
   pub="$OPS_ROOT/infra/updates/public"

@@ -46,7 +46,8 @@ final class Screen {
     }
 
     func button(_ name: String) -> Element? {
-        elements.first { $0.role.map([.button, .checkBox, .menuButton, .popUpButton, .radioButton].contains) == true && $0.words.contains(name) }
+        let pressable: Set<NSAccessibility.Role> = [.button, .checkBox, .menuButton, .popUpButton, .radioButton]
+        return elements.first { element in element.role.map { pressable.contains($0) } == true && element.words.contains(name) }
     }
 
     func isEnabled(_ name: String) -> Bool { button(name)?.isEnabled ?? false }

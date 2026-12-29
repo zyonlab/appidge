@@ -21,10 +21,14 @@ concurrency:
   group: ci-swift-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # 和本机打包用同一个 Xcode（27C47），升级时两边一起改。
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
 jobs:
   spm-tests:
     name: SPM tests (Core / IPCContract / EngineKit / AppFeature / ArchitectureTests)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +46,7 @@ jobs:
 
   ui-tests:
     name: UI tests (windows never shown, unsigned)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +58,7 @@ jobs:
 
   lint:
     name: SwiftLint (strict)
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
 

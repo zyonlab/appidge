@@ -1,0 +1,99 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'Proxifier alternatives for Mac: 4 apps compared';
+const description =
+  'Proxifier, ProxyBridge, Antify and Appidge compared on price, macOS version, what happens when the proxy drops, and source code. Includes when to pick a free one.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/proxifier-alternative-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/proxifier-alternative-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Proxifier alternatives for Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Based on</b> each app’s website and docs</span>
+      </div>
+
+      <p class="lede">
+        <strong>If you want something free, try ProxyBridge or Antify first.</strong> On macOS 12 or 13, stay with Proxifier. Consider Appidge if you want public source code and a clear view of what started each connection, and you’re on macOS 26 with Apple silicon.
+      </p>
+      <p>
+        <strong>We make Appidge, so read this with that in mind.</strong> Details on the other three come from their public information. We haven’t installed or tested them, so we don’t rank speed or stability.
+      </p>
+
+      <h2 id="compare">Comparison</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th></th><th>Proxifier</th><th>ProxyBridge</th><th>Antify</th><th>Appidge</th></tr></thead>
+          <tbody>
+            <tr><td>Price</td><td>$39.95 once</td><td>Free</td><td>No price listed; free to download</td><td>$9.99 once, 3 Macs</td></tr>
+            <tr><td>Trial</td><td>31 days</td><td>Not needed</td><td>Not needed</td><td>7 days</td></tr>
+            <tr><td>System</td><td>macOS 12–27</td><td>macOS 15 or later</td><td>macOS 14 or later</td><td>macOS 26 or later</td></tr>
+            <tr><td>Intel Macs</td><td>Not stated</td><td>Yes</td><td>Not stated</td><td><strong>No</strong></td></tr>
+            <tr><td>Source code</td><td>Closed</td><td>Open source (MIT)</td><td>Closed</td><td>Public, noncommercial license</td></tr>
+            <tr><td>When the proxy drops</td><td>Can switch between several proxies</td><td>Not found in docs</td><td>Doesn’t go direct by default</td><td>Closes the connection, never goes direct</td></tr>
+            <tr><td>Rules cover programs an app starts</td><td>Not found in docs</td><td>Not found in docs</td><td>Yes, off by default</td><td>Yes</td></tr>
+            <tr><td>Troubleshooting with AI tools (MCP)</td><td>Not found in docs</td><td>Not found in docs</td><td>Yes, off by default</td><td>Yes, off by default</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>“Not found” doesn’t mean an app lacks the feature, only that the pages we read don’t mention it. For ProxyBridge we read the GitHub readme, not its full documentation. None of the four includes proxy servers. You bring your own.</p>
+
+      <h2 id="which">Which one to pick</h2>
+      <h3>Pick ProxyBridge</h3>
+      <p>
+        You want free and open source, or you have an Intel Mac. It also runs on Windows, Linux, iOS and Android, and has a command line. If you just want one app to use a proxy, it’s a good one to try first. Download it only from the <a href="https://github.com/InterceptSuite/ProxyBridge" rel="noopener">official repository</a>. Its author warns that malware has been spread under its name.
+      </p>
+      <h3>Pick Antify</h3>
+      <p>
+        You’re on macOS 14 or 15, or want rules that switch with your Wi-Fi network. It’s still at version 0.0.x and updates often. Its source isn’t public. Website: <a href="https://antifyapp.com/en" rel="noopener">antifyapp.com</a>.
+      </p>
+      <h3>Pick Proxifier</h3>
+      <p>
+        You manage settings across a company, need Kerberos authentication, or your Mac is on macOS 12 or 13. It’s the long-established choice and has the longest trial. Windows and Mac licenses are sold separately. Website: <a href="https://www.proxifier.com/" rel="noopener">proxifier.com</a>.
+      </p>
+      <h3>Pick Appidge</h3>
+      <p>
+        You care about who is connecting and where it breaks. Appidge shows what started a connection, such as iTerm → claude → python3. Its source is public, so you can check how it handles traffic, and an incognito mode keeps connections off your disk. The limits are firm: macOS 26 or later, and Apple silicon only.
+      </p>
+
+      <h2 id="maybe-none">You may not need any of them</h2>
+      <p>If only one or two tools skip your proxy, try their own settings first:</p>
+      <ul>
+        <li><a href="/claude-code-socks5-proxy">Use Claude Code with a SOCKS5 proxy</a></li>
+        <li><a href="/docker-desktop-proxy-mac">Set a proxy in Docker Desktop on Mac</a></li>
+      </ul>
+
+      <h2 id="switch">Switching from Proxifier</h2>
+      <ol>
+        <li>Write down your proxy address, port and login, and which apps should use it.</li>
+        <li><strong>Quit Proxifier before starting the new app.</strong> These apps all take over network connections and can interfere with each other.</li>
+        <li>Add your proxy and create a rule for one app. Add the rest once that works.</li>
+        <li>Keep the old app for a few days so you can switch back.</li>
+      </ol>
+      <p><a href={DOWNLOAD_URL} rel="noopener">Try Appidge free for 7 days</a></p>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>Proxifier: <a href="https://www.proxifier.com/buy/" rel="noopener">pricing</a>, <a href="https://www.proxifier.com/download/" rel="noopener">system requirements and trial</a>.</li>
+        <li>ProxyBridge: <a href="https://github.com/InterceptSuite/ProxyBridge" rel="noopener">GitHub readme</a>.</li>
+        <li>Antify: <a href="https://antifyapp.com/en/features" rel="noopener">features and specs</a>, <a href="https://github.com/cyberlesterr/antify-feedback" rel="noopener">GitHub readme</a>.</li>
+        <li>Appidge: <a href="https://github.com/zyonlab/appidge" rel="noopener">source and readme</a>.</li>
+      </ul>
+      <p>All checked on 2026-12-29. If something is wrong, email <a href="mailto:support@appidge.com">support@appidge.com</a> and we’ll fix it.</p>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,118 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'How to set a proxy in Docker Desktop on Mac';
+const description =
+  'Docker Desktop on Mac needs its proxy set in two places: Settings for image pulls and ~/.docker/config.json for containers. Covers 127.0.0.1 and SOCKS5 problems.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/docker-desktop-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/docker-desktop-proxy-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>How to set a proxy in Docker Desktop on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Based on</b> Docker’s official docs</span>
+      </div>
+
+      <p class="lede">
+        <strong>There are two places to set it.</strong> Image pulls use the proxy in Docker Desktop’s settings. Programs inside containers get theirs from <code>~/.docker/config.json</code>. Set only one and you can end up with pulls that work and containers that can’t connect.
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>What can’t connect</th><th>Where to set it</th></tr></thead>
+          <tbody>
+            <tr><td>docker pull and Compose pulls</td><td><a href="#pull">Docker Desktop settings</a></td></tr>
+            <tr><td>Signing in to Docker, extensions</td><td><a href="#pull">Docker Desktop settings</a></td></tr>
+            <tr><td>Programs in containers, pip or npm during a build</td><td><a href="#containers">~/.docker/config.json</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="pull">1. Send image pulls through your proxy</h2>
+      <ol>
+        <li>In Docker Desktop, open Settings → Resources → Proxies.</li>
+        <li>Under Docker Desktop proxy, choose Manual configuration.</li>
+        <li>Enter your HTTP proxy in both the HTTP and HTTPS fields, for example <code>http://127.0.0.1:7890</code>. Use your own port.</li>
+        <li>Set Containers proxy to Same as host proxy, then save.</li>
+      </ol>
+      <p>Test it with a small image:</p>
+      <pre><code>docker pull hello-world</code></pre>
+      <p>If your proxy client already sets the macOS system proxy, you can choose System proxy and Docker will read it for you.</p>
+
+      <h2 id="containers">2. Send traffic from containers through your proxy</h2>
+      <p>
+        Inside a container, <code>127.0.0.1</code> is the container itself, not your Mac. Use <code>host.docker.internal</code> to reach the Mac. Add the <code>proxies</code> section to <code>~/.docker/config.json</code> and <strong>keep whatever is already in the file</strong>:
+      </p>
+      <pre><code>{`{
+  "proxies": {
+    "default": {
+      "httpProxy": "http://host.docker.internal:7890",
+      "httpsProxy": "http://host.docker.internal:7890",
+      "noProxy": "localhost,127.0.0.1,host.docker.internal"
+    }
+  }
+}`}</code></pre>
+      <p>You don’t need to restart Docker, but the change <strong>applies only to new containers and builds</strong>. Recreate existing ones. To check it:</p>
+      <pre><code>{`docker run --rm alpine sh -c 'env | grep -i _proxy'`}</code></pre>
+      <p>
+        If you see your proxy address, the variables made it into the container. Docker only passes them along, and each program still decides whether to use them. Add the names of other Compose services to <code>noProxy</code> if they shouldn’t go through the proxy.
+      </p>
+      <p>Be careful if the address contains a password. It’s stored as plain text in the container’s configuration, so don’t commit that container to an image.</p>
+
+      <h2 id="problems">Common problems</h2>
+      <h3>Changes to daemon.json do nothing</h3>
+      <p>Docker Desktop ignores proxy settings in <code>daemon.json</code>. Many guides that mention it are written for Linux. On a Mac, use the settings screen above.</p>
+      <h3>You only have a SOCKS5 proxy</h3>
+      <p>
+        Docker Desktop supports SOCKS5, but the docs say it <strong>requires a Business subscription</strong>. Without one, use your proxy client’s HTTP or mixed port. If SOCKS5 is all you have, you can <a href="/claude-code-socks5-proxy#privoxy">convert it to HTTP with Privoxy</a>.
+      </p>
+      <h3>“Connection refused” inside a container</h3>
+      <p>
+        First make sure the address is <code>host.docker.internal</code>, not <code>127.0.0.1</code>. If it is, check whether your proxy client accepts connections only from the Mac itself. You may need its “allow LAN” option, with your firewall keeping outsiders away from the port.
+      </p>
+
+      <h2 id="per-app">Skip both settings: route Docker as an app</h2>
+      <p>
+        On a Mac, network traffic from all Docker Desktop containers passes through one background process, <code>com.docker.backend</code>. That means you can hand all of Docker’s traffic to a proxy at the macOS level. Containers need no variables, and SOCKS5 works too.
+      </p>
+      <p>With <a href="/">Appidge</a>, the app we make:</p>
+      <ol>
+        <li>Add your SOCKS5 or HTTP proxy on the Proxies page.</li>
+        <li>Create a proxy rule for Docker and tick “Include programs it starts”.</li>
+        <li>Set both proxies in Docker Desktop to No proxy, and remove <code>proxies</code> from <code>config.json</code> so traffic isn’t proxied twice.</li>
+      </ol>
+      <div class="callout">
+        <h3>When you don’t need it</h3>
+        <p>
+          If only image pulls are slow, or just one or two containers need a proxy, the free settings above are enough. Routing Docker as an app affects every container, so it’s the wrong choice if only one of them should use the proxy. Appidge needs macOS 26 or later on Apple silicon. It has a 7-day free trial, then costs $9.99 once. It isn’t a VPN and doesn’t include proxy servers.
+        </p>
+        <p>
+          <a href={DOWNLOAD_URL} rel="noopener">Download the Appidge trial</a>, or <a href="/proxifier-alternative-mac">compare similar apps</a> first.
+        </p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://docs.docker.com/desktop/settings-and-maintenance/settings/#proxies" rel="noopener">Docker Desktop settings: Proxies</a>, including the SOCKS5 subscription requirement.</li>
+        <li><a href="https://docs.docker.com/engine/cli/proxy/" rel="noopener">Proxy settings for containers and builds</a>.</li>
+        <li><a href="https://docs.docker.com/engine/daemon/proxy/" rel="noopener">Docker Desktop ignores daemon.json proxies</a>.</li>
+        <li><a href="https://docs.docker.com/desktop/features/networking/" rel="noopener">How Docker Desktop routes traffic</a>.</li>
+      </ul>
+      <p>All checked on 2026-12-29. The steps follow the official docs, and labels may differ slightly between versions.</p>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Mac 上的 Proxifier 替代品：4 款对比';
+const description =
+  '对比 Proxifier、ProxyBridge、Antify 和 Appidge：价格、系统要求、代理断开时会不会直连、源码是否公开，以及什么情况下该选免费的。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/proxifier-alternative-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/proxifier-alternative-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Mac 上的 Proxifier 替代品</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>依据</b> 各家官网和文档</span>
+      </div>
+
+      <p class="lede">
+        <strong>想要免费，先试 ProxyBridge 或 Antify。</strong>还在用 macOS 12 或 13，就继续用 Proxifier。想要源码公开、能看清连接是谁启动的，并且用的是 macOS 26 和 Apple 芯片，再考虑 Appidge。
+      </p>
+      <p>
+        <strong>先说明立场：Appidge 是我们做的。</strong>其他三款的信息来自它们的公开资料，我们没有安装实测，所以不比较速度和稳定性。
+      </p>
+
+      <h2 id="compare">对比</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th></th><th>Proxifier</th><th>ProxyBridge</th><th>Antify</th><th>Appidge</th></tr></thead>
+          <tbody>
+            <tr><td>价格</td><td>39.95 美元，买断</td><td>免费</td><td>官网没有标价，可直接下载</td><td>9.99 美元，买断，3 台 Mac</td></tr>
+            <tr><td>试用</td><td>31 天</td><td>不需要</td><td>不需要</td><td>7 天</td></tr>
+            <tr><td>系统</td><td>macOS 12–27</td><td>macOS 15 以上</td><td>macOS 14 以上</td><td>macOS 26 以上</td></tr>
+            <tr><td>Intel Mac</td><td>官网未说明</td><td>支持</td><td>官网未说明</td><td><strong>不支持</strong></td></tr>
+            <tr><td>源码</td><td>不公开</td><td>开源（MIT）</td><td>不公开</td><td>公开，不可商用</td></tr>
+            <tr><td>代理断开时</td><td>可在多个代理间自动切换</td><td>没找到说明</td><td>默认不改直连</td><td>断开连接，不改直连</td></tr>
+            <tr><td>规则覆盖应用启动的程序</td><td>没找到说明</td><td>没找到说明</td><td>可以，默认关闭</td><td>可以</td></tr>
+            <tr><td>接入 AI 工具排查（MCP）</td><td>没找到说明</td><td>没找到说明</td><td>有，默认关闭</td><td>有，默认关闭</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>“没找到说明”不等于没有，只表示我们查看的资料里没写。ProxyBridge 我们只看了 GitHub 上的说明，没有读到它的完整文档。四款都不提供代理节点，要用你自己已有的代理。</p>
+
+      <h2 id="which">怎么选</h2>
+      <h3>选 ProxyBridge</h3>
+      <p>
+        想要免费又开源，或者用的是 Intel Mac。它还有 Windows、Linux、iOS 和 Android 版，也提供命令行。如果只想“让某个应用走代理”，可以先从它试起。请只从<a
+          href="https://github.com/InterceptSuite/ProxyBridge"
+          rel="noopener">官方仓库</a
+        >下载，作者提醒过有人用它的名字传播恶意软件。
+      </p>
+      <h3>选 Antify</h3>
+      <p>
+        用 macOS 14 或 15，想要中文界面和按 Wi-Fi 自动切换规则。它还是 0.0.x 版本，更新很快；应用源码不公开。官网：<a
+          href="https://antifyapp.com/zh"
+          rel="noopener">antifyapp.com</a
+        >。
+      </p>
+      <h3>选 Proxifier</h3>
+      <p>
+        公司里要统一配置、需要 Kerberos 认证，或者系统停在 macOS 12、13。它是这类软件里的老牌，试用期也最长。Windows 和 Mac 要分开买许可证。官网：<a
+          href="https://www.proxifier.com/"
+          rel="noopener">proxifier.com</a
+        >。
+      </p>
+      <h3>选 Appidge</h3>
+      <p>
+        你更关心“到底是谁在连、断在哪一步”。它会显示连接的启动关系，比如 iTerm → claude → python3；源码公开，可以自己查它怎么处理流量；还有不写磁盘的无痕模式。限制也很明确：只支持 macOS 26 以上和 Apple 芯片。
+      </p>
+
+      <h2 id="maybe-none">也许你不需要这类软件</h2>
+      <p>如果只有一两个工具不走代理，先试它们自己的设置：</p>
+      <ul>
+        <li><a href="/zh/claude-code-socks5-proxy">Claude Code 怎么用 SOCKS5 代理</a></li>
+        <li><a href="/zh/docker-desktop-proxy-mac">Docker Desktop 在 Mac 上怎么设代理</a></li>
+      </ul>
+
+      <h2 id="switch">从 Proxifier 换过来</h2>
+      <ol>
+        <li>记下现在的代理地址、端口、账号，以及哪些应用要走代理。</li>
+        <li><strong>先退出 Proxifier，再启动新软件。</strong>这类软件都会接管网络连接，同时开着容易互相干扰。</li>
+        <li>添加代理，先给一个应用建规则，确认能用了再加其他的。</li>
+        <li>试用几天再卸载旧软件，方便随时换回去。</li>
+      </ol>
+      <p><a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用 7 天</a></p>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>Proxifier：<a href="https://www.proxifier.com/buy/" rel="noopener">价格</a>、<a href="https://www.proxifier.com/download/" rel="noopener">系统要求和试用</a>（英文）。</li>
+        <li>ProxyBridge：<a href="https://github.com/InterceptSuite/ProxyBridge" rel="noopener">GitHub 说明</a>（英文）。</li>
+        <li>Antify：<a href="https://antifyapp.com/en/features" rel="noopener">功能与规格</a>（英文）、<a href="https://github.com/cyberlesterr/antify-feedback" rel="noopener">GitHub 说明</a>。</li>
+        <li>Appidge：<a href="https://github.com/zyonlab/appidge" rel="noopener">源码和说明</a>。</li>
+      </ul>
+      <p>均在 2026-12-29 查看。发现写错了，请写信到 <a href="mailto:support@appidge.com">support@appidge.com</a>，我们会改。</p>
+    </article>
+  </div>
+</BaseLayout>

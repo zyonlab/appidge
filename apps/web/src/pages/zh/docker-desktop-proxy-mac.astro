@@ -1,0 +1,129 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Docker Desktop 在 Mac 上怎么设代理';
+const description =
+  'Mac 上的 Docker Desktop 要分两处设代理：拉镜像在设置里改，容器里的程序改 ~/.docker/config.json。附 127.0.0.1 不通、SOCKS5 要商业版等常见问题。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/docker-desktop-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/docker-desktop-proxy-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Docker Desktop 在 Mac 上怎么设代理</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>依据</b> Docker 官方文档</span>
+      </div>
+
+      <p class="lede">
+        <strong>要分两处设。</strong>拉镜像用的代理在 Docker Desktop 的设置里改；容器里的程序要用代理，得改
+        <code>~/.docker/config.json</code>。只设一处，常会出现“镜像能拉，容器里却连不上”。
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>什么连不上</th><th>在哪里设</th></tr></thead>
+          <tbody>
+            <tr><td>docker pull、Compose 拉镜像</td><td><a href="#pull">Docker Desktop 设置</a></td></tr>
+            <tr><td>登录 Docker、扩展</td><td><a href="#pull">Docker Desktop 设置</a></td></tr>
+            <tr><td>容器里的程序、构建时的 pip 或 npm</td><td><a href="#containers">~/.docker/config.json</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="pull">一、让拉镜像走代理</h2>
+      <ol>
+        <li>打开 Docker Desktop，进入 Settings → Resources → Proxies。</li>
+        <li>在 Docker Desktop proxy 里选 Manual configuration。</li>
+        <li>两个地址栏（HTTP 和 HTTPS）都填你的 HTTP 代理，例如 <code>http://127.0.0.1:7890</code>，端口换成你自己的。</li>
+        <li>Containers proxy 选 Same as host proxy，然后保存。</li>
+      </ol>
+      <p>拉一个小镜像试试：</p>
+      <pre><code>docker pull hello-world</code></pre>
+      <p>
+        如果你的代理软件已经打开了 macOS 系统代理，也可以选 System proxy，让 Docker 自动读取。
+      </p>
+
+      <h2 id="containers">二、让容器里的程序走代理</h2>
+      <p>
+        容器里的 <code>127.0.0.1</code> 指的是容器自己，不是你的 Mac。要用
+        <code>host.docker.internal</code> 来指代 Mac。编辑 <code>~/.docker/config.json</code>，加上
+        <code>proxies</code> 这一段，<strong>文件里原有的内容要保留</strong>：
+      </p>
+      <pre><code>{`{
+  "proxies": {
+    "default": {
+      "httpProxy": "http://host.docker.internal:7890",
+      "httpsProxy": "http://host.docker.internal:7890",
+      "noProxy": "localhost,127.0.0.1,host.docker.internal"
+    }
+  }
+}`}</code></pre>
+      <p>保存后不用重启 Docker，但<strong>只对新建的容器和构建有效</strong>，旧容器要重新创建。检查有没有生效：</p>
+      <pre><code>{`docker run --rm alpine sh -c 'env | grep -i _proxy'`}</code></pre>
+      <p>
+        能看到代理地址，说明变量已经传进去了。Docker 只负责传变量，容器里的程序用不用，仍由程序自己决定。Compose 里的其他服务名如果不该走代理，也要加进
+        <code>noProxy</code>。
+      </p>
+      <p>代理地址里有密码时要小心：它会以明文写进容器配置，别把这样的容器提交成镜像。</p>
+
+      <h2 id="problems">常见问题</h2>
+      <h3>改了 daemon.json 却没用</h3>
+      <p>
+        Docker Desktop 会忽略 <code>daemon.json</code> 里的代理设置。网上很多教程是写给 Linux 的，在 Mac 上要用上面的设置界面。
+      </p>
+      <h3>只有 SOCKS5 代理</h3>
+      <p>
+        Docker Desktop 支持 SOCKS5，但官方文档写明<strong>需要 Business 订阅</strong>。不想升级，就用代理软件的 HTTP 端口或混合端口；只有 SOCKS5 的话，可以<a
+          href="/zh/claude-code-socks5-proxy#privoxy">用 Privoxy 转成 HTTP</a
+        >。
+      </p>
+      <h3>容器里提示连接被拒绝</h3>
+      <p>
+        先确认地址写的是 <code>host.docker.internal</code>，不是 <code>127.0.0.1</code>。地址没错的话，看看代理软件是否只接受本机连接，按需打开“允许局域网连接”，并确保防火墙没有把它暴露给外人。
+      </p>
+
+      <h2 id="per-app">不想设两处：按应用转发</h2>
+      <p>
+        在 Mac 上，Docker Desktop 里所有容器的网络流量都经过同一个后台程序
+        <code>com.docker.backend</code>。所以也可以在 macOS 这一层，把 Docker 的流量整个交给代理，容器里不用设任何变量，SOCKS5 也能用。
+      </p>
+      <p>用我们做的 <a href="/zh/">Appidge</a> 这样设：</p>
+      <ol>
+        <li>在“代理”页添加你的 SOCKS5 或 HTTP 代理。</li>
+        <li>给 Docker 建一条走代理的规则，勾选“包括它启动的程序”。</li>
+        <li>把 Docker Desktop 的两处代理都改成 No proxy，并删掉 <code>config.json</code> 里的 <code>proxies</code>，避免重复。</li>
+      </ol>
+      <div class="callout">
+        <h3>什么时候不需要它</h3>
+        <p>
+          只是拉镜像慢，或者只有一两个容器要用代理，前面的免费设置就够了。按应用转发会影响所有容器，如果你只想让其中一个走代理，它反而不合适。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断。它不是 VPN，不提供代理节点。
+        </p>
+        <p>
+          <a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用版</a>，或先看<a href="/zh/proxifier-alternative-mac">同类软件对比</a>。
+        </p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li><a href="https://docs.docker.com/desktop/settings-and-maintenance/settings/#proxies" rel="noopener">Docker Desktop 设置：Proxies</a>（英文），SOCKS5 的订阅要求也在这里。</li>
+        <li><a href="https://docs.docker.com/engine/cli/proxy/" rel="noopener">给容器和构建设置代理</a>（英文）。</li>
+        <li><a href="https://docs.docker.com/engine/daemon/proxy/" rel="noopener">daemon.json 在 Docker Desktop 中不生效</a>（英文）。</li>
+        <li><a href="https://docs.docker.com/desktop/features/networking/" rel="noopener">Docker Desktop 的网络走向</a>（英文）。</li>
+      </ul>
+      <p>以上均在 2026-12-29 查看。步骤按官方文档整理，不同版本的界面文字可能略有出入。</p>
+    </article>
+  </div>
+</BaseLayout>

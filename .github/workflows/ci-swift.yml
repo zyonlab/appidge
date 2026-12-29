@@ -26,8 +26,9 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
 
 jobs:
-  spm-tests:
-    name: SPM tests (Core / IPCContract / EngineKit / AppFeature / ArchitectureTests)
+  # 所有测试放一项：xcode-27 机器常常等不到，15 分钟后会被取消并显示成失败，少要一台就少一次风险。
+  tests:
+    name: Package and UI tests
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
@@ -44,26 +45,22 @@ jobs:
             echo "::endgroup::"
           done
 
-  ui-tests:
-    name: UI tests (windows never shown, unsigned)
-    runs-on: xcode-27
-    steps:
-      - uses: actions/checkout@v4
-
       - name: Stand in for the private signing settings
+        if: ${{ !cancelled() }}
         run: test -f Config/Signing.xcconfig || echo '#include "AppConfig.xcconfig"' > Config/Signing.xcconfig
 
+      # 窗口不显示，不签名。包测试没过也照样跑，一次看到所有问题。
       - name: Run UI tests
+        if: ${{ !cancelled() }}
         run: scripts/test-ui.sh
 
   lint:
     name: SwiftLint (strict)
-    runs-on: xcode-27
+    # 不需要 Mac，放 Linux 上跑，不去抢紧张的 xcode-27 机器。版本和本机一致，升级时两边一起改。
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.0@sha256:a482729f4b58741875af1566f23397f3f6db300372756fc31606d0a4527fab9e
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install SwiftLint
-        run: which swiftlint || brew install swiftlint
 
       - name: Lint (strict — warnings fail)
         run: swiftlint lint --strict

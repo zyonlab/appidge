@@ -10,7 +10,7 @@
 - **秘密最小化**：Web/API 开发不读 Apple 签名 `.env`，原生构建不读 Cloudflare/Creem secret。
 - **普通 Debug build 不需要签名配置**。
 
-前置：Node ≥ 22、pnpm ≥ 10（`packageManager` 锁定 `pnpm@10.13.1`）、Xcode 26 或更新（Swift 6）、XcodeGen。
+前置：Node ≥ 22、pnpm ≥ 10（`packageManager` 锁定 `pnpm@10.13.1`）、Xcode 27（CI 和出包用 27.3；Xcode 26.6 编译出的 `AppFeature` 测试会崩溃，不要用）、XcodeGen。
 
 ### Web / API（pnpm + Turborepo）
 

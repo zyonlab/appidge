@@ -72,10 +72,8 @@ export NO_PROXY=localhost,127.0.0.1`}</code></pre>
       </p>
       <h3>Codex can chat, but commands it runs can’t go online</h3>
       <p>
-        That usually isn’t the proxy. The docs say the default <code>workspace-write</code> mode keeps network access off for commands. If you need it, turn it on in <code>~/.codex/config.toml</code>:
+        That usually isn’t the proxy. The docs say the default <code>workspace-write</code> mode keeps network access off for commands. If you need it, follow <a href="https://developers.openai.com/codex/agent-approvals-security" rel="noopener">the official steps</a> to turn on <code>network_access</code> in <code>~/.codex/config.toml</code>.
       </p>
-      <pre><code>{`[sandbox_workspace_write]
-network_access = true`}</code></pre>
       <p>Any command Codex runs can then go online, so think it through first.</p>
 
       <h2 id="per-app">Skip the variables: route by app</h2>

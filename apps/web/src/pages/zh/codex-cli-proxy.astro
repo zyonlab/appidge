@@ -79,10 +79,8 @@ export NO_PROXY=localhost,127.0.0.1`}</code></pre>
       </p>
       <h3>Codex 能对话，但它运行的命令连不上网</h3>
       <p>
-        这通常不是代理的问题。按官方文档，Codex 在默认的 <code>workspace-write</code> 模式下，不让它运行的命令联网。确实需要时，在 <code>~/.codex/config.toml</code> 里打开：
+        这通常不是代理的问题。按官方文档，Codex 在默认的 <code>workspace-write</code> 模式下，不让它运行的命令联网。确实需要时，按<a href="https://developers.openai.com/codex/agent-approvals-security" rel="noopener">官方说明</a>（英文）在 <code>~/.codex/config.toml</code> 里打开 <code>network_access</code>。
       </p>
-      <pre><code>{`[sandbox_workspace_write]
-network_access = true`}</code></pre>
       <p>打开后，Codex 运行的任何命令都能联网，请先想清楚再开。</p>
 
       <h2 id="per-app">不想设变量：按应用转发</h2>

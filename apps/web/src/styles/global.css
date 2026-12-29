@@ -1661,6 +1661,8 @@ h2 {
 }
 
 .ucard {
+  display: flex;
+  flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -1678,15 +1680,10 @@ h2 {
   flex-wrap: wrap;
 }
 
-.ucard .hot {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--primary);
-  background: var(--primary-soft);
-  border-radius: 99px;
-  padding: 1px 9px;
-  font-family: var(--mono);
-  letter-spacing: 0.04em;
+.ucard .uc-setup {
+  color: var(--ink);
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
 }
 
 .ucard p {
@@ -1696,6 +1693,7 @@ h2 {
 }
 
 .uc-tools {
+  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;

@@ -33,8 +33,8 @@ export interface HomeCopy {
     eyebrow: string;
     h2: string;
     sub: string;
-    hotTag: string;
-    cards: { title: string; hot?: boolean; body: string; tools: string[] }[];
+    /** 按人群写：body 是遇到的问题，setup 是在 Appidge 里怎么设。 */
+    cards: { title: string; body: string; setup: string; tools: string[] }[];
   };
   features: {
     eyebrow: string;
@@ -107,27 +107,28 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
         '<b>点一行试试</b>：可以看到这条连接怎么走的，也可以改成走代理、直连或拦截',
     },
     scenes: {
-      eyebrow: '常见情况',
-      h2: '这些软件经常不走系统代理',
+      eyebrow: '适合谁用',
+      h2: '经常要和代理打交道的人',
       sub:
         'macOS 的代理设置只是告诉应用有这个代理，用不用由应用决定。Appidge 在系统网络层接管，应用不配合也没关系。',
-      hotTag: '最常见',
       cards: [
         {
-          title: 'AI 客户端与编辑器',
-          hot: true,
-          body: '有些自己处理网络，不读系统代理。常见的表现是登录一直转圈，消息发不出去。',
-          tools: ['Claude Desktop', 'ChatGPT App', 'Cursor'],
+          title: '每天用 AI 工具',
+          body: 'Claude、ChatGPT、Cursor 开着好几个，有的能连上，有的登录一直转圈，消息发不出去。',
+          setup: 'AI 应用走代理，微信、网盘设成直连，互不影响。',
+          tools: ['Claude', 'Claude Code', 'ChatGPT', 'Cursor'],
         },
         {
-          title: 'Docker 与命令行',
-          body: 'Docker 不读终端里 export 的代理。git、pip、npm 又各有各的配置，换个代理端口就要全部改一遍。',
-          tools: ['Docker', 'git', 'pip', 'npm', 'Homebrew'],
+          title: '写代码',
+          body: 'git、npm、Docker 各有各的代理配置。换个代理端口，要一个个改过去。',
+          setup: '给终端设一条规则，在里面运行的命令也跟着走代理。Docker 单独设一条。',
+          tools: ['git', 'npm', 'pip', 'Homebrew', 'Docker'],
         },
         {
-          title: '模型与数据下载',
-          body: '几十 GB 的模型直连下载，很容易中途断掉。',
-          tools: ['Hugging Face', 'Ollama', 'conda'],
+          title: '做科研、跑数据',
+          body: '装 Python、R 的包经常超时，几十 GB 的模型和数据集下到一半断掉。',
+          setup: '下载走代理，学校内网和期刊网站按网址设成直连。',
+          tools: ['PyPI', 'conda', 'CRAN', 'Hugging Face'],
         },
       ],
     },
@@ -241,27 +242,28 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
         '<b>Click a row</b> to see how that connection was routed, or to switch it to proxy, direct or block',
     },
     scenes: {
-      eyebrow: 'Common cases',
-      h2: 'Apps that often skip the system proxy',
+      eyebrow: 'Who it’s for',
+      h2: 'For people who work behind a proxy',
       sub:
         'macOS only tells apps that a proxy exists. Using it is up to them. Appidge works at the system network layer, so it doesn’t need the app to cooperate.',
-      hotTag: 'most common',
       cards: [
         {
-          title: 'AI clients & editors',
-          hot: true,
-          body: 'Some handle networking themselves and don’t read the proxy settings. Logins hang and messages don’t send.',
-          tools: ['Claude Desktop', 'ChatGPT App', 'Cursor'],
+          title: 'You use AI tools all day',
+          body: 'You have Claude, ChatGPT and Cursor open. One connects, another hangs at login or won’t send a message.',
+          setup: 'Keep the AI apps on the proxy and set chat and cloud storage to direct.',
+          tools: ['Claude', 'Claude Code', 'ChatGPT', 'Cursor'],
         },
         {
-          title: 'Docker & the command line',
-          body: 'Docker doesn’t read the proxy you exported in your shell. git, pip and npm each have their own config, and a new proxy port means editing all of them.',
-          tools: ['Docker', 'git', 'pip', 'npm', 'Homebrew'],
+          title: 'You write code',
+          body: 'git, npm and Docker each have their own proxy config. Change the proxy port and you have to edit them one by one.',
+          setup: 'Add one rule for your terminal, and the commands you run in it use the proxy too. Docker gets its own rule.',
+          tools: ['git', 'npm', 'pip', 'Homebrew', 'Docker'],
         },
         {
-          title: 'Model & dataset downloads',
-          body: 'Models run to tens of gigabytes, and a direct download often drops partway.',
-          tools: ['Hugging Face', 'Ollama', 'conda'],
+          title: 'You do research',
+          body: 'Python and R packages time out, and a model or dataset of tens of gigabytes drops halfway through.',
+          setup: 'Keep downloads on the proxy, and set your campus network and journal sites to direct by address.',
+          tools: ['PyPI', 'conda', 'CRAN', 'Hugging Face'],
         },
       ],
     },

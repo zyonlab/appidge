@@ -60,11 +60,9 @@ const { locale, t } = Astro.props;
       {
         t.scenes.cards.map((c) => (
           <article class="ucard">
-            <h3>
-              {c.title}
-              {c.hot && <span class="hot">{t.scenes.hotTag}</span>}
-            </h3>
+            <h3>{c.title}</h3>
             <p>{c.body}</p>
+            <p class="uc-setup">{c.setup}</p>
             <div class="uc-tools">
               {c.tools.map((tool) => (
                 <span>{tool}</span>

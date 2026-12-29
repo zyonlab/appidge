@@ -14,6 +14,9 @@ export interface DownloadCopy {
   /** 系统要求与安装，各一行。 */
   requirements: string;
   install: string;
+  /** 核对安装包来源：链接文字与仓库内路径。 */
+  verify: string;
+  verifyPath: string;
 }
 
 export const download: Record<'zh' | 'en', DownloadCopy> = {
@@ -32,6 +35,8 @@ export const download: Record<'zh' | 'en', DownloadCopy> = {
     requirements: '需要 macOS 26 或更高版本、Apple 芯片。不支持 Intel Mac。',
     install:
       '打开安装包，把 Appidge 拖进「应用程序」，首次启动时按提示批准网络扩展。之后会自动更新。',
+    verify: '核对安装包是用哪份代码打的',
+    verifyPath: 'blob/main/docs/verify.md#中文',
   },
   en: {
     title: 'Download',
@@ -48,5 +53,7 @@ export const download: Record<'zh' | 'en', DownloadCopy> = {
     requirements: 'Requires macOS 26 or later and Apple silicon. Intel Macs aren’t supported.',
     install:
       'Open the download, drag Appidge into Applications, and approve the network extension on first launch. Updates install themselves after that.',
+    verify: 'Check which code this download was built from',
+    verifyPath: 'blob/main/docs/verify.md',
   },
 };

@@ -59,6 +59,14 @@ export interface HomeCopy {
     };
     items: { title: string; body: string }[];
   };
+  source: {
+    eyebrow: string;
+    h2: string;
+    sub: string;
+    /** repoPath 为仓库内路径；缺省时链到本站「数据使用」页。 */
+    items: { title: string; body: string; link: string; repoPath?: string }[];
+    note: string;
+  };
   cta: {
     h2: string;
     ctaDownload: string;
@@ -169,6 +177,31 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
         },
       ],
     },
+    source: {
+      eyebrow: '源码公开',
+      h2: '装之前，可以先看代码',
+      sub: 'Appidge 要经手你 Mac 上的网络流量。它拿这些流量做了什么，你应该能自己查。',
+      items: [
+        {
+          title: '流量去了哪里',
+          body: '从你的 Mac 直接到你的代理，或者直连目标网站，不经过我们的服务器。HTTPS 内容不解密。',
+          link: '看转发代码',
+          repoPath: 'tree/main/Packages/EngineKit/Sources/EngineKit',
+        },
+        {
+          title: '它会联系我们做什么',
+          body: '只有验证许可证和检查更新。没有使用统计，也不上传崩溃报告。',
+          link: '看完整清单',
+        },
+        {
+          title: '安装包是哪来的',
+          body: 'GitHub 用公开代码打包，并留下签名记录。运行一条命令，就能查到你下载的包对应哪次提交。',
+          link: '怎么核对',
+          repoPath: 'blob/main/docs/verify.md#中文',
+        },
+      ],
+      note: '源码采用 PolyForm Noncommercial 许可证：可以阅读，也可以自己编译用于非商业用途。这不是开源许可证。',
+    },
     cta: {
       h2: '让每个进程都听你的规则',
       ctaDownload: '免费下载试用',
@@ -277,6 +310,31 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           body: 'Get told when a proxy drops, an AI tool sends telemetry or an upload looks unusual.',
         },
       ],
+    },
+    source: {
+      eyebrow: 'Public source',
+      h2: 'Read the code before you install it',
+      sub: 'Appidge handles your Mac’s network traffic. You should be able to check what it does with it.',
+      items: [
+        {
+          title: 'Where your traffic goes',
+          body: 'From your Mac to your own proxy, or straight to the site. It doesn’t pass through our servers, and HTTPS is not decrypted.',
+          link: 'See the forwarding code',
+          repoPath: 'tree/main/Packages/EngineKit/Sources/EngineKit',
+        },
+        {
+          title: 'When it contacts us',
+          body: 'To check your license and to look for updates. There are no usage analytics or crash reports.',
+          link: 'See everything it sends',
+        },
+        {
+          title: 'Where the download comes from',
+          body: 'GitHub builds it from the public code and keeps a signed record. One command tells you which commit your copy came from.',
+          link: 'How to check your copy',
+          repoPath: 'blob/main/docs/verify.md',
+        },
+      ],
+      note: 'The code is under the PolyForm Noncommercial license. You can read it, and build it yourself for noncommercial use. It is not an open-source license.',
     },
     cta: {
       h2: 'Put every process under your rules',

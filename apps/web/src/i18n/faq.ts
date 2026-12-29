@@ -44,6 +44,11 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
           '两者做的是同一类事：按进程转发到代理。Appidge 基于 macOS 的 Network Extension，能实时看到每个应用在连哪里，点一下就能改规则，马上生效。可以装上对比着用。',
       },
       {
+        q: '怎么确认 Appidge 没有偷看我的流量？',
+        aHtml:
+          '看代码。Appidge 的<a href="https://github.com/zyonlab/appidge" rel="noopener">全部客户端源码</a>都在 GitHub 上。它能看到哪个应用连了哪个地址、用了多少流量，这些记录只存在你的 Mac 上。它不安装证书，也不解密 HTTPS，所以看不到网页内容、密码和消息。下载的安装包也能<a href="https://github.com/zyonlab/appidge/blob/main/docs/verify.md#中文" rel="noopener">核对是用哪份代码打的</a>。目前还没有第三方做过安全审计。',
+      },
+      {
         q: '让 AI 排查时，它能看到什么？',
         aHtml:
           '这个功能<strong>默认关闭</strong>，由你在「设置 → MCP」里打开。打开后，AI 能看到哪些应用没连上、没连上的目标、你的规则，以及你主动选中让它分析的那条连接；目标默认只给主域名。它看不到连接日志、流量、代理地址和密码，也不能改规则、换代理或停止接管。它看到的内容会发给你使用的那家 AI 服务。完整清单见<a href="/zh/data-usage#mcp">数据使用</a>。',
@@ -92,6 +97,11 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
         q: 'How is it different from Proxifier?',
         aHtml:
           'They do the same kind of job: forwarding traffic to a proxy per process. Appidge is built on the macOS Network Extension, shows live where each app connects, and lets you change a rule with a click, effective immediately. Try them side by side.',
+      },
+      {
+        q: 'How do I know Appidge isn’t reading my traffic?',
+        aHtml:
+          'Read the code. The <a href="https://github.com/zyonlab/appidge" rel="noopener">full source of the app</a> is on GitHub. Appidge sees which app connects to which address and how much data it moves, and keeps that record on your Mac. It doesn’t install a certificate or decrypt HTTPS, so it can’t see page contents, passwords or messages sent over it. You can also <a href="https://github.com/zyonlab/appidge/blob/main/docs/verify.md" rel="noopener">check which code your download was built from</a>. No outside firm has audited it yet.',
       },
       {
         q: 'What can AI see when it troubleshoots for me?',

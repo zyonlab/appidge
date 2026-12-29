@@ -1,5 +1,5 @@
 ---
-import { SITE_NAME } from '../config/site';
+import { SITE_NAME, SOURCE_URL } from '../config/site';
 import { localePath, ui, type Locale } from '../i18n';
 
 interface Props {
@@ -38,6 +38,7 @@ const switchPath = path === '/404' ? '/' : path;
             </li>
           ))
         }
+        <li><a href={SOURCE_URL} rel="noopener">GitHub</a></li>
       </ul>
     </nav>
     <div class="header-actions">

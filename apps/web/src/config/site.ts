@@ -77,6 +77,9 @@ export const SITE_URL = values.PUBLIC_SITE_URL;
 /** 支持 / 退款联系邮箱（对外公开）。 */
 export const SUPPORT_EMAIL = 'support@appidge.com';
 
+/** 公开源码仓库。许可证限制商业使用，文案写「源码公开 / source-available」，不写「开源」。 */
+export const SOURCE_URL = 'https://github.com/zyonlab/appidge';
+
 /** 站点常量。 */
 export const SITE_NAME = 'Appidge';
 /**

@@ -123,6 +123,17 @@ for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
     ok(html.includes(anchor), `${name}缺少锚点 section ${anchor}`);
   }
 }
+for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
+  ok(html.includes('id="source"'), `${name}缺少源码公开 section`);
+  for (const path of ['', '/blob/main/LICENSE', '/blob/main/SECURITY.md', '/blob/main/docs/verify.md']) {
+    ok(html.includes(`href="https://github.com/zyonlab/appidge${path}`), `${name}缺少仓库链接 ${path || '/'}`);
+  }
+  // 链到仓库里的文件必须真实存在，否则上线即 404
+  for (const [, path] of html.matchAll(/github\.com\/zyonlab\/appidge\/(?:blob|tree)\/main\/([^"#]+)/g)) {
+    ok(existsSync(join(root, '..', '..', path)), `${name}链到仓库里不存在的文件 ${path}`);
+  }
+}
+ok(!/\bopen[- ]source\b(?! license)/i.test(home) && !/(?<!不是)开源/.test(zhHome), '许可证限制商业使用，不得自称开源');
 ok(CHECKOUT !== DOWNLOAD, '购买与下载 URL 不得相同（必须是两个独立动作）');
 
 // ---- 5. 渐进增强：无 JS 亦可用 ----

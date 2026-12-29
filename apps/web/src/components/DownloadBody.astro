@@ -1,6 +1,6 @@
 ---
 /** 下载 —— 首页锚点 section（#download）。 */
-import { POLAR_CHECKOUT_URL, DOWNLOAD_URL } from '../config/site';
+import { POLAR_CHECKOUT_URL, DOWNLOAD_URL, SOURCE_URL } from '../config/site';
 import type { DownloadCopy } from '../i18n/download';
 
 interface Props {
@@ -28,6 +28,7 @@ const { t } = Astro.props;
     <p class="download-notes">
       <b>{t.requirements}</b>
       {t.install}
+      <a class="source-link" href={`${SOURCE_URL}/${t.verifyPath}`} rel="noopener">{t.verify}</a>
     </p>
   </div>
 </section>

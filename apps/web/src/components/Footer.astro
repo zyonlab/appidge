@@ -1,5 +1,5 @@
 ---
-import { SITE_NAME, SUPPORT_EMAIL } from '../config/site';
+import { SITE_NAME, SOURCE_URL, SUPPORT_EMAIL } from '../config/site';
 import { localePath, ui, type Locale } from '../i18n';
 
 interface Props {
@@ -17,6 +17,11 @@ const productLinks = [
   { path: '/#pricing', label: t.nav.pricing },
 ];
 const supportLinks = [{ path: '/#faq', label: t.nav.faq }];
+const sourceLinks = [
+  { href: SOURCE_URL, label: t.footer.sourceCode },
+  { href: `${SOURCE_URL}/blob/main/LICENSE`, label: t.footer.sourceLicense },
+  { href: `${SOURCE_URL}/blob/main/SECURITY.md`, label: t.footer.reportSecurity },
+];
 const legalLinks = [
   { path: '/refund', label: t.nav.refund },
   { path: '/privacy', label: t.footer.privacy },
@@ -45,6 +50,12 @@ const legalLinks = [
         <ul>
           {supportLinks.map((l) => <li><a href={localePath(locale, l.path)}>{l.label}</a></li>)}
           <li><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></li>
+        </ul>
+      </nav>
+      <nav aria-label={t.footer.source}>
+        <h4>{t.footer.source}</h4>
+        <ul>
+          {sourceLinks.map((l) => <li><a href={l.href} rel="noopener">{l.label}</a></li>)}
         </ul>
       </nav>
       <nav aria-label={t.footer.legal}>

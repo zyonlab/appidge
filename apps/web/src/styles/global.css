@@ -1873,6 +1873,32 @@ h2 {
   }
 }
 
+/* ── 源码公开 ─────────────────────────────── */
+.source-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a66ab;
+}
+
+.download-notes .source-link {
+  display: block;
+}
+
+.source-link:hover {
+  text-decoration: underline;
+}
+
+.source-note {
+  max-width: 46em;
+  margin: 40px auto 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
 /* ── 下载 ────────────────────────────────── */
 .download-notes {
   max-width: 44em;
@@ -2373,7 +2399,7 @@ h2 {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr));
   gap: 32px;
   margin-bottom: 36px;
 }

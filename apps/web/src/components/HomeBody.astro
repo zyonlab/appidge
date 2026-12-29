@@ -5,7 +5,7 @@
  * 下载/定价/FAQ 由页面级组合的锚点 section 承载（见 pages/index.astro）。
  */
 import ActivityMock from './ActivityMock.astro';
-import { POLAR_CHECKOUT_URL } from '../config/site';
+import { POLAR_CHECKOUT_URL, SOURCE_URL } from '../config/site';
 import { localePath, type Locale } from '../i18n';
 import type { HomeCopy } from '../i18n/home';
 
@@ -138,5 +138,30 @@ const { locale, t } = Astro.props;
         ))
       }
     </div>
+  </div>
+</section>
+
+<!-- 源码公开：每张卡都给出能自己去核对的地方 -->
+<section class="section band" id="source">
+  <div class="container">
+    <div class="sec-head">
+      <p class="sec-eyebrow">{t.source.eyebrow}</p>
+      <h2>{t.source.h2}</h2>
+      <p class="sec-sub">{t.source.sub}</p>
+    </div>
+    <div class="feature-grid">
+      {
+        t.source.items.map((s) => (
+          <article>
+            <h3>{s.title}</h3>
+            <p>{s.body}</p>
+            <a class="source-link" href={s.repoPath ? `${SOURCE_URL}/${s.repoPath}` : localePath(locale, '/data-usage')}>
+              {s.link}
+            </a>
+          </article>
+        ))
+      }
+    </div>
+    <p class="source-note">{t.source.note}</p>
   </div>
 </section>

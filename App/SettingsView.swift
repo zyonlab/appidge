@@ -92,7 +92,8 @@ private struct GeneralSettings: View {
                 }
             }
             Section {
-                Toggle(isOn: Binding(get: { loginItem == .enabled }, set: setLoginItem)) {
+                // 写成闭包,不直接传方法:Swift 6.3(Xcode 26)的编译器会在这里崩溃。
+                Toggle(isOn: Binding(get: { loginItem == .enabled }, set: { setLoginItem($0) })) {
                     SettingLabel("登录时自动打开", "appidge 没在运行时不会接管流量，规则也不起作用。")
                 }
                 if loginItem == .requiresApproval {

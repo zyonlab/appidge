@@ -113,6 +113,8 @@ struct LicenseSettingsView: View {
         }
     }
 
+    // 一个相位一行的对照表,拆开反而难读。
+    // swiftlint:disable:next cyclomatic_complexity
     private static func display(_ phase: LicensePhase) -> (label: LocalizedStringKey, color: NSColor) {
         switch phase {
         case .licensed: ("已授权", Theme.ok)

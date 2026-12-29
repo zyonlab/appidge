@@ -1,6 +1,6 @@
 // swiftlint:disable file_length
 // 稳定性零容忍:本文件是 NE provider 的转发热路径(beginFlow/openRemote/pump…)。仅超阈值 21 行,
-// 已按既有先例把路由拆到 ProxyExtensionProviderRouting.swift;不为凑 file_length 再切分热路径,
+// 已按既有先例把路由拆到 ProxyExtensionProviderRouting.swift;不为凑 file_length / type_body_length 再切分热路径,
 // 避免为一个纯长度阈值给转发链引入回归风险。新增大块逻辑时应优先拆到同类型 extension 文件。
 import Foundation
 import Network
@@ -55,7 +55,7 @@ enum TCPFlowDecision: Equatable {
 /// 转发（``openRemote``）：`.proxied` 且有 active 上游 → 经 ``SOCKS5Connector`` 隧道；
 /// 否则直连目的地（``ProxyDialer/openDirect(to:)`` 显式清空代理配置，避免重蹈 5a7ad53 的覆辙）。
 /// 拨号/握手失败 fail-open：关掉这条 flow，不阻塞其它流量。
-final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Sendable {
+final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Sendable { // swiftlint:disable:this type_body_length
     // 不是 private:UDP 中继计量在同 target 的 ProxyExtensionProviderUDP.swift 里也要上报
     // (router.route),同 transport/matchRules 的拆文件先例。
     var router: FlowRouter?

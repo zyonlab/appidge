@@ -12,7 +12,8 @@ struct AgentSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: Binding(get: { agent.isEnabled }, set: agent.setEnabled)) {
+                // 写成闭包,不直接传方法:Swift 6.3(Xcode 26)的编译器会在这里崩溃。
+                Toggle(isOn: Binding(get: { agent.isEnabled }, set: { agent.setEnabled($0) })) {
                     SettingLabel("让 AI 通过 MCP 排查网络问题", "appidge 打开时，AI 可以查看哪些应用没连上、断在哪一步，再告诉你怎么处理。")
                 }
                 if let error = agent.startError {

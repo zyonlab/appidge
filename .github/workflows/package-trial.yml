@@ -1,0 +1,40 @@
+name: Package · unsigned trial
+
+# Builds an unsigned DMG from a public commit and attests where it came from.
+# Not a release: no certificate, no secrets, nothing published for download by users.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  package:
+    name: Build and attest
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write      # lets GitHub sign the attestation
+      attestations: write  # stores it next to the repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the DMG
+        run: |
+          xcodebuild -version
+          scripts/package-unsigned.sh
+
+      - name: Attest the DMG
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: build/unsigned/*.dmg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appidge-unsigned
+          path: build/unsigned/*.dmg
+          retention-days: 7
+          if-no-files-found: error

@@ -334,8 +334,8 @@ private struct ProxyStep: View {
         var result: [Candidate] = []
         for proxy in await LocalProxyScan.find(systemProxy: store.state.proxyEnvironment.systemProxy, using: NWLocalProxyProbe()) {
             let isLocal = LocalProxyOriginDiscovery.isLocalLoopback(host: proxy.host)
-            let identity = isLocal ? await resolver.identity(forListeningPort: proxy.port) : nil
-            result.append(Candidate(proxy: proxy, executablePath: identity?.executablePath))
+            let identity = isLocal ? await resolver.identities(forListeningPort: proxy.port).first : nil
+            result.append(Candidate(proxy: proxy, executablePath: identity?.process.executablePath))
         }
         found = result
     }

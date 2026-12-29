@@ -37,19 +37,18 @@ public enum ProxyConfigMapping {
         .setUDPPolicy(dtoUDPPolicy(from: policy))
     }
 
-    /// 把动态发现的本地代理进程身份(签名标识 + 可执行文件路径)翻成 `applyProcessOriginExclusions`
-    /// 消息。`Set` 无序,wire 上用 `[String]` 承载(和其它列表型 DTO 一致),顺序不作约定。
+    /// `Set` 无序,顺序不作约定(配置指纹会先排序)。
     public static func processOriginExclusionsMessage(
-        direct: Core.OriginExclusionDiscovery,
-        hardBypass: Core.OriginExclusionDiscovery,
-        hostAppBundlePath: String? = nil
+        _ found: Core.OriginExclusionDiscovery, hostAppBundlePath: String? = nil
     ) -> IPCContract.AppToExtensionMessage {
         .applyProcessOriginExclusions(IPCContract.ProcessOriginExclusionMessage(
-            identifiers: Array(direct.identifiers),
-            executablePaths: Array(direct.executablePaths),
-            hardBypassIdentifiers: Array(hardBypass.identifiers),
-            hardBypassExecutablePaths: Array(hardBypass.executablePaths),
-            hostAppBundlePath: hostAppBundlePath
+            processes: found.processes.map {
+                LocalProxyProcessDTO(
+                    port: $0.port, pid: $0.pid, startedAt: $0.startedAt,
+                    appGroupID: $0.appGroupID, appGroupStartedAt: $0.appGroupStartedAt, executablePath: $0.executablePath
+                )
+            },
+            identifiers: Array(found.identifiers), executablePaths: Array(found.executablePaths), hostAppBundlePath: hostAppBundlePath
         ))
     }
 

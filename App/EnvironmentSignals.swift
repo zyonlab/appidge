@@ -1,6 +1,7 @@
 import Foundation
 import Core
 import AppFeature
+import IPCContract
 
 /// 环境信号(代理环境探测 + 本地代理身份发现)的编排,从 `AppidgeApp` 拆出的独立命名空间。
 ///
@@ -23,6 +24,7 @@ enum EnvironmentSignals {
             using: LibprocSecCodeProcessIdentityResolver()
         )
         store.dispatch(action)
+        LocalProxyFollower.shared.update(store)
     }
 
     /// 已启动的周期循环——幂等闸。调用点在主窗口的 `.task` 里,而这个循环是游离 Task、
@@ -55,5 +57,59 @@ enum EnvironmentSignals {
         )
         let discovery = await LocalProxyOriginDiscovery.discover(state: discoveryState, using: resolver)
         return .proxyProcessIdentitiesResolved(discovery)
+    }
+}
+
+/// 盯着本机代理进程:一退出就马上去找接替它的那个,不等 30 秒的对账。
+///
+/// 重新认出来之前,扩展会扣住和代理同路径的连接(只扣几秒),所以要快。平时只等系统通知,不轮询。
+@MainActor
+final class LocalProxyFollower {
+    static let shared = LocalProxyFollower()
+
+    private var followed: Set<Core.LocalProxyProcess> = []
+    private var exits: [any DispatchSourceProcess] = []
+    private var search: Task<Void, Never>?
+
+    func update(_ store: Store) {
+        let found = store.state.dynamicOriginExclusion.processes
+        if found != followed {
+            exits.forEach { $0.cancel() }
+            followed = found
+            exits = found.map { proxy in
+                let source = DispatchSource.makeProcessSource(identifier: proxy.pid, eventMask: .exit, queue: .main)
+                source.setEventHandler { [weak store] in
+                    MainActor.assumeIsolated { if let store { self.findIfNeeded(store) } }
+                }
+                source.resume()
+                return source
+            }
+        }
+        findIfNeeded(store)
+    }
+
+    private static func isMissing(_ state: Core.AppState) -> Bool {
+        guard let port = state.activeLocalProxyPort else { return false }
+        return !state.dynamicOriginExclusion.processes.contains {
+            $0.port == port && ProcessFamily.startTime(ofPid: $0.pid) == $0.startedAt
+        }
+    }
+
+    private func findIfNeeded(_ store: Store) {
+        guard search == nil, Self.isMissing(store.state) else { return }
+        search = Task { [weak store] in
+            // 重启通常不到一秒;一分钟还没有,多半是用户关掉了代理,放慢。
+            var delays = [0.1, 0.2, 0.3, 0.4, 0.5, 0.5, 1, 1][...]
+            let slowDownAt = Date().addingTimeInterval(60)
+            while let store, Self.isMissing(store.state) {
+                try? await Task.sleep(for: .seconds(delays.popFirst() ?? (Date() < slowDownAt ? 2 : 10)))
+                let state = store.state
+                store.dispatch(await EnvironmentSignals.resolveProcessOriginExclusions(
+                    servers: Array(state.proxyServers.values), activeID: state.activeProxyServerID,
+                    using: LibprocSecCodeProcessIdentityResolver()
+                ))
+            }
+            search = nil
+        }
     }
 }

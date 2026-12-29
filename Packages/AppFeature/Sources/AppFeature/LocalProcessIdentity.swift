@@ -1,128 +1,86 @@
+import Core
 import Darwin
+import IPCContract
 import Security
 
-/// 一次成功解析的本地进程身份:签名标识 + 可执行文件路径。两者独立可选——未签名进程只有路径,
-/// SecCode 查到但 `proc_pidpath` 竞态失败(进程刚退出)时只有标识。两者都拿不到时上层视为
-/// 「没查到」（见 ``LocalProcessIdentityResolving``），不会构造出一个空壳实例。
+/// 监听某个本机端口的一个进程。
 public struct LocalProcessIdentity: Sendable, Equatable {
+    /// 只用来显示;未签名的程序没有。
     public let signingIdentifier: String?
-    public let executablePath: String?
+    public let process: LocalProxyProcess
 
-    public init(signingIdentifier: String? = nil, executablePath: String? = nil) {
+    public init(signingIdentifier: String? = nil, process: LocalProxyProcess) {
         self.signingIdentifier = signingIdentifier
-        self.executablePath = executablePath
+        self.process = process
     }
 }
 
-/// 本机代理进程身份解析的可测试接缝——防转发环第二正交维度(来源进程身份)里,
-/// 「查出监听某本地端口的进程、取它的代码签名标识 + 可执行文件路径」这一环。真实实现用 libproc
-/// 查监听 fd + SecCode 取签名标识 + `proc_pidpath` 取可执行文件路径;测试用
-/// ``MockLocalProcessIdentityResolver``。
-///
-/// **为什么两路信号都要**:未签名/ad-hoc 签名的本地代理软件(如 xray/yunti)常有多个进程,
-/// 签名标识对同一个软件的不同进程可能不一致(真机验证实测过:监听配置端口的那个报
-/// `com.example.yunti`,它另一个做实际出站连接的进程却报成 `a.out`)——可执行文件路径是更稳的
-/// 第二信号,同一个软件的多个进程通常共享/关联同一个可执行文件(见 `Extension/ProcessPathResolver`
-/// 在扩展侧对称地从 flow 的 audit token 解出路径,两边用同一份 identifiers ∪ executablePaths
-/// 集合各自独立比对)。
-///
-/// 与 ``ProxyReachabilityProbe`` 同一套分层意图:这里只放协议 + 真实实现 + mock,
-/// 「什么时候该查」的编排逻辑在 ``LocalProxyOriginDiscovery``。
+/// 查出监听某个本机端口的进程。「什么时候该查」在 ``LocalProxyOriginDiscovery``。
 public protocol LocalProcessIdentityResolving: Sendable {
-    /// 查出监听 `port`(TCP,127.0.0.1/::1 本地回环)的进程的身份;
-    /// 查不到监听者、或该进程签名标识和可执行文件路径都取不到,返回 nil——这是预期情形之一,
-    /// 不是错误,调用方不应把 nil 当失败处理(未签名的本地代理进程很常见)。
-    func identity(forListeningPort port: UInt16) async -> LocalProcessIdentity?
+    /// 同一个端口可能有好几个进程在监听(主进程加几个工作进程),都要。没人监听时为空,这很常见,不是错误。
+    func identities(forListeningPort port: UInt16) async -> [LocalProcessIdentity]
 }
 
-/// 测试专用 mock:按端口预置身份,记录被查询过的端口(按调用顺序)供编排层测试断言。
-/// 未预置的端口返回 nil,跟真实实现「查不到就是 nil」的语义一致,不会让「忘了预置」假装命中。
-/// 跟 ``MockProxyReachabilityProbe`` 一样用 `actor` 做并发安全,不需要额外的锁/Foundation 依赖。
+/// 测试专用:按端口预置结果,记录查过哪些端口。
 public actor MockLocalProcessIdentityResolver: LocalProcessIdentityResolving {
-    private let scripted: [UInt16: LocalProcessIdentity]
-    /// 按发生顺序累积的、被查询过的端口,供测试断言「用对的端口查了/没有多查」。
+    private let scripted: [UInt16: [LocalProcessIdentity]]
     public private(set) var calls: [UInt16] = []
 
-    /// - Parameter scripted: 以端口为 key 的脚本化身份表,缺省空表(一律 nil)。
-    public init(scripted: [UInt16: LocalProcessIdentity] = [:]) {
-        self.scripted = scripted
-    }
+    public init(scripted: [UInt16: [LocalProcessIdentity]] = [:]) { self.scripted = scripted }
 
-    public func identity(forListeningPort port: UInt16) async -> LocalProcessIdentity? {
+    public func identities(forListeningPort port: UInt16) async -> [LocalProcessIdentity] {
         calls.append(port)
-        return scripted[port]
+        return scripted[port] ?? []
     }
 }
 
-/// 生产路径:遍历所有进程的 fd 表(libproc)找到监听给定 TCP 端口的 pid,
-/// 再用 SecCode 取它的签名标识、`proc_pidpath` 取它的可执行文件路径。跟
-/// ``KeychainCredentialStore``/``NEFlowTransport`` 一样,这个真实实现**不进自动化测试**——
-/// 依赖真实系统进程表与代码签名状态,结果随机器环境(跑着哪些进程、它们签没签名)而变,
-/// CI 里跑不出稳定断言。
+/// 真实实现:逐个进程看它打开的端口。只能在 app 里跑,扩展的沙盒读不到这些。
 ///
-/// 标 `@unchecked Sendable`:类型本身无可变存储状态(仅一个空 `init`),每次调用都是独立的
-/// 一次性系统调用(libproc 读进程表快照 + Security 查签名),没有跨调用共享的可变状态需要保护。
+/// `@unchecked Sendable`:没有可变状态,每次都是独立的系统调用。
 public final class LibprocSecCodeProcessIdentityResolver: LocalProcessIdentityResolving, @unchecked Sendable {
     public init() {}
 
-    public func identity(forListeningPort port: UInt16) async -> LocalProcessIdentity? {
-        guard let pid = Self.findListeningPid(port: port) else { return nil }
-        let signingIdentifier = Self.signingIdentifier(forPid: pid)
-        let executablePath = Self.executablePath(forPid: pid)
-        guard signingIdentifier != nil || executablePath != nil else { return nil }
-        return LocalProcessIdentity(signingIdentifier: signingIdentifier, executablePath: executablePath)
-    }
-
-    // MARK: - libproc:找监听给定端口的 pid
-
-    /// 遍历所有 pid,找一个 fd 表里存在「TCP + LISTEN 态 + 本地端口匹配」socket 的进程。
-    /// 查不到、或某个 pid 的 fd 表读取失败(权限不足/进程已退出的竞态)一律跳过该 pid,
-    /// 不中断整体遍历——防止个别不可读进程导致整次查询提前失败。
-    private static func findListeningPid(port: UInt16) -> pid_t? {
-        // 先探需要多大的缓冲区(传 nil/0 是 proc_listallpids 的标准用法),
-        // 再按「探到的大小 + 一点余量」实际取一次——余量应对两次调用之间新起的进程。
-        let neededBytes = proc_listallpids(nil, 0)
-        guard neededBytes > 0 else { return nil }
-        let capacity = Int(neededBytes) / MemoryLayout<pid_t>.stride + 32
-        var pids = [pid_t](repeating: 0, count: capacity)
-        let bytes = proc_listallpids(&pids, Int32(capacity * MemoryLayout<pid_t>.stride))
-        guard bytes > 0 else { return nil }
-        let count = min(pids.count, Int(bytes) / MemoryLayout<pid_t>.stride)
-
-        for pid in pids.prefix(count) where pid > 0 {
-            if listeningPort(ofPid: pid) == port {
-                return pid
-            }
-        }
-        return nil
-    }
-
-    /// 该 pid 的 fd 表里,若存在一个处于 LISTEN 态的 TCP socket,返回它的本地端口;
-    /// 否则(无 socket fd、无 LISTEN 态、读取失败/无权限)返回 nil。
-    private static func listeningPort(ofPid pid: pid_t) -> UInt16? {
-        let fdBufferSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
-        guard fdBufferSize > 0 else { return nil }
-        let fdCount = Int(fdBufferSize) / MemoryLayout<proc_fdinfo>.stride
-        guard fdCount > 0 else { return nil }
-        var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: fdCount)
-        let actualSize = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, fdBufferSize)
-        guard actualSize > 0 else { return nil }
-        let actualCount = min(fdCount, Int(actualSize) / MemoryLayout<proc_fdinfo>.stride)
-
-        for fd in fds.prefix(actualCount) where fd.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
-            var info = socket_fdinfo()
-            let infoSize = proc_pidfdinfo(
-                pid, fd.proc_fd, PROC_PIDFDSOCKETINFO, &info, Int32(MemoryLayout<socket_fdinfo>.stride)
+    public func identities(forListeningPort port: UInt16) async -> [LocalProcessIdentity] {
+        Self.allPids().filter { Self.isListening($0, on: port) }.compactMap { pid in
+            let family = ProcessFamily.sample(pid: pid)
+            guard let startedAt = family.startedAt else { return nil }
+            return LocalProcessIdentity(
+                signingIdentifier: Self.signingIdentifier(forPid: pid),
+                process: LocalProxyProcess(
+                    port: port, pid: pid, startedAt: startedAt, appGroupID: family.appGroupID,
+                    appGroupStartedAt: family.appGroupStartedAt, executablePath: Self.executablePath(forPid: pid)
+                )
             )
-            guard infoSize == Int32(MemoryLayout<socket_fdinfo>.stride) else { continue }
-            guard info.psi.soi_kind == SOCKINFO_TCP else { continue }
-            let tcp = info.psi.soi_proto.pri_tcp
-            guard tcp.tcpsi_state == TSI_S_LISTEN else { continue }
-            // insi_lport 是网络字节序塞进一个 host-order 的 Int 里;先截断取低 16 位,
-            // 再当大端序解读才是真正的端口号(常见于 lsof/netstat 一类工具的实现)。
-            return UInt16(bigEndian: UInt16(truncatingIfNeeded: tcp.tcpsi_ini.insi_lport))
         }
-        return nil
+    }
+
+    // MARK: - 谁在监听
+
+    private static func allPids() -> [pid_t] {
+        // 先问要多大,再多留一点给这期间新起的进程。
+        let needed = proc_listallpids(nil, 0)
+        guard needed > 0 else { return [] }
+        var pids = [pid_t](repeating: 0, count: Int(needed) + 64)
+        let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        return pids.prefix(max(0, Int(count))).filter { $0 > 0 }
+    }
+
+    /// 要看完所有端口:xray 常常同时开 SOCKS 和 HTTP 两个。读不了的进程(别的用户的)当作没有。
+    private static func isListening(_ pid: pid_t, on port: UInt16) -> Bool {
+        let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
+        guard size > 0 else { return false }
+        var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.stride)
+        let read = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, size)
+        guard read > 0 else { return false }
+        let socketSize = Int32(MemoryLayout<socket_fdinfo>.stride)
+        return fds.prefix(Int(read) / MemoryLayout<proc_fdinfo>.stride).contains { fd in
+            guard fd.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) else { return false }
+            var info = socket_fdinfo()
+            guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDSOCKETINFO, &info, socketSize) == socketSize,
+                  info.psi.soi_kind == SOCKINFO_TCP, info.psi.soi_proto.pri_tcp.tcpsi_state == TSI_S_LISTEN else { return false }
+            // 端口以网络字节序放在低 16 位。
+            return UInt16(bigEndian: UInt16(truncatingIfNeeded: info.psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport)) == port
+        }
     }
 
     // MARK: - SecCode:pid → 签名标识

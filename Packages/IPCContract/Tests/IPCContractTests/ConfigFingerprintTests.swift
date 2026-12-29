@@ -51,6 +51,18 @@ struct ConfigFingerprintTests {
         #expect(a == b)
     }
 
+    @Test("本机代理进程:顺序无关;换了进程或启动时间,指纹必变")
+    func localProxyProcesses() {
+        func of(_ processes: [(Int32, UInt64)]) -> String {
+            fingerprint(exclusions: ProcessOriginExclusionMessage(
+                processes: processes.map { LocalProxyProcessDTO(port: 9099, pid: $0.0, startedAt: $0.1) }, identifiers: []
+            ))
+        }
+        #expect(of([(1, 1), (2, 2)]) == of([(2, 2), (1, 1)]))
+        #expect(of([(1, 1)]) != of([(1, 2)]))
+        #expect(of([(1, 1)]) != of([]))
+    }
+
     @Test("规则表顺序是语义(首个命中生效):交换两条规则,指纹必变")
     func matchRuleOrderIsSemantic() {
         let a = fingerprint(ruleSet: RuleSetMessage(

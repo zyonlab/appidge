@@ -90,15 +90,11 @@ func check(_ passed: Bool, _ name: String, _ detail: String) -> Bool {
         }
     }
     try? await Task.sleep(for: .milliseconds(300))
-    let excluded = rig.store.state.loopAutoExclusions
+    let excluded = rig.store.state.dynamicOriginExclusion
     let passed = check(warnings > 0 && excluded == OriginExclusionDiscovery(), "bursts from 6 apps never bypass anyone",
                        "60000 connections, \(warnings) warnings, \(excluded.identifiers.count + excluded.executablePaths.count) apps switched to direct")
-    // 真的是代理程序(扩展确认过来源)仍然要自动直连。
-    rig.transport.push(.loopDetected(signature: "x:443", processID: ProcessIdentifierDTO("a.out"), executablePath: "/opt/xray"))
-    try? await Task.sleep(for: .milliseconds(200))
-    let healed = rig.store.state.loopAutoExclusions.executablePaths == ["/opt/xray"]
     await rig.finish()
-    return check(healed, "a confirmed proxy still connects directly", "\(healed)") && passed
+    return passed
 }
 
 /// 一口气灌完:每条连接最后必须是「已关闭」、流量不多不少。

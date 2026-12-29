@@ -2,6 +2,26 @@
   "sourceLanguage": "zh-Hans",
   "version": "1.0",
   "strings": {
+    "只有这个进程和它的子进程直连，免得代理又绕回它自己。同名的其他程序照常走规则。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this process and the ones it starts connect directly, so the proxy never loops back to itself. Other programs with the same name follow your rules."
+          }
+        }
+      }
+    },
+    "%@（进程 %@，监听 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (process %2$@, port %3$@)"
+          }
+        }
+      }
+    },
     "关于 Appidge": {
       "localizations": {
         "en": {
@@ -840,16 +860,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete"
-          }
-        }
-      }
-    },
-    "移除": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove"
           }
         }
       }
@@ -2870,26 +2880,6 @@
         }
       }
     },
-    "自动识别，始终直连，免得代理又绕回它自己。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detected automatically and always direct, so a proxy never loops back to itself."
-          }
-        }
-      }
-    },
-    "检测到转发环的程序": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apps caught in a forwarding loop"
-          }
-        }
-      }
-    },
     "推荐。应用会自动改用 TCP 走代理，不会泄漏访问目标。": {
       "localizations": {
         "en": {
@@ -4706,16 +4696,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rules using it: %lld. Connections: %lld. After deletion those rules use the active proxy. If there is none, connections are closed, never sent directly."
-          }
-        }
-      }
-    },
-    "确认和本地代理是同一个软件，已自动直连。代理更换或退出后会重新判断。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confirmed to be part of the local proxy app, so they connect directly. Checked again when the proxy changes or quits."
           }
         }
       }

@@ -37,12 +37,8 @@ public enum ExtensionMessageHandling {
         case .connectionEvent(let event):
             return [.connectionEventReceived(entry(from: event))]
 
-        case .loopDetected(let signature, let processID, let executablePath):
-            return [.loopWarningRaised(
-                signature: signature,
-                processID: processID.map { Core.ProcessID($0.value) },
-                executablePath: executablePath
-            )]
+        case .loopDetected(let signature, _, _):
+            return [.loopWarningRaised(signature: signature)]
 
         case .configFingerprintReported:
             // 对账需要「期望指纹」——由 IPCReceiver 拿当前 state 经 ExpectedConfigFingerprint

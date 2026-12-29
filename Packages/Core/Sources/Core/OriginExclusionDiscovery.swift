@@ -10,17 +10,40 @@ public struct OriginExclusionDiscovery: Sendable, Equatable {
     public var identifiers: Set<String>
     public var executablePaths: Set<String>
 
-    public init(identifiers: Set<String> = [], executablePaths: Set<String> = []) {
+    /// 真正直连的只有这些进程;上面两项只用来显示名字,以及认出「可能是刚重启的代理」。
+    public var processes: Set<LocalProxyProcess>
+
+    public init(identifiers: Set<String> = [], executablePaths: Set<String> = [], processes: Set<LocalProxyProcess> = []) {
         self.identifiers = identifiers
         self.executablePaths = executablePaths
+        self.processes = processes
     }
 
     /// 这个"签名标识"是否**无法区分具体软件**:未签名/ad-hoc 二进制在
     /// `sourceAppSigningIdentifier` 上常报成链接器默认的 `a.out`——xray 和任何未签名 CLI
     /// (node/npx、自编译工具)共享这个标识。拿它进 identifier 排除集会把无关进程一起旁路
     /// (真机实锤:xray 被排除后,npx 因同为 a.out 而被连坐、从活动里消失且不走代理)。
-    /// 这类标识**只能**靠可执行文件路径那一路信号做排除;发现器与环自愈在建集合时都要过这道滤。
+    /// 这类标识不收。
     public static func isAmbiguousIdentifier(_ value: String) -> Bool {
         value.isEmpty || value == "a.out"
     }
+}
+
+/// 正在监听本机代理端口的那一个进程。字段含义见 `IPCContract.LocalProxyProcessDTO`。
+public struct LocalProxyProcess: Sendable, Equatable, Hashable {
+    public let port: UInt16
+    public let pid: Int32
+    public let startedAt: UInt64
+    public let appGroupID: Int32?
+    public let appGroupStartedAt: UInt64?
+    public let executablePath: String?
+
+    public init(
+        port: UInt16, pid: Int32, startedAt: UInt64, appGroupID: Int32? = nil, appGroupStartedAt: UInt64? = nil, executablePath: String? = nil
+    ) {
+        (self.port, self.pid, self.startedAt) = (port, pid, startedAt)
+        (self.appGroupID, self.appGroupStartedAt, self.executablePath) = (appGroupID, appGroupStartedAt, executablePath)
+    }
+
+    public var name: String { executablePath?.split(separator: "/").last.map(String.init) ?? "?" }
 }

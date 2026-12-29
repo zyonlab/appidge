@@ -7,7 +7,7 @@ public enum AppToExtensionMessage: Sendable, Equatable, Codable {
     case setPacketCapture(Bool)
     /// 设置 proxied 进程的 UDP 处理策略。
     case setUDPPolicy(UDPPolicyDTO)
-    /// 动态发现的本地代理进程签名标识集合(转发环硬化的「来源进程自动排除」)。
+    /// 本机代理是哪几个进程。
     case applyProcessOriginExclusions(ProcessOriginExclusionMessage)
     /// 无痕:扩展不再往磁盘写日志和抓包。
     case setIncognito(Bool)
@@ -24,14 +24,7 @@ public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
     case diagnosticResult(DiagnosticResultDTO)
     case engineFailure(reason: String)
     case connectionEvent(ConnectionEventDTO)
-    /// 主动检测到转发环。`signature` 是命中的目标标识,
-    /// 供 app 提示用户;`processID`/`executablePath` 是触发检测的那条 flow 的来源双信号
-    /// ——app 据此**自动把来源进程加入旁路排除**并回推扩展,对齐 Proxifier
-    /// 检测到环后自动创建「该进程 → Direct」置顶规则的自愈行为。补充被动的回环/上游/来源排除,
-    /// 是兜底安全网。
-    ///
-    /// 带上来源双信号就等于让那个应用从此直连,所以**只有确认来源就是本机代理程序时才能带**;
-    /// 只是连接太密集时用 ``loopSuspected(source:target:)``。
+    /// 怀疑有连接在绕圈,app 只提醒。后两项是 95 及更早的扩展留下的,不再使用;用 ``loopSuspected(source:target:)`` 构造。
     case loopDetected(signature: String, processID: ProcessIdentifierDTO?, executablePath: String?)
     /// 扩展 `startProxy` 时向 app 报告自己的版本(`CFBundleVersion`)——app 拿它跟包内嵌扩展版本
     /// 比对,检测"会话绑在旧 provider 上"的僵尸态(反复热升级后系统把流量交给待卸载的旧实例)。

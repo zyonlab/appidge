@@ -32,6 +32,14 @@ enum TransparentProxySettings {
     }
 }
 
+/// 一条连接是谁发出来的。
+struct FlowSource {
+    let id: String
+    /// The process, then whatever started it.
+    let lineage: [ProcessAncestry.Member]
+    let proxy: LocalProxyMatcher.Verdict
+}
+
 /// `handleNewTCPFlow` 同步解出的、要传给 `beginFlow` 的判定结果:来源身份(含可读显示名)+
 /// 最终生效的 rule。打包成一个类型只是为了把 `beginFlow` 的参数数压回 lint 阈值内
 /// (处理来源信息的参数原本就有好几个,新增可读进程名会超),不是必须的抽象。
@@ -40,14 +48,8 @@ struct FlowOrigin {
     /// 人类可读的进程名(见 `ProcessPathResolver.displayName(fromExecutablePath:)`)。
     /// 解不出可执行文件路径、或路径解不出文件名时为 nil。
     let displayName: String?
-    /// 可执行文件路径(audit token 解出,可能为 nil)——环检测命中时随 loopDetected 上报,
-    /// app 据此把来源进程双信号自动加入旁路排除(环自愈)。
-    var executablePath: String? { lineage.first?.path }
     /// The process, then whatever started it.
     let lineage: [ProcessAncestry.Member]
-    /// 来源进程 pid(audit token 解出,可能为 nil)——「来源即上游」环判定用它采样进程家族
-    /// (pid/ppid/pgid)与本机上游监听进程比对(见 `evaluateSelfForwardLoop`)。
-    let pid: pid_t?
     let rule: ProxyRuleDTO
     /// `rule == .proxied` 时命中规则指定走哪个上游 server 的 id;nil = 跟随全局活动 server / 路由模式。
     let proxyServerID: String?
@@ -60,6 +62,8 @@ struct FlowVerdict {
     let decision: TCPFlowDecision
     let log: String
     let insight: ConnectionInsightDTO?
+    /// 可能是刚重启、还没认出来的本机代理,先扣住。
+    var isUnidentified = false
 
     init(_ decision: TCPFlowDecision, _ log: String, _ insight: ConnectionInsightDTO? = nil) {
         self.decision = decision

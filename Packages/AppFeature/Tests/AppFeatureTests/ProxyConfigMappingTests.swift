@@ -93,11 +93,11 @@ struct ProxyConfigMappingTests {
     func processOriginExclusionsMapping() {
         let discovery = Core.OriginExclusionDiscovery(
             identifiers: ["com.example.xray", "com.example.v2ray"],
-            executablePaths: ["/usr/local/bin/xray"]
+            executablePaths: ["/usr/local/bin/xray"],
+            processes: [LocalProxyProcess(port: 9099, pid: 7, startedAt: 8, appGroupID: 5, appGroupStartedAt: 6, executablePath: "/usr/local/bin/xray")]
         )
         let message = ProxyConfigMapping.processOriginExclusionsMessage(
-            direct: discovery,
-            hardBypass: Core.OriginExclusionDiscovery(executablePaths: ["/opt/loop"]),
+            discovery,
             hostAppBundlePath: "/Applications/appidge.app"
         )
         guard case .applyProcessOriginExclusions(let payload) = message else {
@@ -106,13 +106,15 @@ struct ProxyConfigMappingTests {
         }
         #expect(Set(payload.identifiers) == ["com.example.xray", "com.example.v2ray"])
         #expect(Set(payload.executablePaths) == ["/usr/local/bin/xray"])
-        #expect(Set(payload.hardBypassExecutablePaths) == ["/opt/loop"])
+        #expect(payload.processes == [LocalProxyProcessDTO(
+            port: 9099, pid: 7, startedAt: 8, appGroupID: 5, appGroupStartedAt: 6, executablePath: "/usr/local/bin/xray"
+        )])
         #expect(payload.hostAppBundlePath == "/Applications/appidge.app")
     }
 
     @Test("processOriginExclusionsMessage on an empty discovery maps to empty lists")
     func processOriginExclusionsMappingEmpty() {
-        let message = ProxyConfigMapping.processOriginExclusionsMessage(direct: Core.OriginExclusionDiscovery(), hardBypass: Core.OriginExclusionDiscovery())
+        let message = ProxyConfigMapping.processOriginExclusionsMessage(Core.OriginExclusionDiscovery())
         #expect(message == .applyProcessOriginExclusions(ProcessOriginExclusionMessage(identifiers: [], executablePaths: [])))
     }
 

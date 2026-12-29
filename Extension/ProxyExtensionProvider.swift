@@ -85,7 +85,7 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     }()
 
     /// 同上,但按可执行文件路径——从 flow 的 audit token 解出来的第二信号,和签名标识各自独立
-    /// 比对(见 `ownExecutablePaths` 计算属性、`ProcessPathResolver` 的类型注释)。只收自己扩展这一个。
+    /// 比对(见 `ProcessPathResolver` 的类型注释)。只收自己扩展这一个。
     private static let ownProcessExecutablePaths: Set<String> = {
         guard let path = Bundle.main.executablePath else { return [] }
         return [path]
@@ -122,11 +122,6 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     // 的持续高速率):合法 app 达不到,真环一瞬即触发。real loop 本身也已被「本地代理来源→放行」
     // 挡在 beginFlow 之前,这里只是二级兜底。
     private var storedLoopDetector = LoopDetector(threshold: 60, windowSeconds: 0.25)
-    // 「来源即上游」确定性环判定(一级,零阈值):flow 来源进程与本机上游端口的监听进程同族
-    // ⇒ 转发即回环,单条 flow 即报;上面的速率检测器退居兜底(覆盖监听者解析失败的 fail-open
-    // 缺口)。锁保护;非 private——判定编排在 ProxyExtensionProviderRouting.swift(跨文件
-    // extension,同 storedUDPRelays/configLock 先例)。
-    var storedSelfForwardDetector = SelfForwardLoopDetector()
     // 逐连接抓包开关(默认关)。锁保护;开着时 beginFlow 给每条连接建一个 .dmp 写入器。
     private var storedPacketCaptureEnabled = false
     // proxied 进程的 UDP 策略(默认 .block 止漏)。锁保护。
@@ -134,16 +129,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     // 活跃的 SOCKS5 UDP 中继,按 flow 生命周期持有(否则 relay 被释放、连接被取消)。按生成的
     // id 存,relay 结束时经 onFinished 拿 id 移除。锁保护。
     var storedUDPRelays: [String: SOCKS5UDPRelay] = [:]
-    // App 侧动态查到的本地代理进程(如 xray/yunti)签名标识集合(**直连档**:接管+强制直连,
-    // 可见、有字节数,绝不代理回它自己)。运行时发现的结果,不持久化,重启后由 app 重新查、
-    // applyProcessOriginExclusions 重新下发。
-    private var storedDynamicOriginExclusions: Set<String> = []
-    // 同上,但按可执行文件路径(见 ownExecutablePaths)——未签名/ad-hoc 签名的本地代理软件常有
-    // 多个进程、签名标识因进程而异,路径是更稳的第二信号(照抄开源 ProxyBridge 的做法)。
-    private var storedDynamicOriginExclusionPaths: Set<String> = []
-    // **完全旁路档**(环检测自愈加入):数据通路彻底不接管。环命中说明直连档不够,降到最保守。
-    private var storedHardBypassIdentifiers: Set<String> = []
-    private var storedHardBypassPaths: Set<String> = []
+    // App 查到的本机代理进程:它们自己的连接只登记、不接管,绝不送回代理。不持久化,app 会重新下发。
+    private var storedLocalProxies: [LocalProxyProcessDTO] = []
     // 主 App 经 XPC 下发的真实 .app 根路径。安装后的系统扩展位于 /Library/SystemExtensions，
     // 无法从 Bundle.main 向上找到宿主；Sparkle helper 的 bundle-path bypass 必须用这条路径。
     private var storedHostAppBundlePath: String?
@@ -209,24 +196,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     var selfIdentifiers: Set<String> { Self.ownProcessIdentifiers }
     var selfExecutablePaths: Set<String> { Self.ownProcessExecutablePaths }
 
-    /// **本地代理进程**(如 xray/yunti)的标识/路径(直连档)——app 动态查到、运行时可变。
-    /// 接管 + 强制直连(可见、有字节数),绝不把它的流量再代理回它自己。
-    var localProxyIdentifiers: Set<String> { configLock.withLock { storedDynamicOriginExclusions } }
-    var localProxyExecutablePaths: Set<String> { configLock.withLock { storedDynamicOriginExclusionPaths } }
-
-    /// **完全旁路档**(环检测自愈):数据通路彻底不接管。
-    var hardBypassIdentifiers: Set<String> { configLock.withLock { storedHardBypassIdentifiers } }
-    var hardBypassPaths: Set<String> { configLock.withLock { storedHardBypassPaths } }
+    var localProxies: [LocalProxyProcessDTO] { configLock.withLock { storedLocalProxies } }
     var hostAppBundlePath: String? { configLock.withLock { storedHostAppBundlePath } }
-
-    /// 自身 ∪ 本地代理 ∪ 完全旁路的并集——UDP 路径用这个"全排除"语义(本地代理/被旁路进程的
-    /// UDP 一律放行直连)。TCP 的 `resolveDecision` 用上面分开的各档,不用这两个。
-    var ownIdentifiers: Set<String> {
-        selfIdentifiers.union(localProxyIdentifiers).union(hardBypassIdentifiers)
-    }
-    var ownExecutablePaths: Set<String> {
-        selfExecutablePaths.union(localProxyExecutablePaths).union(hardBypassPaths)
-    }
 
     override func startProxy(options: [String: Any]?, completionHandler: @escaping (Error?) -> Void) {
         ExtDiag.log("startProxy called")
@@ -354,20 +325,14 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
 
     private func applyOriginExclusionsMessage(_ message: ProcessOriginExclusionMessage) {
         configLock.withLock {
-            storedDynamicOriginExclusions = Set(message.identifiers)
-            storedDynamicOriginExclusionPaths = Set(message.executablePaths)
-            storedHardBypassIdentifiers = Set(message.hardBypassIdentifiers)
-            storedHardBypassPaths = Set(message.hardBypassExecutablePaths)
+            storedLocalProxies = message.processes
             storedHostAppBundlePath = message.hostAppBundlePath
-            storedSelfForwardDetector.forgetReports()
             storedExclusionsMessage = message // 原样留存,配置指纹对账用(见 configFingerprintLocked)
         }
         receiveConfiguration(.exclusions)
         ExtDiag.log(
-            "applyProcessOriginExclusions received: direct=\(message.identifiers.joined(separator: ","))"
-            + "/\(message.executablePaths.joined(separator: ",")) "
-            + "hardBypass=\(message.hardBypassIdentifiers.joined(separator: ","))"
-            + "/\(message.hardBypassExecutablePaths.joined(separator: ","))"
+            "applyProcessOriginExclusions received: "
+            + message.processes.map { "\($0.executablePath ?? "-")[\($0.pid)]:\($0.port)" }.joined(separator: ",")
             + " hostAppBundle=\(message.hostAppBundlePath ?? "-")"
         )
     }
@@ -418,7 +383,8 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // effectiveRuleSync 内部把每条 flow 的判定原因记进 ExtDiag(不只是被接管的)——定位
         // "配置没生效 vs 压根没拦截到"的关键证据,见该函数的文档注释。
         let verdict = effectiveRuleSync(
-            sourceID: sourceID, lineage: lineage, host: hostPort?.0, hostname: remoteHostname, port: hostPort?.1
+            FlowSource(id: sourceID, lineage: lineage, proxy: proxyOrigin(of: tcpFlow.metaData, lineage: lineage)),
+            host: hostPort?.0, hostname: remoteHostname, port: hostPort?.1
         )
         let name = sourcePath.flatMap(ProcessPathResolver.displayName(fromExecutablePath:))
         switch verdict.decision {
@@ -435,16 +401,18 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         case .handle where !isConfigured:
             holdUntilConfigured(tcpFlow)
             return true
+        case .handle where verdict.isUnidentified:
+            holdUntilIdentified(tcpFlow, processID: processID, lineage: lineage, host: remoteHostname ?? hostPort?.0, port: hostPort?.1)
+            return true
         case .handle(let rule, let proxyServerID):
             flowLogger.log("""
             handleNewTCPFlow INTERCEPT src=\(sourceID, privacy: .private) \
             rule=\(String(describing: rule), privacy: .public)
             """)
-            let sourcePid = tcpFlow.metaData.sourceAppAuditToken.flatMap(ProcessPathResolver.pid(fromAuditToken:))
             beginHandledFlow(
                 tcpFlow: tcpFlow,
                 origin: FlowOrigin(processID: processID, displayName: name, lineage: lineage,
-                                   pid: sourcePid, rule: rule, proxyServerID: proxyServerID,
+                                   rule: rule, proxyServerID: proxyServerID,
                                    insight: verdict.insight ?? ConnectionInsightDTO()),
                 to: remoteEndpoint, remoteHostname: remoteHostname
             )
@@ -475,15 +443,11 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         let host = remoteHostname ?? endpointHostPort?.0 ?? "?"
         let port = endpointHostPort?.1 ?? 0
 
-        // 主动环判定一级(确定性,「来源即上游」):来源进程与本机上游监听进程同族 ⇒ 转发即回环,
-        // 单条 flow 即报,不依赖速率。监听者解析失败时 fail-open,由下面的速率检测器兜底。
         let loopSignature = "\(host):\(port)"
-        evaluateSelfForwardLoop(origin: origin, signature: loopSignature)
-        // 主动环检测二级(速率兜底):同一来源短窗口内反复连同一目标,只提醒用户,不带来源双信号——
-        // 带了 app 就会把它改成直连,而这里没有证据说明它是代理程序。
+        // 同一来源短窗口内反复连同一目标,可能在绕圈。只提醒用户,这里没有证据说明它是代理程序。
         let source = origin.displayName ?? processID.value
         let route = resolvedRoute(rule: rule, proxyServerID: origin.proxyServerID)
-        let looped = SelfForwardLoopDetector.canLoop(rule: rule, route: route) && configLock.withLock {
+        let looped = LoopDetector.canLoop(rule: rule, route: route) && configLock.withLock {
             storedLoopDetector.record(signature: "\(processID.value) → \(loopSignature)", now: Date().timeIntervalSince1970)
         }
         if looped, let transport {

@@ -211,18 +211,13 @@ private struct NetworkSettings: View {
                 }
             }
             .disabled(!store.state.isLicenseActive)
-            // 自动旁路不是黑盒:端口发现和环自愈两个来源都如实列出。
             Section("内置规则") {
                 LabeledContent {
                     Text("始终直连").foregroundStyle(.theme(Theme.muted))
                 } label: {
                     SettingLabel("本机地址", "127.0.0.1、::1、localhost，不可关闭。")
                 }
-                bypass("本地代理程序", "自动识别，始终直连，免得代理又绕回它自己。", store.state.dynamicOriginExclusion)
-                bypass("检测到转发环的程序", "确认和本地代理是同一个软件，已自动直连。代理更换或退出后会重新判断。", store.state.loopAutoExclusions)
-                if store.state.loopAutoExclusions != OriginExclusionDiscovery() {
-                    Button("移除") { store.dispatch(.clearLoopExclusions) }
-                }
+                localProxies
             }
         }
     }
@@ -250,12 +245,15 @@ private struct NetworkSettings: View {
         }
     }
 
-    @ViewBuilder private func bypass(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, _ found: OriginExclusionDiscovery) -> some View {
-        let entries = found.identifiers.sorted() + found.executablePaths.sorted()
-        if !entries.isEmpty {
+    @ViewBuilder private var localProxies: some View {
+        let found = store.state.dynamicOriginExclusion.processes.sorted { $0.pid < $1.pid }
+        if !found.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                SettingLabel(title, detail)
-                Text(verbatim: entries.joined(separator: "\n")).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                SettingLabel("本地代理程序", "只有这个进程和它的子进程直连，免得代理又绕回它自己。同名的其他程序照常走规则。")
+                ForEach(found, id: \.self) { proxy in
+                    Text("\(proxy.name)（进程 \(String(proxy.pid))，监听 \(String(proxy.port))）")
+                        .font(.system(size: 12, design: .monospaced)).textSelection(.enabled).help(proxy.executablePath ?? "")
+                }
             }
         }
     }

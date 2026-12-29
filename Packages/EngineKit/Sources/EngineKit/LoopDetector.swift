@@ -1,3 +1,5 @@
+import IPCContract
+
 /// 主动式「转发环」检测器 —— 纯值类型、确定性、内部不读时钟(时间戳一律由调用方传入)。
 ///
 /// 转发环:我们捕获一条连接 → 重定向到本地代理 → 代理又发起同一条连接 → 再次被我们捕获……如此往复。
@@ -50,5 +52,20 @@ public struct LoopDetector: Sendable {
 
         timestamps[signature] = window
         return false
+    }
+}
+
+extension LoopDetector {
+    /// 这条连接有没有可能绕圈:只有走代理、且第一跳可能在本机才会。
+    /// 被拦截的应用反复重试、远程代理下的高并发都不算。
+    public static func canLoop(rule: ProxyRuleDTO, route: ResolvedRoute) -> Bool {
+        guard rule == .proxied else { return false }
+        let firstHops: [ProxyServerDTO] = switch route {
+        case .direct, .unavailable: []
+        case .single(let server): [server]
+        case .chain(let servers): Array(servers.prefix(1))
+        case .failover(let servers), .loadBalance(let servers): servers
+        }
+        return firstHops.contains { LoopbackDetector.isLoopback(host: $0.host) }
     }
 }

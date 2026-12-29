@@ -5,10 +5,8 @@ import Foundation
 extension Reducer {
     static func reduceSettings(_ state: AppState, _ action: Action) -> (AppState, [Effect])? {
         switch action {
-        case .loopWarningRaised(let signature, let processID, let executablePath):
-            return loopWarningRaised(signature, processID: processID, executablePath: executablePath, state)
-        case .clearLoopExclusions:
-            return clearLoopExclusions(state)
+        case .loopWarningRaised(let signature):
+            return loopWarningRaised(signature, state)
         case .dismissLoopWarning:
             return dismissLoopWarning(state)
         case .dismissTunnelConflictWarning:
@@ -126,55 +124,31 @@ extension Reducer {
         return (state, [])
     }
 
-    /// 端口发现结果整体替换 `dynamicOriginExclusion`(环自愈的 `loopAutoExclusions` 独立保留,
-    /// 下发取并集)。未变化就不推(幂等守卫,同其它下发)。
+    /// 端口发现结果整体替换旧的;未变化就不推。
+    ///
+    /// 同一个本机端口上暂时没人监听时保留旧结果:代理多半正在重启,扩展要靠它认出「可能是刚重启的代理」,
+    /// 在重新识别之前先扣住,免得把代理自己的连接送回代理。
     static func proxyProcessIdentitiesResolved(
         _ discovery: OriginExclusionDiscovery, _ state: AppState
     ) -> (AppState, [Effect]) {
-        guard state.dynamicOriginExclusion != discovery else { return (state, []) }
+        let known = state.dynamicOriginExclusion
+        guard known != discovery else { return (state, []) }
+        if discovery.processes.isEmpty, let port = state.activeLocalProxyPort, known.processes.contains(where: { $0.port == port }) {
+            return (state, [])
+        }
         var state = state
-        // 之前的代理换了或退出了:凭它认出来的「同一家」不再算数。第一次查到代理时不清,那不是换。
-        if state.dynamicOriginExclusion != OriginExclusionDiscovery() { state.loopAutoExclusions = OriginExclusionDiscovery() }
         state.dynamicOriginExclusion = discovery
         return (state, [state.originExclusionsPush])
     }
 
-    /// 环检测自愈 + 告警:
-    /// 1. 把触发 flow 的来源进程双信号并进 `loopAutoExclusions` 并回推扩展——来源进程从此
-    ///    硬旁路,环当场断掉(对齐 Proxifier「检测到环 → 自动建该进程 Direct 置顶规则」)。
-    ///    已收录过则不重推(幂等)。自愈不受「忽略」影响:忽略只是不想再看见横幅。
-    /// 2. 弹告警条;用户已「忽略」过的 signature 不再重复弹(扩展侧检测器每次命中都会投递)。
-    static func loopWarningRaised(
-        _ signature: String, processID: ProcessID?, executablePath: String?, _ state: AppState
-    ) -> (AppState, [Effect]) {
+    /// 用户忽略过的不再弹(扩展每次发现都会投递)。
+    static func loopWarningRaised(_ signature: String, _ state: AppState) -> (AppState, [Effect]) {
+        guard !state.dismissedLoopSignatures.contains(signature) else { return (state, []) }
         var state = state
-        var effects: [Effect] = []
-
-        var exclusions = state.loopAutoExclusions
-        // a.out 一类无法区分软件的标识不进 identifier 集(会连坐所有未签名 CLI),只收路径信号。
-        if let processID, !OriginExclusionDiscovery.isAmbiguousIdentifier(processID.value) {
-            exclusions.identifiers.insert(processID.value)
-        }
-        if let executablePath { exclusions.executablePaths.insert(executablePath) }
-        if exclusions != state.loopAutoExclusions {
-            state.loopAutoExclusions = exclusions
-            effects.append(state.originExclusionsPush)
-        }
-
-        if !state.dismissedLoopSignatures.contains(signature) {
-            state.loopWarning = signature
-        }
-        return (state, effects)
+        state.loopWarning = signature
+        return (state, [])
     }
 
-    static func clearLoopExclusions(_ state: AppState) -> (AppState, [Effect]) {
-        guard state.loopAutoExclusions != OriginExclusionDiscovery() else { return (state, []) }
-        var state = state
-        state.loopAutoExclusions = OriginExclusionDiscovery()
-        return (state, [state.originExclusionsPush])
-    }
-
-    /// 关闭当前告警并记住它的 signature——同一问题不再打扰;重启后清零(运行时状态)。
     static func dismissLoopWarning(_ state: AppState) -> (AppState, [Effect]) {
         var state = state
         if let signature = state.loopWarning {

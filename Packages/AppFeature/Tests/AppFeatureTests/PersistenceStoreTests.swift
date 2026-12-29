@@ -117,7 +117,7 @@ struct PersistenceStoreTests {
         let loaded = await FilePersistenceStore(fileURL: url).load()
         #expect(loaded?.hasCompletedOnboarding == true)
         let state = (loaded?.restorationActions() ?? []).reduce(AppState()) { Reducer.reduce($0, $1).0 }
-        #expect(state.loopAutoExclusions == OriginExclusionDiscovery())
+        #expect(state.dynamicOriginExclusion == OriginExclusionDiscovery())
     }
 
     @Test("UDP 选项重启后还在", arguments: UDPPolicy.allCases)

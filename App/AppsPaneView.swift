@@ -89,18 +89,22 @@ struct AppsPaneView: View {
 
     /// 进程的 app 维度有效动作(含自动旁路层:被旁路 → .observe「放行」,同活动页);
     /// nil = 没有任何 host-agnostic 规则命中 → 默认直连。
-    private static func effectiveAction(_ process: MonitoredProcess, _ state: AppState) -> ProxyRule {
+    private static func effectiveAction(_ process: MonitoredProcess, _ state: AppState, ruled: Set<ProcessID>) -> ProxyRule {
         EffectiveAppRule.action(
             forProcess: process.id, executablePath: process.executablePath, rules: state.rules,
-            loopAutoExclusions: state.loopAutoExclusions, dynamicOriginExclusion: state.dynamicOriginExclusion
+            dynamicOriginExclusion: state.dynamicOriginExclusion, runsOtherWork: ruled.contains(process.id)
         ) ?? .direct
     }
 
     private static func rows(_ store: Store, _ period: UsagePeriod) -> [Row] {
         let state = store.state, usage = store.journal.usageByApp(in: period)
         let problems = AppDestination.problemCounts(in: state.connectionLog, since: problemWindowStart)
+        let ruled = EffectiveAppRule.programsFollowingRules(in: state.connectionLog)
         return state.processes.values.map {
-            Row(process: $0, usage: usage[$0.id] ?? TrafficUsage(), action: effectiveAction($0, state), problems: problems[$0.id] ?? 0)
+            Row(
+                process: $0, usage: usage[$0.id] ?? TrafficUsage(),
+                action: effectiveAction($0, state, ruled: ruled), problems: problems[$0.id] ?? 0
+            )
         }
         .sorted { lhs, rhs in
             if (lhs.problems > 0) != (rhs.problems > 0) { return lhs.problems > 0 }
@@ -159,7 +163,8 @@ struct AppsPaneView: View {
         // 配了代理时「走代理」展开成子菜单选具体上游。
         let servers = store.state.proxyServers.values.sorted { $0.host.localizedCompare($1.host) == .orderedAscending }
         // 选中的应用现在都是同一种走法时打勾。
-        let actions = Set(processes.map { effectiveAction($0, store.state) }), current = actions.count == 1 ? actions.first : nil
+        let ruled = EffectiveAppRule.programsFollowingRules(in: store.state.connectionLog)
+        let actions = Set(processes.map { effectiveAction($0, store.state, ruled: ruled) }), current = actions.count == 1 ? actions.first : nil
         let proxied = ActionMenuItem(route: .proxied, isOn: current == .proxied) { assign(.proxied) }
         if !servers.isEmpty {
             let choices = NSMenu()

@@ -26,48 +26,31 @@ extension ProxyExtensionProvider {
     /// handleNewFlow 必须**同步**决定接管与否(返回 Bool),不能 await actor。这是原 async effectiveRule
     /// 的同步镜像:用锁保护的快照(storedMatchRules / storedPerProcessRules / storedProxyConfig)做
     /// 完全相同的判定,结论分两种:
-    /// - `.bypass`:硬闸(自身来源 / 环旁路 / Apple 签名基础设施 / 回环 / 私网段 / 上游排除)命中,**或者**最终解出
+    /// - `.bypass`:硬闸(自身来源 / Apple 签名基础设施 / 回环 / 私网段 / 上游排除)命中,**或者**最终解出
     ///   的规则就是 `.direct`——一律不接管,让系统原生处理。
     /// - `.handle(rule)`:只有 `.proxied`/`.block` 才接管。
     ///
-    /// ⚠️ **`.direct` 曾经短暂改成"接管但自己直连"(想让"应用"页对任意进程展示速率),已回退**:
-    /// 真机验证发现本地代理软件(如 xray/yunti)在系统里往往不止一个进程——`sourceAppSigningIdentifier`
-    /// 报告的身份可能因进程而异(例:监听配置端口的那个报 `com.example.yunti`,能被
-    /// `LocalProxyOriginDiscovery` 正确排除;但它另一个做实际出站连接的进程却报成了完全不同的
-    /// `a.out`),现有的"来源进程自动排除"只精确匹配了前者。一旦 `.direct` 也被接管,这类没被
-    /// 排除到的第二个进程的**全部真实流量**都会被透明地二次转发进我们自己的 pump——不是死循环,
-    /// 但是会把用户已经在用的真实代理软件的全部流量套一层不必要的转发,增加真实的 CPU/延迟开销
-    /// (真机 15 分钟内 8892 条接管里 8781 条是这个进程)。
-    ///
-    /// **本轮补的修复**(不是再放开 `.direct`):`ownIdentifiers`/`ownExecutablePaths` 现在各自
-    /// 独立比对签名标识 + 可执行文件路径两路信号(见 `ProcessPathResolver`),覆盖住了上面那次
-    /// 回归里"签名标识因进程而异"的漏洞——但 `.direct` 本身是否要重新放开接管,还是留到下一轮
-    /// 真机验证过两路信号确实兜住了本地代理软件的所有进程之后再说。
+    /// 本机代理按进程识别(见 ``EngineKit/LocalProxyMatcher``),不按签名标识或路径:用同一个 node 跑的别的程序照常走规则。
     ///
     /// host/port 拿不到(极少数解析不出目的地)时跳过地址类判定,只按每进程规则。
     ///
     /// 判定原因会记进 `ExtDiag` 诊断日志(定位"用户配置不对 vs 根本没拦截到"用),
     /// 不参与任何业务逻辑分支。
     ///
-    /// `sourcePath`:`ProcessPathResolver` 从 flow 的 audit token 解出的可执行文件路径(可能为
-    /// nil,解不出就跳过路径维度的排除)——和 `sourceID`(签名标识)是两个独立信号,各判一次
-    /// `ProcessOriginExclusion.shouldBypass`,任一命中就 `.bypass`。见 `ownExecutablePaths`
-    /// 的类型注释:为什么需要这第二个信号。
-    ///
     /// `hostname`:flow 的 `remoteHostname`(app 用域名连时 NE 保留的原始主机名,可能为 nil)。
     /// 规则匹配与地址类硬闸对 hostname、endpoint host **两个候选各判一次,任一命中即命中**——
     /// 用户从连接现拼的规则记录的是当时观测到的字面 host(常是 IP),同一域名下次解析到另一个
     /// IP、或 NE 这次给的是域名,规则就"时灵时不灵";按两路候选匹配后,域名规则和 IP 规则都稳定生效。
     func effectiveRuleSync(
-        sourceID: String, lineage: [ProcessAncestry.Member], host: String?, hostname: String?, port: UInt16?
+        _ source: FlowSource, host: String?, hostname: String?, port: UInt16?
     ) -> FlowVerdict {
         let verdict = resolveDecision(
-            sourceID: sourceID, lineage: lineage, host: host, hostname: hostname, port: port
+            source, host: host, hostname: hostname, port: port
         )
         // 每条 flow 的判定都记一笔(不只是被接管的)——如果这里连日志都没有,说明 handleNewFlow
         // 根本没被 NE 调用;如果有但全是 bypass,说明拦截到了但规则/排除判定把它放行了。
         ExtDiag.log(
-            "handleNewTCPFlow src=\(sourceID) path=\(lineage.first?.path ?? "-") port=\(port?.description ?? "-") decision=\(verdict.log)"
+            "handleNewTCPFlow src=\(source.id) path=\(source.lineage.first?.path ?? "-") port=\(port?.description ?? "-") decision=\(verdict.log)"
         )
         return verdict
     }
@@ -80,22 +63,17 @@ extension ProxyExtensionProvider {
     }
 
     private func resolveDecision(
-        sourceID: String, lineage: [ProcessAncestry.Member], host: String?, hostname: String?, port: UInt16?
+        _ source: FlowSource, host: String?, hostname: String?, port: UInt16?
     ) -> FlowVerdict {
-        let sourcePath = lineage.first?.path
+        let sourceID = source.id, lineage = source.lineage, sourcePath = lineage.first?.path
         let candidates = hostCandidates(host: host, hostname: hostname)
         // ① 自身组件硬 bypass(接管自己必然自套死循环)。
         if let reason = selfBypassReason(sourceID: sourceID, sourcePath: sourcePath) {
             return FlowVerdict(.bypass, reason)
         }
-        // ② 完全旁路档(环检测自愈加入的进程):数据通路彻底不接管——环命中过,说明对它
-        //    直连接管也不安全(或识别有漏),降到最保守,当场断环并保持断开。
-        if isHardBypassOrigin(sourceID: sourceID, sourcePath: sourcePath) {
-            return FlowVerdict(.bypass, "bypass:loop-hard-bypass", .loopBypass)
-        }
         // ③ Apple 签名/公证基础设施域名硬闸(内置,先于用户规则):codesign 时间戳/OCSP/CRL/
         //    公证 API 走了抖动代理会直接打断 archive/notarize(实证 "A timestamp was expected
-        //    but was not found" 复发三次)。与 ①② 同级的「强制直连」——用户写了 *.apple.com
+        //    but was not found" 复发三次)。与 ① 同级的「强制直连」——用户写了 *.apple.com
         //    走代理也不影响这几个域名;精确匹配语义与列表见 EngineKit.AppleInfrastructureExclusion。
         if candidates.contains(where: { AppleInfrastructureExclusion.isAppleInfrastructure(host: $0) }) {
             return FlowVerdict(.bypass, "bypass:apple-infra", .appleInfrastructure)
@@ -120,7 +98,7 @@ extension ProxyExtensionProvider {
         //    把全系统代理吞吐翻倍过一遍扩展进程(0.2.12/0.2.24/0.2.30 三次同根因事故都是这个;
         //    Proxifier 能显示 xray「Direct」是注入式拦截、Direct 零开销,与我们重写字节的语义不同)。
         //    可见性用零开销的观测通道拿,字节吞吐去「应用」表看聚合统计。
-        if isLocalProxyOrigin(sourceID: sourceID, sourcePath: sourcePath) {
+        if source.proxy == .proxy {
             return FlowVerdict(.observe, "observe:local-proxy-origin", .localProxy)
         }
         // ⑥ 解出动作:细粒度规则表(首个命中)优先于每进程规则;都没有 → 默认 .direct(策略 A:
@@ -133,8 +111,13 @@ extension ProxyExtensionProvider {
             return FlowVerdict(.observe, "observe:\(ruleSource)", resolved.insight)
         case .direct, .proxied, .block:
             // 规则指定的上游 server 只对 .proxied 有意义;其余动作忽略。
-            return FlowVerdict(.handle(action, proxyServerID: action == .proxied ? resolved.serverID : nil),
-                               "handle:\(ruleSource)(\(action))", resolved.insight)
+            var verdict = FlowVerdict(.handle(action, proxyServerID: action == .proxied ? resolved.serverID : nil),
+                                      "handle:\(ruleSource)(\(action))", resolved.insight)
+            // 只有要送进本机代理时才可能绕圈;直连、拦截、走远程代理的照常。
+            verdict.isUnidentified = source.proxy == .unidentified && LoopDetector.canLoop(
+                rule: action, route: resolvedRoute(rule: action, proxyServerID: resolved.serverID)
+            )
+            return verdict
         }
     }
 
@@ -199,28 +182,15 @@ extension ProxyExtensionProvider {
         return ResolvedAction(rule: .direct, serverID: nil, source: "default", insight: .init(decision: .defaultDirect))
     }
 
-    /// 来源是不是 app 动态查到的本地代理进程(签名标识或可执行文件路径任一命中,直连档)。
-    private func isLocalProxyOrigin(sourceID: String, sourcePath: String?) -> Bool {
-        if ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourceID, ownIdentifiers: localProxyIdentifiers) {
-            return true
-        }
-        if let sourcePath,
-           ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourcePath, ownIdentifiers: localProxyExecutablePaths) {
-            return true
-        }
-        return false
-    }
-
-    /// 来源是不是环检测自愈加入的完全旁路进程(签名标识或可执行文件路径任一命中,旁路档)。
-    private func isHardBypassOrigin(sourceID: String, sourcePath: String?) -> Bool {
-        if ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourceID, ownIdentifiers: hardBypassIdentifiers) {
-            return true
-        }
-        if let sourcePath,
-           ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourcePath, ownIdentifiers: hardBypassPaths) {
-            return true
-        }
-        return false
+    /// 这条连接是不是本机代理自己发出来的。没有本机代理时不查系统。
+    func proxyOrigin(of metaData: NEFlowMetaData, lineage: [ProcessAncestry.Member]) -> LocalProxyMatcher.Verdict {
+        let proxies = localProxies
+        guard !proxies.isEmpty else { return .other }
+        let pid = metaData.sourceAppAuditToken.flatMap(ProcessPathResolver.pid(fromAuditToken:))
+        return LocalProxyMatcher.judge(
+            pid.map(ProcessFamily.sample(pid:)), executablePath: lineage.first?.path, proxies: proxies,
+            startTime: ProcessFamily.startTime(ofPid:)
+        )
     }
 
     /// 观测(B):不接管数据通路,只投一条连接事件(0 字节),让它以"观测"胶囊出现在活动栏。
@@ -320,49 +290,6 @@ extension ProxyExtensionProvider {
         return ProxyRouteResolver.resolve(
             mode: routingMode, servers: servers, activeServerID: config?.activeServerID
         )
-    }
-
-    /// 「来源即上游」主动环判定的编排(判定本体是 EngineKit 的纯值 ``SelfForwardLoopDetector``):
-    /// 本条 flow 的来源进程与「即将拨号的本机上游端口的监听进程」是同一个软件
-    /// ⇒ 把它转发给上游就是转发回它自己,按定义成环——单条 flow 即报,零阈值,微信式高并发天然
-    /// 免疫(来源与监听者无亲缘)。监听者解析(全进程表遍历,毫秒级)异步跑、TTL 缓存回灌,
-    /// 不进转发热路径;缓存冷/解析失败 fail-open,由速率检测器(LoopDetector)兜底。
-    /// 命中经既有 loopDetected 通道交 app 自愈(硬旁路),扩展侧不当场改路由——
-    /// 「接管+强制直连」曾在 0.2.30 引入第四次同根因故障后回退(a1655c5),不重蹈。
-    func evaluateSelfForwardLoop(origin: FlowOrigin, signature: String) {
-        guard origin.rule == .proxied else { return }
-        let ports = SelfForwardLoopDetector.localCandidatePorts(
-            of: resolvedRoute(rule: origin.rule, proxyServerID: origin.proxyServerID)
-        )
-        guard !ports.isEmpty else { return }
-        let flowFamily = origin.pid.flatMap(ListeningProcessFamilyResolver.family(ofPid:))
-        let now = Date().timeIntervalSince1970
-        let verdict = configLock.withLock {
-            storedSelfForwardDetector.evaluate(flowFamily: flowFamily, localCandidatePorts: ports, now: now)
-        }
-        for port in verdict.portsToResolve {
-            Task(priority: .utility) { [weak self] in
-                let listener = ListeningProcessFamilyResolver.listenerFamily(forPort: port)
-                guard let self else { return }
-                self.configLock.withLock {
-                    self.storedSelfForwardDetector.storeListener(
-                        listener, forPort: port, now: Date().timeIntervalSince1970
-                    )
-                }
-            }
-        }
-        guard verdict.isLoop else { return }
-        let sourceKey = origin.executablePath ?? origin.processID.value
-        let shouldReport = configLock.withLock {
-            storedSelfForwardDetector.shouldReport(sourceKey: sourceKey, now: now)
-        }
-        guard shouldReport, let transport else { return }
-        ExtDiag.log("selfForwardLoop detected: source=\(sourceKey)")
-        Task {
-            await transport.deliver(.loopDetected(
-                signature: signature, processID: origin.processID, executablePath: origin.executablePath
-            ))
-        }
     }
 
     /// 路由 → 上游标签的(内容, 模式)。内容语言中立(host:port 或 `A → B`),模式前缀由 app 本地化。

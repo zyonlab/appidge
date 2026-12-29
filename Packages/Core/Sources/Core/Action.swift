@@ -55,12 +55,8 @@ public enum Action: Sendable, Equatable {
     case agentCheckFinished(id: String)
     /// 扩展迟迟没回(旧版本不认识这个请求)。`startedAt` 认准是哪一次排查。
     case appCheckTimedOut(startedAt: Date)
-    /// 扩展主动检测到疑似转发环(signature = 命中目标;processID/executablePath = 触发那条 flow
-    /// 的来源双信号,解析不出为 nil)。reducer 据此把来源进程**自动加入旁路排除**并回推扩展
-    /// (对齐 Proxifier 的 loop 自愈:检测到环即自动建「该进程 → Direct」),并弹告警条。
-    case loopWarningRaised(signature: String, processID: ProcessID?, executablePath: String?)
-    /// 用户在设置里移除自动直连的程序;真的在绕圈的会马上被重新认出来。
-    case clearLoopExclusions
+    /// 扩展怀疑有连接在绕圈(短时间内太密集)。只提醒,不改任何应用的走向。
+    case loopWarningRaised(signature: String)
     /// 用户关闭环告警。
     case dismissLoopWarning
     /// 用户忽略 TUN 冲突警示——记下**当前**警示的接口名(见 `dismissedTunnelInterfaces`),

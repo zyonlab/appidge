@@ -693,8 +693,8 @@
 		4AB0DF2E8F4BBDB3424B6242 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPIDGE_EXT_BUILD_NUMBER = 95;
-				APPIDGE_EXT_MARKETING_VERSION = 0.2.45;
+				APPIDGE_EXT_BUILD_NUMBER = 96;
+				APPIDGE_EXT_MARKETING_VERSION = 0.2.46;
 				ARCHS = arm64;
 				CODE_SIGN_ENTITLEMENTS = Extension/Extension.entitlements;
 				CODE_SIGN_IDENTITY = "Developer ID Application";
@@ -810,8 +810,8 @@
 		8FF94AED94FB3A3E8AC22C4F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APPIDGE_EXT_BUILD_NUMBER = 95;
-				APPIDGE_EXT_MARKETING_VERSION = 0.2.45;
+				APPIDGE_EXT_BUILD_NUMBER = 96;
+				APPIDGE_EXT_MARKETING_VERSION = 0.2.46;
 				ARCHS = arm64;
 				CODE_SIGN_ENTITLEMENTS = Extension/Extension.entitlements;
 				CODE_SIGN_IDENTITY = "Developer ID Application";

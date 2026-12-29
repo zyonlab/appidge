@@ -204,10 +204,9 @@ struct RulesEditorPaneView: View {
 
     // MARK: 自动旁路
 
-    /// 系统自动维护、排在规则表之前的旁路来源(回环自愈 + 本地代理发现)。
+    /// 正在监听本机代理端口的程序。
     private var bypassed: [String] {
-        let direct = store.state.dynamicOriginExclusion, loop = store.state.loopAutoExclusions
-        return direct.identifiers.union(direct.executablePaths).union(loop.identifiers).union(loop.executablePaths).sorted()
+        Set(store.state.dynamicOriginExclusion.processes.map { $0.executablePath ?? $0.name }).sorted()
     }
 
     private var bypassNote: some View {
@@ -276,7 +275,7 @@ private struct RuleTrialStrip: View {
             let path = KnownApp.find(app, state)?.path
             if EffectiveAppRule.action(
                 forProcess: ProcessID(app), executablePath: path, rules: [],
-                loopAutoExclusions: state.loopAutoExclusions, dynamicOriginExclusion: state.dynamicOriginExclusion
+                dynamicOriginExclusion: state.dynamicOriginExclusion
             ) == .observe {
                 RouteChip(rule: .observe, isShort: true)
                 Text("本地代理进程，自动旁路")

@@ -152,9 +152,7 @@ struct ExtensionMessageHandlingTests {
         let actions = ExtensionMessageHandling.actions(for: .loopDetected(
             signature: "10.0.0.1:1080", processID: ProcessIdentifierDTO("a.out"), executablePath: "/opt/xray"
         ))
-        #expect(actions == [.loopWarningRaised(
-            signature: "10.0.0.1:1080", processID: Core.ProcessID("a.out"), executablePath: "/opt/xray"
-        )])
+        #expect(actions == [.loopWarningRaised(signature: "10.0.0.1:1080")])
     }
 
     @Test("短时间大量连接只提醒:正常应用(Claude Code)的突发连接绝不能让它改成直连")
@@ -167,7 +165,7 @@ struct ExtensionMessageHandlingTests {
             (state, effects) = Reducer.reduce(state, action)
             #expect(effects.isEmpty)
         }
-        #expect(state.loopAutoExclusions == OriginExclusionDiscovery())
+        #expect(state.dynamicOriginExclusion == OriginExclusionDiscovery())
         #expect(state.loopWarning == "claude → api.anthropic.com:443")
     }
 

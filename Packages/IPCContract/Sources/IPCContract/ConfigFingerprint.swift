@@ -11,7 +11,7 @@ import CryptoKit
 /// 时序,把不变量升级为「两侧不一致的状态最多存活一个上报周期」。
 ///
 /// 规范化规则:
-/// - 排除名单四个数组、`servers`、`assignments` 是**集合语义**(到达顺序无关)→ 排序后编码;
+/// - 排除名单各数组、`servers`、`assignments` 是**集合语义**(到达顺序无关)→ 排序后编码;
 /// - `matchRules` 顺序**就是语义**(首个命中生效)→ 原序编码;
 /// - 扩展侧「从未收到代理配置」(nil) 等价于空配置(首推前对账不误报方向);
 /// - 编码用 JSONEncoder + `.sortedKeys`(键序确定);无浮点字段,跨进程字节确定。
@@ -50,6 +50,7 @@ public enum ConfigFingerprint {
         let config = input.proxyConfig ?? ProxyConfigMessage(servers: [], activeServerID: nil)
         let canonical = Canonical(
             exclusions: ProcessOriginExclusionMessage(
+                processes: exclusions.processes.sorted { ($0.port, $0.pid) < ($1.port, $1.pid) },
                 identifiers: exclusions.identifiers.sorted(),
                 executablePaths: exclusions.executablePaths.sorted(),
                 hardBypassIdentifiers: exclusions.hardBypassIdentifiers.sorted(),

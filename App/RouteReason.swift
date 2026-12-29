@@ -8,7 +8,7 @@ enum RouteReason {
     /// 显示的不同(拿不到当时快照,只能用当前规则反推)。都推不出时返回 nil(不臆测)。
     ///
     /// 推导顺序刻意与扩展 `effectiveRule` 的真实优先级一致(见 `EngineKit.ProcessOriginExclusion`
-    /// 的接线注释:回环/上游排除 → 来源进程排除 → 每进程规则表):先看两档来源排除,再看用户规则表,
+    /// 的接线注释:回环/上游排除 → 来源进程排除 → 每进程规则表):先看来源排除,再看用户规则表,
     /// 最后回落默认直连。规则匹配用 ``RuleInspection``(扩展侧匹配器的 Core 镜像)。
     ///
     /// 新扩展会直接说出依据,那时不用反推。
@@ -19,20 +19,16 @@ enum RouteReason {
         let identifier = entry.processID.value
         let path = state.catalog[entry.processID]?.executablePath
 
-        // 1) 环自愈完全旁路(最保守,扩展里最先判)。
-        if isExcludedOrigin(identifier: identifier, path: path, by: state.loopAutoExclusions) {
-            return String(localized: "自动 · 回环旁路")
-        }
-        // 2) 本地代理来源强制直连。
+        // 1) 本地代理来源强制直连。
         if isExcludedOrigin(identifier: identifier, path: path, by: state.dynamicOriginExclusion) {
             return String(localized: "自动 · 本地代理直连")
         }
-        // 3) 用户规则表:进程 × 主机 × 端口首个命中的**启用**规则(停用的从不下发,故跳过)。
+        // 2) 用户规则表:进程 × 主机 × 端口首个命中的**启用**规则(停用的从不下发,故跳过)。
         // 静态部分(「命中规则」/「任意端口」)走 String Catalog;模式串是动态数据,以插值 %@ 传入。
         if let index = RuleInspection.firstMatch(app: identifier, launchers: entry.launchers ?? [], host: entry.host, port: entry.port, in: state.rules) {
             return ruleText(state.rules[index], state)
         }
-        // 4) 规则表不命中、实际又走了直连 → 默认直连。
+        // 3) 规则表不命中、实际又走了直连 → 默认直连。
         if entry.rule == .direct {
             return String(localized: "默认直连")
         }

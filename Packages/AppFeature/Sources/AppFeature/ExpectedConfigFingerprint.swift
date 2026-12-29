@@ -29,8 +29,8 @@ public enum ExpectedConfigFingerprint {
         _ effect: Core.Effect, into input: inout ConfigFingerprint.Input, hostAppBundlePath: String?
     ) {
         switch effect {
-        case .applyProcessOriginExclusions(let direct, let hardBypass):
-            input.exclusions = exclusionsDTO(direct: direct, hardBypass: hardBypass, hostAppBundlePath: hostAppBundlePath)
+        case .applyProcessOriginExclusions(let found):
+            input.exclusions = exclusionsDTO(found, hostAppBundlePath: hostAppBundlePath)
         case .applyProxyConfig(let servers, let activeID):
             input.proxyConfig = proxyConfigDTO(servers: servers, activeID: activeID)
         case .applyRoutingMode(let mode):
@@ -50,11 +50,9 @@ public enum ExpectedConfigFingerprint {
     // 兜底回落空形态——两侧同为空仍相等,单侧异常必失配 → resync,方向安全)。
 
     private static func exclusionsDTO(
-        direct: Core.OriginExclusionDiscovery, hardBypass: Core.OriginExclusionDiscovery, hostAppBundlePath: String?
+        _ found: Core.OriginExclusionDiscovery, hostAppBundlePath: String?
     ) -> ProcessOriginExclusionMessage {
-        let message = ProxyConfigMapping.processOriginExclusionsMessage(
-            direct: direct, hardBypass: hardBypass, hostAppBundlePath: hostAppBundlePath
-        )
+        let message = ProxyConfigMapping.processOriginExclusionsMessage(found, hostAppBundlePath: hostAppBundlePath)
         if case .applyProcessOriginExclusions(let dto) = message { return dto }
         return ProcessOriginExclusionMessage(identifiers: [])
     }

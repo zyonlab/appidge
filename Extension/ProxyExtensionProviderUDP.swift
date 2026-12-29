@@ -39,10 +39,9 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
         let sourceID = flow.metaData.sourceAppSigningIdentifier
         let lineage = ProcessPathResolver.members(from: flow.metaData.sourceAppAuditToken)
         let sourcePath = lineage.first?.path
-        // 路径维度的来源排除先判(和 TCP 侧的 effectiveRuleSync 对称)——UDPFlowPolicy.disposition
-        // 内部只判了签名标识那一路,这里补第二路信号。
-        if let sourcePath, ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourcePath, ownIdentifiers: ownExecutablePaths) {
-            ExtDiag.log("blockOrAllowUDPFlow src=\(sourceID) path=\(sourcePath) decision=bypass:own-path")
+        let proxyOrigin = proxyOrigin(of: flow.metaData, lineage: lineage)
+        if proxyOrigin == .proxy || ProcessOriginExclusion.shouldBypass(sourceIdentifier: sourcePath, ownIdentifiers: selfExecutablePaths) {
+            ExtDiag.log("blockOrAllowUDPFlow src=\(sourceID) path=\(sourcePath ?? "-") decision=bypass:own-process")
             return false
         }
         let hostPort = remoteEndpoint.flatMap(ProxyDialer.hostPort(from:))
@@ -65,17 +64,14 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
         let active = proxyConfig?.activeServer
         let disposition = UDPFlowPolicy.disposition(
             sourceIdentifier: sourceID, launchers: lineage.launchers,
-            ownIdentifiers: ownIdentifiers,
+            ownIdentifiers: selfIdentifiers,
             matchRules: matchRules,
             perProcessRule: perProcessRules[sourceID],
             udpPolicy: udpPolicy,
             upstreamIsSOCKS5: active?.kind == .socks5,
             host: hostPort?.0, hostname: flow.remoteHostname, port: hostPort?.1
         )
-        ExtDiag.log(
-            "blockOrAllowUDPFlow src=\(sourceID) path=\(sourcePath ?? "-") "
-            + "port=\(hostPort.map { "\($0.1)" } ?? "-") disposition=\(disposition)"
-        )
+        ExtDiag.log("blockOrAllowUDPFlow src=\(sourceID) path=\(sourcePath ?? "-") port=\(hostPort.map { "\($0.1)" } ?? "-") disposition=\(disposition)")
         guard disposition != .allowDirect else { return false } // 不接管,UDP 原生直连。
         let origin = UDPRelayOrigin(
             processID: ProcessIdentifierDTO(sourceID),
@@ -87,7 +83,9 @@ extension ProxyExtensionProvider: NEAppProxyUDPFlowHandling {
                 host: hostPort?.0, hostname: flow.remoteHostname, port: hostPort?.1
             )
         )
-        return disposition == .proxy ? startProxiedUDPRelay(flow: flow, active: active, origin: origin) : drop(flow, origin)
+        // 可能是刚重启的本机代理:认出来之前不能送进代理,应用会重试。
+        let mayLoop = proxyOrigin == .unidentified && active.map { LoopDetector.canLoop(rule: .proxied, route: .single($0)) } == true
+        return disposition == .proxy && !mayLoop ? startProxiedUDPRelay(flow: flow, active: active, origin: origin) : drop(flow, origin)
     }
 
     /// 接管后不转发(止漏),并让这条连接在活动页可见。

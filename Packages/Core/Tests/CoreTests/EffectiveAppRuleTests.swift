@@ -17,13 +17,12 @@ struct EffectiveAppRuleTests {
         )
     }
 
-    @Test("自动旁路进程 → 放行(与活动页一致):回环自愈档按可执行文件路径命中,规则表被短路")
-    func loopExcludedProcessShowsObserve() {
+    @Test("本机代理 → 放行(与活动页一致):按可执行文件路径命中,规则表被短路")
+    func proxyPathShowsObserve() {
         let action = EffectiveAppRule.action(
             forProcess: ProcessID("a.out"), executablePath: "/opt/xray",
             rules: [rule("*", .proxied)],
-            loopAutoExclusions: OriginExclusionDiscovery(executablePaths: ["/opt/xray"]),
-            dynamicOriginExclusion: OriginExclusionDiscovery()
+            dynamicOriginExclusion: OriginExclusionDiscovery(executablePaths: ["/opt/xray"])
         )
         #expect(action == .observe)
     }
@@ -33,10 +32,26 @@ struct EffectiveAppRuleTests {
         let action = EffectiveAppRule.action(
             forProcess: ProcessID("com.example.yunti"), executablePath: nil,
             rules: [rule("*", .proxied)],
-            loopAutoExclusions: OriginExclusionDiscovery(),
             dynamicOriginExclusion: OriginExclusionDiscovery(identifiers: ["com.example.yunti"])
         )
         #expect(action == .observe)
+    }
+
+    @Test("代理是用 node 跑的,同时还有别的 node 在走规则 → 显示规则的结果,不显示放行")
+    func sharedProgramShowsRule() {
+        func entry(_ id: String, _ decision: DecisionSource) -> ConnectionLogEntry {
+            ConnectionLogEntry(
+                id: id, processID: ProcessID(id), host: "example.com", port: 443, rule: .proxied, proxyKind: nil, phase: .closed,
+                bytesUp: 0, bytesDown: 0, openedAt: .distantPast, insight: ConnectionInsight(decision: decision)
+            )
+        }
+        let ruled = EffectiveAppRule.programsFollowingRules(in: [entry("node", .localProxy), entry("node", .matchRule), entry("xray", .localProxy)])
+        #expect(ruled == [ProcessID("node")])
+        let action = EffectiveAppRule.action(
+            forProcess: ProcessID("node"), executablePath: "/opt/node", rules: [rule("*", .proxied)],
+            dynamicOriginExclusion: OriginExclusionDiscovery(executablePaths: ["/opt/node"]), runsOtherWork: true
+        )
+        #expect(action == .proxied)
     }
 
     @Test("不在任何排除集 → 照常回落规则表推导")
@@ -44,7 +59,6 @@ struct EffectiveAppRuleTests {
         let action = EffectiveAppRule.action(
             forProcess: app, executablePath: "/Applications/App.app/Contents/MacOS/App",
             rules: [rule("*", .proxied)],
-            loopAutoExclusions: OriginExclusionDiscovery(executablePaths: ["/opt/xray"]),
             dynamicOriginExclusion: OriginExclusionDiscovery(identifiers: ["com.example.yunti"])
         )
         #expect(action == .proxied)
@@ -55,7 +69,6 @@ struct EffectiveAppRuleTests {
         let action = EffectiveAppRule.action(
             forProcess: app, executablePath: nil,
             rules: [],
-            loopAutoExclusions: OriginExclusionDiscovery(),
             dynamicOriginExclusion: OriginExclusionDiscovery()
         )
         #expect(action == nil)

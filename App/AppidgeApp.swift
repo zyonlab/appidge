@@ -300,6 +300,7 @@ struct AppidgeApp: App {
                 }
                 store.onAction = { action in
                     ProxyWatcher.shared.note(action)
+                    if case .proxyProcessIdentitiesResolved = action { LocalProxyFollower.shared.update(store) }
                     ActivityNotes.record(action, in: store)
                     if case .connectionEventsReceived(let entries) = action { SignerInspector.shared.note(entries, in: store) }
                     // 总流量平时只在切走 / 退出时存;隔 5 分钟也存一次,强杀最多丢这一段。
@@ -714,13 +715,9 @@ struct AppidgeApp: App {
             return [.clearHistory]
         case .applyUDPPolicy(let policy):
             return [ProxyConfigMapping.udpPolicyMessage(policy)]
-        case .applyProcessOriginExclusions(let direct, let hardBypass):
+        case .applyProcessOriginExclusions(let found):
             let hostBundle = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
-            return [ProxyConfigMapping.processOriginExclusionsMessage(
-                direct: direct,
-                hardBypass: hardBypass,
-                hostAppBundlePath: hostBundle
-            )]
+            return [ProxyConfigMapping.processOriginExclusionsMessage(found, hostAppBundlePath: hostBundle)]
         case .checkTarget(let check):
             return [check.requestMessage]
         default:

@@ -16,10 +16,7 @@ import Core
 /// - **本机回环判定只做字面量精确匹配**(`127.0.0.1`/`::1`/`localhost`),不做完整
 ///   CIDR/私网段判定——那是 `EngineKit` 里另一支正交的地址判定(``UpstreamExclusion`` 一类)
 ///   的职责,这里不重复造轮子。
-/// - **resolver 返回 nil(查不到监听者/进程未签名且拿不到路径)→ 视为「本轮没发现」,返回空结果**,
-///   不是把上一轮的结果原样保留下去——「变化才要不要重新下发」这层幂等已经在
-///   `Reducer.reduce` 里对 `dynamicOriginExclusion` 做了差分守卫
-///   (见 `case .proxyProcessIdentitiesResolved`),这里没必要重复维护「记住上次结果」的状态。
+/// - **没人监听 → 空结果**。代理可能只是在重启,旧结果留不留由 `Reducer` 决定。
 public enum LocalProxyOriginDiscovery {
 
     /// 视为「指向本机」的 host 字面量;精确匹配,大小写敏感(配置里这几个写法本就是规范形态)。
@@ -44,17 +41,12 @@ public enum LocalProxyOriginDiscovery {
             return Core.OriginExclusionDiscovery()
         }
 
-        guard let identity = await resolver.identity(forListeningPort: activeServer.port) else {
-            return Core.OriginExclusionDiscovery()
-        }
-
-        // `a.out` 一类无法区分软件的标识不进 identifier 集(会连坐所有未签名 CLI,
-        // 见 `OriginExclusionDiscovery.isAmbiguousIdentifier`),路径信号照常保留。
-        let identifier = identity.signingIdentifier
-            .flatMap { Core.OriginExclusionDiscovery.isAmbiguousIdentifier($0) ? nil : $0 }
+        let found = await resolver.identities(forListeningPort: activeServer.port)
+        // `a.out` 一类无法区分软件的标识不收(见 `OriginExclusionDiscovery.isAmbiguousIdentifier`)。
         return Core.OriginExclusionDiscovery(
-            identifiers: identifier.map { [$0] } ?? [],
-            executablePaths: identity.executablePath.map { [$0] } ?? []
+            identifiers: Set(found.compactMap(\.signingIdentifier).filter { !Core.OriginExclusionDiscovery.isAmbiguousIdentifier($0) }),
+            executablePaths: Set(found.compactMap(\.process.executablePath)),
+            processes: Set(found.map(\.process))
         )
     }
 }

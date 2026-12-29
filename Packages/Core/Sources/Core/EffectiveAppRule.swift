@@ -19,24 +19,21 @@ public enum EffectiveAppRule {
         return nil
     }
 
-    /// 含**自动旁路层**的完整推导:回环自愈(`loopAutoExclusions`)或本地代理发现
-    /// (`dynamicOriginExclusion`)命中的进程返回 `.observe`(UI 显示「放行」,与活动页一致)——
-    /// 扩展的真实判定里这两档排在规则表**之前**,被自动旁路的进程绝不走代理,规则表对它不生效;
-    /// 若这里只查规则表,catch-all「* → 代理」会把 xray/yunti 显示成「代理」(真机反馈实锤的误导)。
-    /// 命中判定镜像扩展侧 `ProcessOriginExclusion.shouldBypass` 的两路信号:签名标识精确命中
-    /// (集合建时已滤掉 `a.out` 歧义标识)或可执行文件路径精确命中,任一即算。
-    /// 都不命中时回落纯规则表推导(nil 含义不变 = 默认直连)。
+    /// 含本机代理的完整推导:代理程序自己的连接不受规则影响,返回 `.observe`(界面显示「放行」)。
+    ///
+    /// 代理按进程识别,而这里一行是一个程序。`runsOtherWork` = 同一个程序还有别的进程在正常走规则
+    /// (例如除了代理,还开着别的 node),这时显示规则的结果,不能让人以为它们都直连。
     public static func action(
-        forProcess id: ProcessID, executablePath: String?,
-        rules: [ProxyMatchRule],
-        loopAutoExclusions: OriginExclusionDiscovery,
-        dynamicOriginExclusion: OriginExclusionDiscovery
+        forProcess id: ProcessID, executablePath: String?, rules: [ProxyMatchRule],
+        dynamicOriginExclusion: OriginExclusionDiscovery, runsOtherWork: Bool = false
     ) -> ProxyRule? {
-        if isExcluded(id: id, path: executablePath, by: loopAutoExclusions)
-            || isExcluded(id: id, path: executablePath, by: dynamicOriginExclusion) {
-            return .observe
-        }
+        if !runsOtherWork, isExcluded(id: id, path: executablePath, by: dynamicOriginExclusion) { return .observe }
         return action(forProcess: id, rules: rules)
+    }
+
+    /// 最近有连接是按规则走的程序。
+    public static func programsFollowingRules(in log: some Sequence<ConnectionLogEntry>) -> Set<ProcessID> {
+        Set(log.lazy.filter { [.matchRule, .processRule, .defaultDirect].contains($0.insight?.decision) }.map(\.processID))
     }
 
     private static func isExcluded(

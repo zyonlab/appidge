@@ -43,9 +43,9 @@ struct MatchRuleReducerTests {
 
     @Test("removeMatchRule for an app-derived rule resets the process route to .direct (no resurrection on restore)")
     func removeDerivedRuleResetsProcessRoute() {
-        let pid = ProcessID("com.example.yunti")
+        let pid = ProcessID("com.example.myproxy")
         var (state, _) = Reducer.reduce(
-            AppState(), .processDiscovered(id: pid, displayName: "云梯", executablePath: "/x")
+            AppState(), .processDiscovered(id: pid, displayName: "示例代理", executablePath: "/x")
         )
         // 应用页设「走代理」= assignRule:设 process.rule + 派生 id="process:<pid>" 的规则。
         (state, _) = Reducer.reduce(state, .assignRule(processID: pid, rule: .proxied))

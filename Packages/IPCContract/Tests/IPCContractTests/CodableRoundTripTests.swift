@@ -231,7 +231,7 @@ struct CodableRoundTripTests {
     @Test("ProcessOriginExclusionMessage carries executablePaths alongside identifiers — 第二排除信号")
     func processOriginExclusionMessageWithPathsRoundTrip() throws {
         let message = ProcessOriginExclusionMessage(
-            identifiers: ["com.example.yunti"],
+            identifiers: ["com.example.myproxy"],
             executablePaths: ["/usr/local/bin/xray", "/usr/local/bin/xray-helper"],
             hostAppBundlePath: "/Applications/appidge.app"
         )

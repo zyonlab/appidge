@@ -5,9 +5,9 @@ import Foundation
 /// 从 `NEFlowMetaData.sourceAppAuditToken` 解出真实 PID,再用 `proc_pidpath` 查它的可执行文件
 /// 路径——`sourceAppSigningIdentifier`(签名标识)之外的第二个来源身份信号。
 ///
-/// 为什么需要它:未签名/ad-hoc 签名的本地代理软件(如 xray/yunti)常常不止一个进程,
+/// 为什么需要它:未签名/ad-hoc 签名的本地代理软件(如 xray/myproxy)常常不止一个进程,
 /// `sourceAppSigningIdentifier` 对同一个软件的不同进程可能不一致(真机验证实测:监听配置端口的
-/// 那个报 `com.example.yunti`,它另一个做实际出站连接的进程却报成 `a.out`)——单靠签名标识
+/// 那个报 `com.example.myproxy`,它另一个做实际出站连接的进程却报成 `a.out`)——单靠签名标识
 /// 排除只精确匹配了其中一个,见 PROGRESS.md 记录的那次真实回归。可执行文件路径更稳:同一个软件
 /// 安装的多个进程通常共享同一个(或高度相关的)可执行文件。这个技巧照抄自开源的 Proxifier 替代品
 /// ProxyBridge(github.com/InterceptSuite/ProxyBridge,`AppProxyProvider.swift`)。
@@ -37,7 +37,7 @@ enum ProcessPathResolver {
     }
 
     /// 从可执行文件路径取最后一段路径分量,作为人类可读的进程名——比如
-    /// `/Users/admin/.yunti/xray-core/xray` → `xray`,比未签名进程的 `sourceAppSigningIdentifier`
+    /// `/Users/me/.myproxy/xray-core/xray` → `xray`,比未签名进程的 `sourceAppSigningIdentifier`
     /// (常是无意义的 `a.out`)可读得多。路径为空/解不出最后一段时返回 nil。
     static func displayName(fromExecutablePath path: String) -> String? {
         let name = (path as NSString).lastPathComponent

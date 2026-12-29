@@ -196,7 +196,7 @@ struct AppidgeApp: App {
         AppTermination.quiesceTransport = { transport.quiesceForTermination() }
         let connectionLogFileStore = ConnectionLogFileStore()
         self.connectionLogFileStore = connectionLogFileStore
-        // 本地代理进程(如 xray/yunti)签名标识查询：libproc 查监听端口 + SecCode 取签名标识，
+        // 本地代理进程(如 xray/myproxy)签名标识查询：libproc 查监听端口 + SecCode 取签名标识，
         // 用于转发环硬化的「来源进程自动排除」第二正交维度（见 LocalProxyOriginDiscovery）。
         let processIdentityResolver: any LocalProcessIdentityResolving = LibprocSecCodeProcessIdentityResolver()
         // 授权 effect 处理器：注入真实 API 客户端 / Keychain / 时钟（协议边界，测试用 mock）。
@@ -404,7 +404,7 @@ struct AppidgeApp: App {
         .onChange(of: scenePhase) { _, newPhase in
             store.traffic.isForeground = newPhase == .active
             if newPhase == .active {
-                // 回到前台重探一次代理环境:用户可能刚在系统设置里改了系统代理 / 开关了 yunti。
+                // 回到前台重探一次代理环境:用户可能刚在系统设置里改了系统代理 / 开关了 myproxy。
                 // 本地代理身份也顺带重发现——切走去换代理软件再切回来是最常见的易主时机。
                 Task { await EnvironmentSignals.refresh(store: store) }
             } else {

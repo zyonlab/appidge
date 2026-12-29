@@ -8,7 +8,7 @@ struct LocalProxyMatcherTests {
     private static let node = "/opt/homebrew/bin/node"
     /// 终端里用 node 跑的代理。
     private let proxy = LocalProxyProcessDTO(port: 9099, pid: 900, startedAt: 50, executablePath: node)
-    /// 云梯启动的 xray。
+    /// 示例代理启动的 xray。
     private let xray = LocalProxyProcessDTO(
         port: 9099, pid: 700, startedAt: 70, appGroupID: 562, appGroupStartedAt: 10, executablePath: "/opt/xray"
     )
@@ -38,11 +38,11 @@ struct LocalProxyMatcherTests {
         #expect(judge(ProcessFamily(pid: 950, startedAt: 60, parentPid: 800, parentStartedAt: 5), "/usr/bin/curl") == .other)
     }
 
-    @Test("同一个 app 里的进程算:云梯本身、它重启过的 xray")
+    @Test("同一个 app 里的进程算:示例代理本身、它重启过的 xray")
     func sameApp() {
-        let yunti = ProcessFamily(pid: 562, startedAt: 10, parentPid: 1, appGroupID: 562, appGroupStartedAt: 10)
+        let myproxy = ProcessFamily(pid: 562, startedAt: 10, parentPid: 1, appGroupID: 562, appGroupStartedAt: 10)
         let restarted = ProcessFamily(pid: 1200, startedAt: 90, parentPid: 562, parentStartedAt: 10, appGroupID: 562, appGroupStartedAt: 10)
-        #expect(judge(yunti, "/Applications/yunti", proxies: [xray]) == .proxy)
+        #expect(judge(myproxy, "/Applications/myproxy", proxies: [xray]) == .proxy)
         #expect(judge(restarted, "/opt/xray", proxies: [xray], running: [:]) == .proxy)
     }
 

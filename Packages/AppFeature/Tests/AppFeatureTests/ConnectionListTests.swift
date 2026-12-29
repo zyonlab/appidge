@@ -24,10 +24,10 @@ struct ConnectionListTests {
     @Test("过滤命中显示名、标识、主机,大小写不敏感;只看活动剔除已关闭")
     func filtering() {
         let id = ProcessID("com.b")
-        let catalog = [id: DirectoryEntry(id: id, displayName: "云梯", executablePath: "/x")]
+        let catalog = [id: DirectoryEntry(id: id, displayName: "示例代理", executablePath: "/x")]
         let log = [entry("1", app: "com.a", host: "Alpha.com"), entry("2", app: "com.b"), entry("3", app: "com.b", phase: .closed)]
         #expect(ConnectionListQuery(filter: "alpha").rows(from: log, catalog: catalog).map(\.id) == ["1"])
-        #expect(ConnectionListQuery(filter: "云梯").rows(from: log, catalog: catalog).map(\.id) == ["2", "3"])
+        #expect(ConnectionListQuery(filter: "示例代理").rows(from: log, catalog: catalog).map(\.id) == ["2", "3"])
         #expect(ConnectionListQuery(filter: "COM.B", activeOnly: true).rows(from: log, catalog: catalog).map(\.id) == ["2"])
     }
 

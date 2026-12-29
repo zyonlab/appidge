@@ -178,7 +178,7 @@ enum RouteText {
         }
     }
 
-    /// `.observe` 只由本地代理来源(xray/云梯自身流量)内部产生——记录后放行、不接管数据通路。
+    /// `.observe` 只由本地代理来源(xray/示例代理自身流量)内部产生——记录后放行、不接管数据通路。
     static func text(rule: ProxyRule, kind: ProxyKind?) -> String {
         switch (rule, kind) {
         case (.direct, _): String(localized: "直连")

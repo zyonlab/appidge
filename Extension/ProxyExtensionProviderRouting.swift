@@ -92,7 +92,7 @@ extension ProxyExtensionProvider {
         if let bypass = addressBypass(hosts: candidates, port: port) {
             return bypass
         }
-        // ⑤ 本地代理(xray/yunti):**观测**——登记连接让活动栏可见(它连了哪里),但**绝不接管
+        // ⑤ 本地代理(xray/myproxy):**观测**——登记连接让活动栏可见(它连了哪里),但**绝不接管
         //    数据通路**。这不是保守,是架构决定的硬约束:本地代理是全系统代理流量的**汇聚点**,
         //    「接管+直连」意味着所有经它代理的应用的每一字节都要被我们的 pump 二次读写 =
         //    把全系统代理吞吐翻倍过一遍扩展进程(0.2.12/0.2.24/0.2.30 三次同根因事故都是这个;

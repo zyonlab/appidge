@@ -44,7 +44,7 @@ public struct ProcessFamily: Sendable, Equatable {
     /// 和监听代理端口的 `proxy` 是不是同一个软件。判成是,这个进程就会直连,所以宁可漏判:
     /// - 同一个进程:ClashX(核心在 app 进程里)、mihomo、xray 都是自己监听自己出站;
     /// - 代理启动的子进程;
-    /// - 同一个 app 里的进程(云梯和它的 xray)。云梯换节点会重启 xray,组长没变,新的 xray 当场就认得。
+    /// - 同一个 app 里的进程(示例代理和它的 xray)。示例代理换节点会重启 xray,组长没变,新的 xray 当场就认得。
     ///
     /// 「启动了代理」和「同一个父进程」都不算:从同一个终端或 Claude Code 里启动代理,不等于它们是代理。
     public func isSameSoftware(as proxy: LocalProxyProcessDTO) -> Bool {

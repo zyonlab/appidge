@@ -30,9 +30,9 @@ struct EffectiveAppRuleTests {
     @Test("自动旁路进程 → 放行:本地代理发现档按签名标识命中")
     func dynamicExcludedProcessShowsObserve() {
         let action = EffectiveAppRule.action(
-            forProcess: ProcessID("com.example.yunti"), executablePath: nil,
+            forProcess: ProcessID("com.example.myproxy"), executablePath: nil,
             rules: [rule("*", .proxied)],
-            dynamicOriginExclusion: OriginExclusionDiscovery(identifiers: ["com.example.yunti"])
+            dynamicOriginExclusion: OriginExclusionDiscovery(identifiers: ["com.example.myproxy"])
         )
         #expect(action == .observe)
     }
@@ -59,7 +59,7 @@ struct EffectiveAppRuleTests {
         let action = EffectiveAppRule.action(
             forProcess: app, executablePath: "/Applications/App.app/Contents/MacOS/App",
             rules: [rule("*", .proxied)],
-            dynamicOriginExclusion: OriginExclusionDiscovery(identifiers: ["com.example.yunti"])
+            dynamicOriginExclusion: OriginExclusionDiscovery(identifiers: ["com.example.myproxy"])
         )
         #expect(action == .proxied)
     }

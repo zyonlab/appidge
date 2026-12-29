@@ -100,12 +100,12 @@ struct LocalProxyOriginDiscoveryTests {
     @Test("active 上游是 ::1 → 也会查询")
     func discoversWhenActiveIsIPv6Loopback() async {
         let resolver = MockLocalProcessIdentityResolver(scripted: [
-            1089: [identity("com.example.yunti")]
+            1089: [identity("com.example.myproxy")]
         ])
         let result = await LocalProxyOriginDiscovery.discover(
             state: state(host: "::1", port: 1089), using: resolver
         )
-        #expect(result.identifiers == ["com.example.yunti"])
+        #expect(result.identifiers == ["com.example.myproxy"])
         #expect(await resolver.calls == [1089])
     }
 

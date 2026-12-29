@@ -64,7 +64,7 @@ struct ResyncExtensionReducerTests {
         state.isPacketCaptureEnabled = true
         state.udpPolicy = .direct
         state.dynamicOriginExclusion = OriginExclusionDiscovery(
-            identifiers: ["com.example.yunti"], executablePaths: ["/Users/admin/.yunti/xray-core/xray"]
+            identifiers: ["com.example.myproxy"], executablePaths: ["/Users/me/.myproxy/xray-core/xray"]
         )
 
         let (_, effects) = Reducer.reduce(state, .resyncExtension)

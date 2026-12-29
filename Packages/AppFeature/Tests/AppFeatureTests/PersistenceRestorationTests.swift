@@ -127,9 +127,9 @@ struct PersistenceRestorationTests {
     /// 把规则复活;修复后 removeMatchRule 复位 process.rule,重放不再产出这条规则。
     @Test("deleting an app-derived rule then round-tripping through persistence does not resurrect it")
     func deletingDerivedRuleSurvivesRestore() {
-        let pid = ProcessID("com.example.yunti")
+        let pid = ProcessID("com.example.myproxy")
         var state = AppState()
-        state = Reducer.reduce(state, .processDiscovered(id: pid, displayName: "云梯", executablePath: "/x")).0
+        state = Reducer.reduce(state, .processDiscovered(id: pid, displayName: "示例代理", executablePath: "/x")).0
         state = Reducer.reduce(state, .assignRule(processID: pid, rule: .proxied)).0
         let derivedID = RuleID("process:\(pid.value)")
         #expect(state.rules.contains { $0.id == derivedID })

@@ -23,7 +23,7 @@ public struct ProxyEnvironment: Sendable, Equatable, Codable {
     /// 环境(GUI 启动时通常为空;从终端启动才带 shell 的导出)——是"终端里可能有代理环境变量"
     /// 的**指示**,不是对其它进程环境的权威读取(那需要 appidge 没有的权限)。
     public var environmentVariables: [String]
-    /// 额外的 utun 网络接口名(除 appidge 自己的)——可能是其它 VPN/TUN 型代理(某些 yunti/Clash
+    /// 额外的 utun 网络接口名(除 appidge 自己的)——可能是其它 VPN/TUN 型代理(某些 myproxy/Clash
     /// TUN 模式)在 IP 层抢流量。best-effort 提示,不做归属断言。
     public var extraTunnelInterfaces: [String]
     /// `extraTunnelInterfaces` 中**带 IPv4 地址**的子集——系统自带的 utun0-3 只有 IPv6

@@ -31,6 +31,12 @@ function readPublicSiteUrl() {
   return '';
 }
 
+// 博客还没有真实文章，先不发布：打开后 /zh/blog 会生成并进入 sitemap。
+// 开启前先填好 site/site.yaml 里的 TODO，并至少有一篇文章；check-site.mjs 会拦下残留的 TODO。
+// 同时恢复 src/content.config.ts（引擎关闭时它无法解析，所以一起移除）：
+//   export { collections } from 'aifb-engine/content-config';
+const BLOG_ENABLED = false;
+
 const SITE_URL = readPublicSiteUrl();
 if (!SITE_URL) {
   throw new Error(
@@ -68,12 +74,16 @@ export default defineConfig({
     //   site: false —— canonical origin 归 astro.config 上面那段 fail-closed 校验管。
     //                  让引擎设 site 会把 site.yaml 的 url 兜底进来，正好绕过那道闸。
     //   cloudflare  —— 我们是 Workers 静态资源托管，不读 _redirects / _headers（不是 Pages）。
-    engine({
-      mount: '/zh/blog',
-      pages: ['topics', 'series'],
-      site: false,
-      cloudflare: false,
-    }),
+    ...(BLOG_ENABLED
+      ? [
+          engine({
+            mount: '/zh/blog',
+            pages: ['topics', 'series'],
+            site: false,
+            cloudflare: false,
+          }),
+        ]
+      : []),
   ],
   devToolbar: { enabled: false },
 });

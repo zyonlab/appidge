@@ -185,6 +185,7 @@ const FORBIDDEN = [
   // 首页 ActivityMock 演示组件的 .amock-* class 前缀是刻意命名，不属于 mock 配置残留。
   /\bmock\b/i,
   'PLACEHOLDER',
+  /\bTODO\b/, // 没填完的模板页曾经上线过（/zh/blog）
   'api.appidge.com', // 私有 API 地址不应出现在营销站产物
   'api.appidge.app', // 迁移前旧域名也不能残留
   'x-api-key',

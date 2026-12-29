@@ -37,7 +37,9 @@ xcodebuild -project appidge.xcodeproj -scheme App -configuration Debug build
 
 许可证允许你出于**个人、非商业**目的编译、修改并自用本仓库代码。
 
-- 上面的 Debug build 能编译通过，但 Network Extension 系统扩展要真正被 macOS 加载，需要用带 Network Extension 能力的 Apple 开发者身份签名（签名配置见 [`docs/public-distribution-signing.md`](./public-distribution-signing.md) 与 `.env.example`）；或在关闭 SIP 的开发机上执行 `systemextensionsctl developer on` 后调试。
+- **没有付费的 Apple 开发者账号**：能编译、能打开界面，不能接管流量。macOS 只加载带 Network Extension 权限签名的系统扩展，免费账号申请不到这个权限。不签名的编译命令见 [`scripts/package-unsigned.sh`](../scripts/package-unsigned.sh)。
+- **有付费账号**：把应用 ID、扩展 ID 和应用组换成自己的，申请对应的描述文件，再按 [`docs/public-distribution-signing.md`](./public-distribution-signing.md) 与 `.env.example` 配置签名。应用组 `group.com.appidge` 和以它开头的服务名直接写在源码里，用 `git grep group.com.appidge` 找出来一起改。
+- 关闭 SIP 并执行 `systemextensionsctl developer on` 只适合专门的开发机，本项目没有验证过，也会降低系统安全性。
 - 不想折腾签名，或需要在工作/商业场景使用：请在 [appidge.com](https://appidge.com) 购买官方签名、公证并支持自动更新的版本。
 
 > **质量闸门**：Swift 6 并发零 warning、SwiftLint strict、五包测试全绿、`pnpm check` 全绿；TDD 约定与完整闸门见 [`CLAUDE.md`](../CLAUDE.md)。

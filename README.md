@@ -129,7 +129,9 @@ No. It uses Apple's Network Extension transparent proxy, not a virtual network i
 <summary><b>Can I build it myself?</b></summary>
 <br>
 
-Yes, for personal, noncommercial use. macOS only loads the network extension if it is signed with an Apple developer identity that has the Network Extension capability, or on a Mac set up for extension development. See the [development guide](./docs/development.md) (in Chinese).
+You can build it and open the app without an Apple account. **To route traffic, you need a paid Apple Developer account.** macOS only loads the network extension if it is signed with the Network Extension capability, which Apple doesn't offer to free accounts. You also need to use your own app IDs and app group.
+
+The license allows this for personal and other noncommercial use. See the [development guide](./docs/development.md) (in Chinese).
 </details>
 
 ## Source and license

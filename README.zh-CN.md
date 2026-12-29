@@ -129,7 +129,9 @@ CPU 按**单个**核心计算。测试机器为 M1 Max、32 GB 内存、macOS 27
 <summary><b>可以自己编译吗？</b></summary>
 <br>
 
-个人非商业用途可以。macOS 只加载用带 Network Extension 能力的 Apple 开发者身份签名的网络扩展，或在设置成扩展开发模式的 Mac 上加载。见[开发文档](./docs/development.md)。
+不需要 Apple 账号就能编译和打开应用。**但要让它接管流量，需要付费的 Apple 开发者账号。** macOS 只加载带 Network Extension 权限签名的网络扩展，Apple 不向免费账号开放这个权限。应用 ID 和应用组也要换成你自己的。
+
+许可证允许个人和其他非商业用途这样做。见[开发文档](./docs/development.md)。
 </details>
 
 ## 源码与许可证

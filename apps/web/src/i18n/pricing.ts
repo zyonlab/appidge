@@ -8,7 +8,7 @@ export interface PricingCopy {
   sub: string;
   card: {
     name: string;
-    /** 大字价格（如 "US$19"）。 */
+    /** 大字价格（如 "US$9.99"）。 */
     price: string;
     /** 价格后缀（授权范围，如 "／3 台 Mac"）。 */
     priceSuffix: string;
@@ -28,13 +28,13 @@ export const pricing: Record<'zh' | 'en', PricingCopy> = {
   zh: {
     title: '定价',
     metaDescription:
-      'Appidge 许可证 US$19，可激活 3 台 Mac。可先免费试用 7 天，通过 Creem 结账。14 天内无理由退款。币种与税费以结账页显示为准。',
+      'Appidge 许可证 US$9.99，可激活 3 台 Mac。可先免费试用 7 天，通过 Creem 结账。14 天内无理由退款。币种与税费以结账页显示为准。',
     eyebrow: '定价',
     h2: '先试用，再决定买不买',
     sub: '一次付款，没有订阅。',
     card: {
       name: 'Appidge 许可证',
-      price: 'US$19',
+      price: 'US$9.99',
       priceSuffix: '／可激活 3 台 Mac',
       priceLine: '币种与税费以 Creem 结账页显示为准',
       feats: [
@@ -56,13 +56,13 @@ export const pricing: Record<'zh' | 'en', PricingCopy> = {
   en: {
     title: 'Pricing',
     metaDescription:
-      'Appidge license: $19 for 3 Macs. Try it free for 7 days. Checkout is through Creem, with a 14-day refund, no questions asked. Currency and tax are shown at checkout.',
+      'Appidge license: $9.99 for 3 Macs. Try it free for 7 days. Checkout is through Creem, with a 14-day refund, no questions asked. Currency and tax are shown at checkout.',
     eyebrow: 'Pricing',
     h2: 'Try it before you buy it',
     sub: 'One payment, no subscription.',
     card: {
       name: 'Appidge License',
-      price: '$19',
+      price: '$9.99',
       priceSuffix: 'for 3 Macs',
       priceLine: 'Currency and tax are shown on the Creem checkout page',
       feats: [

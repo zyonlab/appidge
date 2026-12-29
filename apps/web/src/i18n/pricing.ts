@@ -28,9 +28,9 @@ export const pricing: Record<'zh' | 'en', PricingCopy> = {
   zh: {
     title: '定价',
     metaDescription:
-      'Appidge 许可证 US$3.99，可激活 3 台 Mac。先免费下载试用，觉得好再通过 Creem 安全结账购买。14 天无理由退款。币种与税费以结账页显示为准。',
+      'Appidge 许可证 US$3.99，可激活 3 台 Mac。可先免费试用 7 天，通过 Creem 结账。14 天内无理由退款。币种与税费以结账页显示为准。',
     eyebrow: '定价',
-    h2: '先用，觉得好再买',
+    h2: '先试用，再决定买不买',
     sub: '一次付款，没有订阅。',
     card: {
       name: 'Appidge 许可证',
@@ -38,27 +38,27 @@ export const pricing: Record<'zh' | 'en', PricingCopy> = {
       priceSuffix: '／可激活 3 台 Mac',
       priceLine: '币种与税费以 Creem 结账页显示为准',
       feats: [
-        '按进程接管流量，规则说了算',
-        '点击进程改规则，当场生效',
-        '透明代理、匿名代理、代理链都支持',
-        '代理回环自动处理，应用内自动更新',
+        '按应用设置走代理、直连或拦截',
+        '改完规则马上生效',
+        '支持 SOCKS5、HTTP 代理和代理链',
+        '和 Clash、Surge 同时用，不会绕成死循环',
       ],
       ctaBuy: '购买许可证',
       ctaTry: '先下载试用',
       refundHtml:
-        '✓ <b>14 天内无理由全额退款</b>——遇到任何问题先发邮件，我们会尽快处理。',
+        '✓ <b>14 天内无理由全额退款</b>，发邮件给我们就行。',
       notVpnHtml:
-        '<b>Appidge 不是 VPN</b>，不含节点，流量也不经过我们。许可证只解锁软件功能。',
-      fine: '结账由 Creem 安全处理。',
+        '<b>源码公开</b>，买之前可以先看<a href="https://github.com/zyonlab/appidge" rel="noopener">它是怎么写的</a>。<br /><b>不是 VPN</b>，不含节点，流量不经过我们的服务器。',
+      fine: '由 Creem 收款。',
     },
     refundLink: '查看退款政策',
   },
   en: {
     title: 'Pricing',
     metaDescription:
-      'Appidge license: $3.99 for 3 Macs. Download the free trial first, then buy through Creem’s secure checkout when it earns its keep. 14-day refund, no questions asked. Currency and tax are shown at checkout.',
+      'Appidge license: $3.99 for 3 Macs. Try it free for 7 days. Checkout is through Creem, with a 14-day refund, no questions asked. Currency and tax are shown at checkout.',
     eyebrow: 'Pricing',
-    h2: 'Try it first. Buy it when it earns its keep.',
+    h2: 'Try it before you buy it',
     sub: 'One payment, no subscription.',
     card: {
       name: 'Appidge License',
@@ -66,18 +66,18 @@ export const pricing: Record<'zh' | 'en', PricingCopy> = {
       priceSuffix: 'for 3 Macs',
       priceLine: 'Currency and tax are shown on the Creem checkout page',
       feats: [
-        'Per-process traffic interception — your rules decide',
-        'Click a process to change its route, effective immediately',
-        'Transparent proxies, anonymous proxies, and proxy chains supported',
-        'Automatic loopback handling and in-app updates',
+        'Set each app to proxy, direct or block',
+        'Rule changes apply immediately',
+        'Works with SOCKS5, HTTP and proxy chains',
+        'Runs alongside Clash or Surge without looping',
       ],
       ctaBuy: 'Buy a license',
       ctaTry: 'Download the trial first',
       refundHtml:
-        '✓ <b>Full refund within 14 days, no questions asked</b> — email us about any problem and we’ll sort it out.',
+        '✓ <b>Full refund within 14 days, no questions asked</b>. Just email us.',
       notVpnHtml:
-        '<b>Appidge is not a VPN.</b> No nodes included, and your traffic never touches us. A license unlocks software features only.',
-      fine: 'Checkout is handled securely by Creem.',
+        '<b>Public source.</b> You can <a href="https://github.com/zyonlab/appidge" rel="noopener">read the code</a> before you pay.<br /><b>Not a VPN.</b> No nodes included, and your traffic doesn’t pass through our servers.',
+      fine: 'Payments are handled by Creem.',
     },
     refundLink: 'Read the refund policy',
   },

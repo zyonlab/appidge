@@ -61,7 +61,7 @@ export const ui = {
     },
     footer: {
       blurb:
-        'macOS 按进程代理转发工具：接管进程网络，按你的规则决定每个连接转给你自己的代理还是直连。支持透明代理、匿名代理与代理链。非 VPN，不提供任何节点或网络服务。',
+        'macOS 上按进程转发流量的工具。哪个应用走你的代理、哪个直连，由你设置。不是 VPN，不提供节点。',
       product: '产品',
       support: '支持',
       source: '源码',
@@ -99,7 +99,7 @@ export const ui = {
     },
     footer: {
       blurb:
-        'Per-process proxy forwarding for macOS: intercept each process’s traffic and route it to your own proxy — or directly — by your rules. Transparent proxies, anonymous proxies, and proxy chains supported. Not a VPN; no nodes or network services included.',
+        'Per-process traffic forwarding for macOS. You choose which apps use your proxy and which connect directly. Not a VPN, no nodes included.',
       product: 'Product',
       support: 'Support',
       source: 'Source',

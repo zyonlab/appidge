@@ -387,6 +387,14 @@ h2 {
   color: var(--muted);
 }
 
+.hero-note a,
+.price-notvpn a {
+  color: #1a66ab;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .hero-note b {
   color: var(--ink);
   font-weight: 500;

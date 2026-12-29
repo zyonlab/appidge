@@ -76,15 +76,15 @@ export interface HomeCopy {
 export const home: Record<'zh' | 'en', HomeCopy> = {
   zh: {
     metaDescription:
-      '全局代理开着，AI 客户端、Docker、pip 照样连不上？Appidge 在 macOS 上按进程接管网络，把不认系统代理的应用强制转给你自己的代理，支持透明代理与代理链。非 VPN、不含节点，先下载试用。',
+      '开了全局代理，AI 客户端、Docker、pip 还是连不上？Appidge 在 macOS 上按进程接管网络，让不认系统代理的软件也走你自己的代理。支持 SOCKS5、HTTP 和代理链，源码公开。不是 VPN，不含节点，可免费试用 7 天。',
     hero: {
-      h1Pain: '全局代理开着，Claude、Docker、pip 照样连不上？',
-      h1Em: '按进程抓流量，强制转给你的代理',
+      h1Pain: '开了全局代理，Claude、Docker、pip 还是连不上？',
+      h1Em: '不认代理的软件，也能走代理',
       subHtml:
-        '这些软件<strong>根本不理会系统代理</strong>。Appidge 在系统网络层按进程接管流量，转给<strong>你自己的 Clash、Surge 或任何代理</strong>；想直连的，点一下就改。',
+        '很多软件不看系统代理设置，直接就连出去了。Appidge 在系统网络层按进程接管连接，转给<strong>你正在用的 Clash、Surge，或其他 SOCKS5、HTTP 代理</strong>。',
       ctaDownload: '免费下载试用',
       ctaBuy: '购买许可证',
-      noteHtml: '<b>先用，觉得好再买</b> · 14 天无理由退款 · 不含节点，流量出口永远是你自己的',
+      noteHtml: '免费试用 7 天 · 买后 14 天内可退款 · <a href="https://github.com/zyonlab/appidge" rel="noopener">源码公开</a> · 不是 VPN，不含节点',
     },
     panel: {
       title: 'Appidge — 活动进程',
@@ -104,38 +104,38 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       stateLatest: '最新生效',
       stateOverridden: '已覆盖',
       captionHtml:
-        '<b>点一行试试</b>：看这条连接怎么走的，再给它定规则——走代理、直连还是拦截，当场生效',
+        '<b>点一行试试</b>：可以看到这条连接怎么走的，也可以改成走代理、直连或拦截',
     },
     scenes: {
-      eyebrow: '这些坑你多半踩过',
-      h2: '系统代理对很多软件来说，就是个摆设',
+      eyebrow: '常见情况',
+      h2: '这些软件经常不走系统代理',
       sub:
-        '系统代理全凭应用自觉，想绕就绕。Appidge 在系统网络层接管，不给它们绕的机会。',
-      hotTag: '重灾区',
+        'macOS 的代理设置只是告诉应用有这个代理，用不用由应用决定。Appidge 在系统网络层接管，应用不配合也没关系。',
+      hotTag: '最常见',
       cards: [
         {
           title: 'AI 客户端与编辑器',
           hot: true,
-          body: '自己实现网络请求，代理配了等于没配。登录转圈、消息发不出去是常事。',
+          body: '有些自己处理网络，不读系统代理。常见的表现是登录一直转圈，消息发不出去。',
           tools: ['Claude Desktop', 'ChatGPT App', 'Cursor'],
         },
         {
           title: 'Docker 与命令行',
-          body: '不认你在终端里 export 的代理。git、pip、npm 各配一套，还经常失效。',
+          body: 'Docker 不读终端里 export 的代理。git、pip、npm 又各有各的配置，换个代理端口就要全部改一遍。',
           tools: ['Docker', 'git', 'pip', 'npm', 'Homebrew'],
         },
         {
           title: '模型与数据下载',
-          body: '几十 GB 的模型，直连下到一半断掉，只能重来。',
+          body: '几十 GB 的模型直连下载，很容易中途断掉。',
           tools: ['Hugging Face', 'Ollama', 'conda'],
         },
       ],
     },
     features: {
       eyebrow: '功能',
-      h2: '连不上时知道为什么，平时知道谁在联网',
+      h2: '查连不上的原因，看谁在联网',
       sub:
-        '除了转发，Appidge 还帮你查问题、管住隐私。',
+        '除了转发流量，还有这些功能。',
       ai: {
         title: '让 AI 帮你查为什么连不上',
         body:
@@ -153,9 +153,9 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
         next: '建议给这个目标加一条代理规则，等你确认',
       },
       launcher: {
-        title: '看清是谁启动了它',
+        title: '看到是谁启动的',
         body:
-          '只看到 python3，不知道是谁在用？Appidge 会标出启动它的应用。一条规则就能管住这个应用和它启动的所有程序。',
+          '列表里有个 python3，不知道是哪个应用在用？Appidge 会标出是谁启动的。规则也可以同时管这个应用和它启动的所有程序。',
         demoLabel: '启动关系与规则示例',
         chain: ['iTerm', 'claude', 'python3'],
         chainNote: 'python3 由 claude 启动，claude 由 iTerm 启动',
@@ -168,12 +168,12 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           body: '连接只显示在屏幕上，不写进磁盘，退出就没了。',
         },
         {
-          title: '代理断了，不会悄悄直连',
-          body: '该走代理的连接会断开，不会改成直连。',
+          title: '代理断了不会改直连',
+          body: '规则要求走代理的连接会断开，等代理恢复再连。',
         },
         {
-          title: '只提醒，不替你动手',
-          body: '代理断开、AI 工具在发遥测、上传量不寻常，都可以提醒你。',
+          title: '异常提醒',
+          body: '代理断开、AI 工具在发遥测、上传量不寻常时可以通知你。只提醒，不会自动改设置。',
         },
       ],
     },
@@ -203,22 +203,22 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       note: '源码采用 PolyForm Noncommercial 许可证：可以阅读，也可以自己编译用于非商业用途。这不是开源许可证。',
     },
     cta: {
-      h2: '让每个进程都听你的规则',
+      h2: '先装上试 7 天',
       ctaDownload: '免费下载试用',
     },
   },
   en: {
     metaDescription:
-      "Proxy's on system-wide, yet Claude, Docker, and pip still won't connect? Appidge intercepts traffic per process on macOS and forces apps that ignore proxy settings through your own proxy — transparent proxies and proxy chains included. Not a VPN, no bundled nodes. Free trial.",
+      'Proxy on, but Claude, Docker and pip still can’t connect? Appidge takes over connections per process on macOS, so apps that ignore the proxy settings use your proxy anyway. Works with SOCKS5, HTTP and proxy chains. Public source. Not a VPN, no nodes. 7-day free trial.',
     hero: {
-      h1Pain: "Proxy's on — and Claude, Docker, pip still won't connect?",
-      h1Em: 'Force any process through your proxy.',
+      h1Pain: 'Proxy on, but Claude, Docker and pip still can’t connect?',
+      h1Em: 'Make any app use your proxy',
       subHtml:
-        'A lot of software <strong>never reads macOS proxy settings</strong>. Appidge intercepts traffic per process at the system layer and routes it through <strong>the proxy you already run</strong> — transparent proxies and proxy chains included.',
+        'Many apps ignore the macOS proxy settings and connect directly. Appidge takes over connections per process and sends them to <strong>the proxy you already run</strong>: Clash, Surge, or any other SOCKS5 or HTTP proxy.',
       ctaDownload: 'Download free trial',
       ctaBuy: 'Buy a license',
       noteHtml:
-        '<b>Free trial</b> · 14-day money-back guarantee · No bundled nodes — traffic exits through your own setup',
+        '7-day free trial · 14-day refund · <a href="https://github.com/zyonlab/appidge" rel="noopener">Public source</a> · Not a VPN, no nodes',
     },
     panel: {
       title: 'Appidge — Active Processes',
@@ -238,40 +238,40 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       stateLatest: 'in effect',
       stateOverridden: 'overridden',
       captionHtml:
-        '<b>Click any row</b> to see the path that connection took, then set its rule — proxy, direct, or block — effective on the spot',
+        '<b>Click a row</b> to see how that connection was routed, or to switch it to proxy, direct or block',
     },
     scenes: {
-      eyebrow: 'Sound familiar?',
-      h2: 'To a lot of software, proxy settings are just a suggestion',
+      eyebrow: 'Common cases',
+      h2: 'Apps that often skip the system proxy',
       sub:
-        'Proxy settings are voluntary, and plenty of apps ignore them. Appidge takes over at the system network layer, so they can’t.',
-      hotTag: 'worst offenders',
+        'macOS only tells apps that a proxy exists. Using it is up to them. Appidge works at the system network layer, so it doesn’t need the app to cooperate.',
+      hotTag: 'most common',
       cards: [
         {
           title: 'AI clients & editors',
           hot: true,
-          body: 'They ship their own networking, so your proxy settings might as well not exist. Logins hang and messages fail.',
+          body: 'Some handle networking themselves and don’t read the proxy settings. Logins hang and messages don’t send.',
           tools: ['Claude Desktop', 'ChatGPT App', 'Cursor'],
         },
         {
           title: 'Docker & the command line',
-          body: 'They ignore the proxy you exported in your shell. git, pip and npm each need their own setup, and it often breaks.',
+          body: 'Docker doesn’t read the proxy you exported in your shell. git, pip and npm each have their own config, and a new proxy port means editing all of them.',
           tools: ['Docker', 'git', 'pip', 'npm', 'Homebrew'],
         },
         {
           title: 'Model & dataset downloads',
-          body: 'A direct download that drops at 30 GB means starting over.',
+          body: 'Models run to tens of gigabytes, and a direct download often drops partway.',
           tools: ['Hugging Face', 'Ollama', 'conda'],
         },
       ],
     },
     features: {
       eyebrow: 'Features',
-      h2: 'Know why an app won’t connect, and what the others are up to',
+      h2: 'Find out what’s failing and what’s online',
       sub:
-        'Beyond forwarding, Appidge helps you troubleshoot and stay private.',
+        'What else it does besides forwarding traffic.',
       ai: {
-        title: 'Let AI find out why it won’t connect',
+        title: 'Ask your AI why an app won’t connect',
         body:
           'Click “Ask AI” and paste the prompt into Claude Code, Codex or another AI. It checks in a fixed order and never sends proxied traffic direct. Any rule it suggests applies only when you click Add.',
         demoLabel: 'Example diagnosis',
@@ -289,7 +289,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       launcher: {
         title: 'See which app started it',
         body:
-          'You see python3, but who is running it? Appidge shows the app that started it. One rule can cover that app and everything it launches.',
+          'There’s a python3 in the list and you don’t know whose it is. Appidge shows which app started it. A rule can cover that app and everything it launches.',
         demoLabel: 'Example launch chain and rule',
         chain: ['iTerm', 'claude', 'python3'],
         chainNote: 'python3 was started by claude, which was started by iTerm',
@@ -302,12 +302,12 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           body: 'Connections are shown on screen only, never written to disk, and gone when you quit.',
         },
         {
-          title: 'Never silently direct',
-          body: 'If your proxy goes down, connections that should use it are closed, not sent direct.',
+          title: 'No fallback to direct',
+          body: 'If your proxy goes down, connections that should use it are closed until it’s back.',
         },
         {
-          title: 'Reminders, not interference',
-          body: 'Get told when a proxy drops, an AI tool sends telemetry or an upload looks unusual.',
+          title: 'Alerts',
+          body: 'Get a notification when a proxy drops, an AI tool sends telemetry or an upload looks unusual. It only tells you; it doesn’t change any settings.',
         },
       ],
     },
@@ -337,7 +337,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       note: 'The code is under the PolyForm Noncommercial license. You can read it, and build it yourself for noncommercial use. It is not an open-source license.',
     },
     cta: {
-      h2: 'Put every process under your rules',
+      h2: 'Try it for 7 days',
       ctaDownload: 'Download free trial',
     },
   },

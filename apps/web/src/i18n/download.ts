@@ -23,10 +23,10 @@ export const download: Record<'zh' | 'en', DownloadCopy> = {
   zh: {
     title: '下载',
     metaDescription:
-      '下载 Appidge for macOS。下载和购买是两回事：先装上试用，确认解决了你的「不走代理」问题，再购买许可证解锁。',
+      '下载 Appidge for macOS，免费试用 7 天。需要 macOS 26 或更高版本、Apple 芯片。',
     eyebrow: '下载',
     h1: '下载 Appidge',
-    intro: '先装上试试，确认那些连不上的软件都通了，再买许可证。',
+    intro: '可以免费用 7 天，先看看连不上的软件能不能连上。',
     ctaDownload: '下载 App（macOS）',
     ctaBuy: '购买许可证',
     tunNoticeTitle: '正在使用 Clash 类代理客户端？',
@@ -41,10 +41,10 @@ export const download: Record<'zh' | 'en', DownloadCopy> = {
   en: {
     title: 'Download',
     metaDescription:
-      'Download Appidge for macOS. Download and purchase are separate steps: install the trial first, confirm it fixes the apps that ignore your proxy, then buy a license to unlock.',
+      'Download Appidge for macOS and try it free for 7 days. Requires macOS 26 or later and Apple silicon.',
     eyebrow: 'Download',
     h1: 'Download Appidge',
-    intro: 'Install it, check that your stubborn apps connect, then buy a license.',
+    intro: 'Free for 7 days, so you can check that it fixes the apps you’re having trouble with.',
     ctaDownload: 'Download for macOS',
     ctaBuy: 'Buy a license',
     tunNoticeTitle: 'Using a Clash-style proxy client?',

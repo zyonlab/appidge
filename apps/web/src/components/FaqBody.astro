@@ -21,6 +21,27 @@ const { t } = Astro.props;
           <details open={item.open}>
             <summary>{item.q}</summary>
             <p class="a" set:html={item.aHtml} />
+            {item.table && (
+              <>
+                <div class="faq-table">
+                  <table>
+                    <thead>
+                      <tr>{item.table.head.map((h) => <th scope="col">{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {item.table.rows.map(([name, normal, incognito]) => (
+                        <tr>
+                          <th scope="row">{name}</th>
+                          <td data-label={item.table?.head[1]}>{normal}</td>
+                          <td data-label={item.table?.head[2]}>{incognito}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {item.table.noteHtml && <p class="a" set:html={item.table.noteHtml} />}
+              </>
+            )}
           </details>
         ))
       }

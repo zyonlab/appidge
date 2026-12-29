@@ -2084,6 +2084,83 @@ h2 {
   color: var(--ink);
 }
 
+.faq-table {
+  margin: 0 4px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.faq-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.faq-table th,
+.faq-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 14px;
+  color: var(--muted);
+}
+
+.faq-table th {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.faq-table tbody tr {
+  border-top: 1px solid var(--border-soft);
+}
+
+.faq-table tbody th {
+  width: 24%;
+}
+
+.faq-table td:last-child {
+  width: 32%;
+  color: var(--ink);
+}
+
+/* 窄屏：每行变成一小组，不用横向滚动 */
+@media (max-width: 600px) {
+  .faq-table thead {
+    display: none;
+  }
+
+  .faq-table tr,
+  .faq-table tbody th,
+  .faq-table td,
+  .faq-table td:last-child {
+    display: block;
+    width: auto;
+  }
+
+  .faq-table tbody tr {
+    padding: 10px 0;
+  }
+
+  .faq-table tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .faq-table tbody th,
+  .faq-table td {
+    padding: 2px 14px;
+  }
+
+  .faq-table td::before {
+    content: attr(data-label) "：";
+    color: var(--faint);
+  }
+
+  html[lang="en"] .faq-table td::before {
+    content: attr(data-label) ": ";
+  }
+}
+
 /* ── 收尾 CTA ────────────────────────────── */
 .final {
   text-align: center;

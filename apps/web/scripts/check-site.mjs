@@ -134,6 +134,10 @@ for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
   }
 }
 ok(!/\bopen[- ]source\b(?! license)/i.test(home) && !/(?<!不是)开源/.test(zhHome), '许可证限制商业使用，不得自称开源');
+for (const html of [home, zhHome]) {
+  const [, image] = html.match(/property="og:image" content="https?:\/\/[^/]+\/([^"]+)"/) ?? [];
+  ok(image && existsSync(join(dist, image)), `分享图不存在：${image}`);
+}
 ok(CHECKOUT !== DOWNLOAD, '购买与下载 URL 不得相同（必须是两个独立动作）');
 
 // ---- 5. 渐进增强：无 JS 亦可用 ----

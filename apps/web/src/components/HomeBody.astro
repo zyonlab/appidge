@@ -37,6 +37,7 @@ const { locale, t } = Astro.props;
       <a class="btn btn-secondary" href={POLAR_CHECKOUT_URL} rel="noopener">{t.hero.ctaBuy}</a>
     </div>
     <p class="hero-note" set:html={t.hero.noteHtml} />
+    <p class="hero-req">{t.hero.requirements}</p>
   </div>
 </section>
 

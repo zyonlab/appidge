@@ -46,7 +46,7 @@ interface Proc {
 
 /* AI 工具在前（调研核实过的真实进程/bundle id 与端点），传统工具殿后 */
 const P0 = {
-  claude: { n: '2.1.214', id: 'com.anthropic.claude-code', c: '', L: '' },
+  claude: { n: 'claude', id: 'com.anthropic.claude-code', c: 'amock-i-an', L: 'C' },
   cursor: { n: 'Cursor', id: 'com.todesktop.230313mzl4w4u92', c: 'amock-i-ai', L: 'C' },
   chatgpt: { n: 'ChatGPT', id: 'com.openai.chat', c: 'amock-i-ai', L: 'G' },
   copilot: { n: 'Copilot', id: 'copilot-language-server', c: '', L: 'C' },
@@ -115,7 +115,7 @@ const ROWS: Row[] = [
   {
     p: P.ollama,
     dest: 'registry.ollama.ai:443',
-    rule: 'direct',
+    rule: 'proxy',
     live: 132,
     sentB: 84000,
     recvB: 432900000,
@@ -126,13 +126,13 @@ const ROWS: Row[] = [
   { p: P.windsurf, dest: 'server.codeium.com:443', rule: 'proxy', sent: '5.8 KB', recv: '40.2 KB' },
   { p: P.gemini, dest: 'generativelanguage.googleapis.com:443', rule: 'proxy', sent: '1.9 KB', recv: '14.6 KB' },
   { p: P.codex, dest: 'api.openai.com:443', rule: 'proxy', sent: '9.6 KB', recv: '52.4 KB' },
-  { p: P.lmstudio, dest: 'huggingface.co:443', rule: 'direct', sent: '618 bytes', recv: '3.1 KB' },
-  { p: P.aider, dest: 'api.deepseek.com:443', rule: 'proxy', sent: '4.3 KB', recv: '27.8 KB' },
-  { p: P.hf, dest: 'cdn-lfs.huggingface.co:443', rule: 'direct', sent: '712 bytes', recv: '96.4 MB' },
-  { p: P.uv, dest: 'files.pythonhosted.org:443', rule: 'direct', sent: '441 bytes', recv: '18.7 MB' },
-  { p: P.wechat, dest: '198.51.100.24:80', rule: 'proxy', sent: '723 bytes', recv: '379 bytes' },
-  { p: P.git, dest: 'github.com:443', rule: 'direct', sent: '119 bytes', recv: '151 bytes' },
-  { p: P.docker, dest: 'registry-1.docker.io:443', rule: 'direct', sent: '396 bytes', recv: '232 bytes' },
+  { p: P.lmstudio, dest: 'huggingface.co:443', rule: 'proxy', sent: '618 bytes', recv: '3.1 KB' },
+  { p: P.aider, dest: 'api.deepseek.com:443', rule: 'direct', sent: '4.3 KB', recv: '27.8 KB' },
+  { p: P.hf, dest: 'cdn-lfs.huggingface.co:443', rule: 'proxy', sent: '712 bytes', recv: '96.4 MB' },
+  { p: P.uv, dest: 'files.pythonhosted.org:443', rule: 'proxy', sent: '441 bytes', recv: '18.7 MB' },
+  { p: P.wechat, dest: '198.51.100.24:80', rule: 'direct', sent: '723 bytes', recv: '379 bytes' },
+  { p: P.git, dest: 'github.com:443', rule: 'proxy', sent: '119 bytes', recv: '151 bytes' },
+  { p: P.docker, dest: 'registry-1.docker.io:443', rule: 'proxy', sent: '396 bytes', recv: '232 bytes' },
 ];
 
 /** 与 App 的 TrafficFormat.age 一致：分钟粒度 */
@@ -157,8 +157,8 @@ const LOGS: string[] = [
   logHtml('12:19:04', P.gemini, 'generativelanguage.googleapis.com:443', 'proxy', 'Closed'),
   logHtml('12:18:55', P.codex, 'api.openai.com:443', 'proxy', 'Closed'),
   logHtml('12:18:41', P.claude, 'api.anthropic.com:443', 'proxy', 'Active'),
-  logHtml('12:18:33', P.aider, 'api.deepseek.com:443', 'proxy', 'Closed'),
-  logHtml('12:17:20', P.ollama, 'registry.ollama.ai:443', 'direct', 'Active'),
+  logHtml('12:18:33', P.aider, 'api.deepseek.com:443', 'direct', 'Closed'),
+  logHtml('12:17:20', P.ollama, 'registry.ollama.ai:443', 'proxy', 'Active'),
 ];
 
 /* —— 动态模拟候选池（紧凑字段直接进内联脚本；AI 工具占多数，权重靠重复条目）—— */
@@ -172,19 +172,19 @@ const POOL = [
   pi(P.claudedesk, 'claude.ai:443', 'proxy'),
   pi(P.gemini, 'generativelanguage.googleapis.com:443', 'proxy'),
   pi(P.codex, 'api.openai.com:443', 'proxy'),
-  pi(P.aider, 'api.deepseek.com:443', 'proxy'),
+  pi(P.aider, 'api.deepseek.com:443', 'direct'),
   pi(P.node, 'openrouter.ai:443', 'proxy'),
   pi(P.node, 'api.smith.langchain.com:443', 'proxy'),
-  pi(P.hf, 'cdn-lfs.huggingface.co:443', 'direct'),
-  pi(P.ollama, 'registry.ollama.ai:443', 'direct'),
-  pi(P.git, 'github.com:443', 'direct'),
-  pi(P.docker, 'registry-1.docker.io:443', 'direct'),
-  pi(P.wechat, '198.51.100.24:80', 'proxy'),
+  pi(P.hf, 'cdn-lfs.huggingface.co:443', 'proxy'),
+  pi(P.ollama, 'registry.ollama.ai:443', 'proxy'),
+  pi(P.git, 'github.com:443', 'proxy'),
+  pi(P.docker, 'registry-1.docker.io:443', 'proxy'),
+  pi(P.wechat, '198.51.100.24:80', 'direct'),
 ];
 
 /* 状态栏「今天」的初始值（与 SSR 文本一致，供 JS 接续爬升）；12:19:32 是虚拟时钟起点 */
 const TODAY0 = Math.round(897.2 * 1048576);
-const PROXIED0 = Math.round(369.2 * 1048576);
+const PROXIED0 = Math.round(782.6 * 1048576);
 const T0 = 12 * 3600 + 19 * 60 + 32;
 const SORT_SVG =
   '<svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M5 1.5v7M2.4 6 5 8.6 7.6 6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -354,7 +354,7 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       Routing traffic
       <span class="amock-sep"></span>
       <span>127.0.0.1:1080 <em>5 ms</em></span>
-      <em class="amock-today" id="amock-today">Today 897.2 MB · Proxy 369.2 MB</em>
+      <em class="amock-today" id="amock-today">Today 897.2 MB · Proxy 782.6 MB</em>
       <span class="amock-sep"></span>
       <span><span id="amock-conns">5</span> connections</span>
       <span class="amock-sep"></span>
@@ -507,7 +507,7 @@ const RIDGE = pts.reduce((d, [x, y], i) => {
       for (const ch of dest) h = (h * 31 + ch.charCodeAt(0)) % 997;
       const made = rules[tr.dataset.p + '|' + dest];
       const why = made ? 'Rule: ' + p.n + ' · ' + host + ' · port ' + port
-        : r === 'direct' ? 'Direct by default' : 'Rule: ' + p.n + ' · ' + (blocked ? host : 'All destinations');
+        : 'Rule: ' + p.n + ' · ' + (blocked ? host : 'All destinations');
       const ic = (c) => '<i class="amock-fi amock-fi-' + c + '"></i>';
       const row = (n, v, id) => '<div><dt>' + n + '</dt><dd' + (id ? ' id="' + id + '"' : '') + '>' + v + '</dd></div>';
       drawer.innerHTML =

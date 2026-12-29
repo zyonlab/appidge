@@ -26,7 +26,6 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
     items: [
       {
         q: '能开启 Clash 类客户端的 TUN／虚拟网卡／增强模式吗？',
-        open: true,
         aHtml:
           '<strong>不能，请先关掉。</strong>它和 Appidge 一样会接管整机流量，同时开着会互相抢，典型表现就是断网。关掉后只保留代理客户端的本地端口（如 127.0.0.1:7890），再到 Appidge 的「代理」页把它加进去。这样两边搭配着用：节点和订阅由客户端管，哪个应用走代理由 Appidge 管。代理软件自己的流量会自动放行，不会绕成死循环。',
       },
@@ -52,6 +51,7 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
       },
       {
         q: '怎么确认 Appidge 没有偷看我的流量？',
+        open: true,
         aHtml:
           '看代码。Appidge 的<a href="https://github.com/zyonlab/appidge" rel="noopener">全部客户端源码</a>都在 GitHub 上。它能看到哪个应用连了哪个地址、用了多少流量，这些记录只存在你的 Mac 上。它不安装证书，也不解密 HTTPS，所以看不到网页内容、密码和消息。下载的安装包也能<a href="https://github.com/zyonlab/appidge/blob/main/docs/verify.md#中文" rel="noopener">核对是用哪份代码打的</a>。目前还没有第三方做过安全审计。',
       },
@@ -99,7 +99,6 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
     items: [
       {
         q: 'Can I keep TUN / virtual-interface / enhanced mode on in Clash-style clients?',
-        open: true,
         aHtml:
           '<strong>No, turn it off first.</strong> It takes over all traffic just like Appidge does. With both on they fight over it, and you typically lose your connection. Keep only the client’s local port (e.g. 127.0.0.1:7890) and add it on Appidge’s Proxies page. The two then work together: your client handles nodes and subscriptions, and Appidge decides which apps use them. Your proxy client’s own traffic is let through automatically, so nothing loops.',
       },
@@ -125,6 +124,7 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
       },
       {
         q: 'How do I know Appidge isn’t reading my traffic?',
+        open: true,
         aHtml:
           'Read the code. The <a href="https://github.com/zyonlab/appidge" rel="noopener">full source of the app</a> is on GitHub. Appidge sees which app connects to which address and how much data it moves, and keeps that record on your Mac. It doesn’t install a certificate or decrypt HTTPS, so it can’t see page contents, passwords or messages sent over it. You can also <a href="https://github.com/zyonlab/appidge/blob/main/docs/verify.md" rel="noopener">check which code your download was built from</a>. No outside firm has audited it yet.',
       },

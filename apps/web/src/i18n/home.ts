@@ -9,6 +9,7 @@ export interface HomeCopy {
     ctaDownload: string;
     ctaBuy: string;
     noteHtml: string;
+    requirements: string;
   };
   panel: {
     title: string;
@@ -78,7 +79,7 @@ export interface HomeCopy {
 export const home: Record<'zh' | 'en', HomeCopy> = {
   zh: {
     metaDescription:
-      '开了全局代理，AI 客户端、Docker、pip 还是连不上？Appidge 在 macOS 上按进程接管网络，让不认系统代理的软件也走你自己的代理。支持 SOCKS5、HTTP 和代理链，源码公开。不是 VPN，不含节点，可免费试用 7 天。',
+      '开了全局代理，Claude、Docker、pip 还是连不上？Appidge 让不认系统代理的 Mac 软件也走你自己的代理。支持 SOCKS5 和 HTTP，源码公开，免费试用 7 天。',
     hero: {
       h1Pain: '开了全局代理，Claude、Docker、pip 还是连不上？',
       h1Em: '不认代理的软件，也能走代理',
@@ -87,6 +88,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       ctaDownload: '免费下载试用',
       ctaBuy: '购买许可证',
       noteHtml: '免费试用 7 天 · 买后 14 天内可退款 · <a href="https://github.com/zyonlab/appidge" rel="noopener">源码公开</a> · 支持无痕模式 · 不是 VPN，不含节点',
+      requirements: '需要 macOS 26 或更高版本、Apple 芯片',
     },
     panel: {
       title: 'Appidge — 活动进程',
@@ -223,7 +225,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
   },
   en: {
     metaDescription:
-      'Proxy on, but Claude, Docker and pip still can’t connect? Appidge takes over connections per process on macOS, so apps that ignore the proxy settings use your proxy anyway. Works with SOCKS5, HTTP and proxy chains. Public source. Not a VPN, no nodes. 7-day free trial.',
+      'Send any Mac app through your own proxy, even apps that ignore the system proxy settings. Works with Clash, Surge, SOCKS5 and HTTP. 7-day free trial.',
     hero: {
       h1Pain: 'Proxy on, but Claude, Docker and pip still can’t connect?',
       h1Em: 'Make any app use your proxy',
@@ -233,6 +235,7 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
       ctaBuy: 'Buy a license',
       noteHtml:
         '7-day free trial · 14-day refund · <a href="https://github.com/zyonlab/appidge" rel="noopener">Public source</a> · Incognito mode · Not a VPN, no nodes',
+      requirements: 'Requires macOS 26 or later and Apple silicon',
     },
     panel: {
       title: 'Appidge — Active Processes',

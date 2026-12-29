@@ -33,6 +33,8 @@ const defaultJsonld = {
   url: SITE_URL,
   description: tagline,
 };
+// 分享图里有文字，中英文各一张。
+const ogImage = new URL(locale === 'zh' ? '/og-zh.png' : '/og.png', SITE_URL).href;
 const structuredData = jsonld ?? defaultJsonld;
 ---
 
@@ -71,7 +73,7 @@ const structuredData = jsonld ?? defaultJsonld;
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={OG_LOCALE[locale]} />
 
-    <meta property="og:image" content={new URL('/og.png', SITE_URL).href} />
+    <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
@@ -79,7 +81,7 @@ const structuredData = jsonld ?? defaultJsonld;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={new URL('/og.png', SITE_URL).href} />
+    <meta name="twitter:image" content={ogImage} />
 
     <link rel="sitemap" href="/sitemap-index.xml" />
     {/* 品牌图标（白鸽衔标）：ico 兜底 + 32px png + iOS 触摸图标。theme-color 取图标的蓝。 */}

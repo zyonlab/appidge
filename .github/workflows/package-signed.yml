@@ -1,0 +1,71 @@
+name: Package · signed
+
+# Builds the signed, notarized DMG from a public commit on main and attests where it came from.
+# Runs only when started by hand and approved in the "release" environment, which holds the secrets.
+# It does not publish: the owner checks the DMG, signs the update with Sparkle on their own Mac, then releases it.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: Build number, higher than any published one
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: package-signed
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Sign, notarize and attest
+    if: github.ref == 'refs/heads/main'
+    environment: release
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write      # lets GitHub sign the attestation
+      attestations: write  # stores it next to the repository
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer # same build as the local toolchain
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Import the signing secrets
+        env:
+          SIGNING_P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+          PROFILE_APP_BASE64: ${{ secrets.PROFILE_APP_BASE64 }}
+          PROFILE_EXT_BASE64: ${{ secrets.PROFILE_EXT_BASE64 }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_APP_SPECIFIC_PASSWORD: ${{ secrets.NOTARY_APP_SPECIFIC_PASSWORD }}
+        run: scripts/ci-import-signing.sh
+
+      - name: Build, sign and notarize
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          ops/bin/appidge-ops build-macos production --build-number "$BUILD_NUMBER"
+          xcrun stapler validate build/appidge-*.dmg
+          shasum -a 256 build/appidge-*.dmg
+
+      - name: Remove the signing secrets
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -rf .env Config/Signing.xcconfig Signing/*.provisionprofile
+
+      - name: Attest the DMG
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: build/appidge-*.dmg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appidge-signed
+          path: build/appidge-*.dmg
+          retention-days: 30
+          if-no-files-found: error

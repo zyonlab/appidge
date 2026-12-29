@@ -293,6 +293,8 @@ validate_production_identifiers() {
 # ---------------------------------------------------------------------------
 check_tools() {
   command -v git  >/dev/null 2>&1 || fail_add "缺 git"
+  # 出 macOS 包用不到网站工具；在放着签名证书的机器上也不该装它们。
+  [ "${CMD:-}" != build-macos ] || return 0
   command -v node >/dev/null 2>&1 || fail_add "缺 node（>=22）"
   command -v pnpm >/dev/null 2>&1 || fail_add "缺 pnpm（>=10）"
   if [ ! -d "$OPS_ROOT/apps/api/node_modules" ]; then

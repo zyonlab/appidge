@@ -58,6 +58,8 @@ export interface HomeCopy {
       ruleAction: string;
     };
     items: { title: string; body: string }[];
+    /** 实测数字；出处是 docs/benchmarks.md，改数字要两边一起改。 */
+    bench: { title: string; stats: { value: string; label: string }[]; note: string; link: string };
   };
   source: {
     eyebrow: string;
@@ -177,6 +179,17 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           body: '代理断开、AI 工具在发遥测、上传量不寻常时可以通知你。只提醒，不会自动改设置。',
         },
       ],
+      bench: {
+        title: '一直开着，占用多少？',
+        stats: [
+          { value: '1.0–2.5%', label: 'CPU，占一个核心的比例' },
+          { value: '59 MB', label: '应用内存，网络扩展另占 18 MB' },
+          { value: '10 Gbit/s', label: '单条连接的转发速度' },
+          { value: '0.06 ms', label: '每次往返增加的延迟' },
+        ],
+        note: '2026 年 12 月在 M1 Max、macOS 27 上测得。CPU 和内存是日常轻度使用，大量下载时会更高；转发速度和延迟在本机连接上测，不含你的代理、网络和 macOS 本身的耗时。',
+        link: '看完整数据和测试方法（英文）',
+      },
     },
     source: {
       eyebrow: '源码公开',
@@ -312,6 +325,17 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           body: 'Get a notification when a proxy drops, an AI tool sends telemetry or an upload looks unusual. It only tells you; it doesn’t change any settings.',
         },
       ],
+      bench: {
+        title: 'What it costs to leave running',
+        stats: [
+          { value: '1.0–2.5%', label: 'CPU, as a share of one core' },
+          { value: '59 MB', label: 'app memory, plus 18 MB for the network extension' },
+          { value: '10 Gbit/s', label: 'forwarding speed on one connection' },
+          { value: '0.06 ms', label: 'added to each round trip' },
+        ],
+        note: 'Measured on an M1 Max with macOS 27 in December 2026. CPU and memory are for light everyday use, and heavy downloads use more. Speed and delay were tested over local connections, so they leave out your proxy, your network and macOS’s own overhead.',
+        link: 'Full results and how we tested',
+      },
     },
     source: {
       eyebrow: 'Public source',

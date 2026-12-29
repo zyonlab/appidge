@@ -136,6 +136,23 @@ const { locale, t } = Astro.props;
         ))
       }
     </div>
+    <div class="bench">
+      <h3>{t.features.bench.title}</h3>
+      <dl>
+        {
+          t.features.bench.stats.map((b) => (
+            <div>
+              <dt>{b.label}</dt>
+              <dd>{b.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <p>
+        {t.features.bench.note}
+        <a class="source-link" href={`${SOURCE_URL}/blob/main/docs/benchmarks.md`} rel="noopener">{t.features.bench.link}</a>
+      </p>
+    </div>
   </div>
 </section>
 

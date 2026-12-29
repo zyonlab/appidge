@@ -1879,6 +1879,62 @@ h2 {
   }
 }
 
+/* ── 实测占用 ─────────────────────────────── */
+.bench {
+  margin-top: 48px;
+  padding-top: 36px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.bench h3 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.bench dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 28px;
+  margin: 20px 0;
+}
+
+.bench dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.bench dd {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bench dt {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.bench p {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.bench .source-link {
+  display: block;
+}
+
+@media (max-width: 860px) {
+  .bench dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ── 源码公开 ─────────────────────────────── */
 .source-link {
   display: inline-block;

@@ -125,7 +125,7 @@ for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
 }
 for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
   ok(html.includes('id="source"'), `${name}缺少源码公开 section`);
-  for (const path of ['', '/blob/main/LICENSE', '/blob/main/SECURITY.md', '/blob/main/docs/verify.md']) {
+  for (const path of ['', '/blob/main/LICENSE', '/blob/main/SECURITY.md', '/blob/main/docs/verify.md', '/blob/main/docs/benchmarks.md']) {
     ok(html.includes(`href="https://github.com/zyonlab/appidge${path}`), `${name}缺少仓库链接 ${path || '/'}`);
   }
   // 链到仓库里的文件必须真实存在，否则上线即 404

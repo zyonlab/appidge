@@ -83,6 +83,10 @@ const routes = {
   '/git-socks5-proxy-mac': 'git-socks5-proxy-mac/index.html',
   '/codex-cli-proxy': 'codex-cli-proxy/index.html',
   '/proxychains-mac-not-working': 'proxychains-mac-not-working/index.html',
+  '/per-app-proxy-mac': 'per-app-proxy-mac/index.html',
+  '/codex-app-proxy-mac': 'codex-app-proxy-mac/index.html',
+  '/ccxt-proxy': 'ccxt-proxy/index.html',
+  '/vpn-split-tunneling-mac': 'vpn-split-tunneling-mac/index.html',
   '/zh/': 'zh/index.html',
   '/zh/refund': 'zh/refund/index.html',
   '/zh/privacy': 'zh/privacy/index.html',
@@ -95,6 +99,10 @@ const routes = {
   '/zh/git-socks5-proxy-mac': 'zh/git-socks5-proxy-mac/index.html',
   '/zh/codex-cli-proxy': 'zh/codex-cli-proxy/index.html',
   '/zh/proxychains-mac-not-working': 'zh/proxychains-mac-not-working/index.html',
+  '/zh/per-app-proxy-mac': 'zh/per-app-proxy-mac/index.html',
+  '/zh/codex-app-proxy-mac': 'zh/codex-app-proxy-mac/index.html',
+  '/zh/ccxt-proxy': 'zh/ccxt-proxy/index.html',
+  '/zh/vpn-split-tunneling-mac': 'zh/vpn-split-tunneling-mac/index.html',
 };
 for (const [route, file] of Object.entries(routes)) {
   ok(existsSync(join(dist, file)), `缺少路由产物 ${route} (${file})`);

@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'Codex app proxy on Mac: fix endless Reconnecting';
+const description =
+  'The Codex app can miss a proxy set in ~/.zshrc. Put it in ~/.codex/.env instead. We tested this with the Codex engine inside the ChatGPT Mac app.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/codex-app-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/codex-app-proxy-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Set a proxy for the Codex app on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Tested with</b> ChatGPT for Mac 26.1209, Codex 0.177.4</span>
+      </div>
+      <p class="lede">
+        <strong>To give the Codex app a proxy, put it in <code>~/.codex/.env</code>, then quit and reopen the app.</strong> Apps opened from the Dock don’t read <code>~/.zshrc</code>, so Codex can work in the terminal while the desktop app keeps showing “Reconnecting”.
+      </p>
+      <p>This page is about the desktop app. For the terminal version, see <a href="/codex-cli-proxy">Codex CLI proxy setup</a>.</p>
+
+      <h2 id="env">The Codex app proxy setting to try first</h2>
+      <p>Open <code>~/.codex/.env</code>, or create it, and add these lines. Replace <code>7890</code> with your proxy client’s HTTP or mixed port:</p>
+      <pre><code>{`HTTP_PROXY=http://127.0.0.1:7890
+HTTPS_PROXY=http://127.0.0.1:7890
+NO_PROXY=localhost,127.0.0.1`}</code></pre>
+      <p>Quit the app with Command-Q. Closing the window isn’t enough. Then open it again.</p>
+      <p>
+        <strong>Use <code>http://</code>, not <code>socks5://</code>.</strong> With SOCKS5, part of Codex sent HTTP commands to the SOCKS5 port in our test and those connections failed.
+      </p>
+
+      <h2 id="why">Why one setting may not be enough</h2>
+      <p>The desktop app has two parts, and they can find the proxy in different ways:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Part</th><th>What it does</th><th>What we know</th></tr></thead>
+          <tbody>
+            <tr><td>Codex engine</td><td>Talks to the model, runs tasks</td><td>Reads <code>~/.codex/.env</code>. We tested this.</td></tr>
+            <tr><td>App window</td><td>Sign-in, account, usage</td><td>One user reported that it ignored <code>.env</code> and the system proxy. We haven’t tested it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="more">If it still says Reconnecting</h2>
+      <h3>Turn on system proxy support</h3>
+      <p>Users on GitHub found that Codex needs this in <code>~/.codex/config.toml</code> to follow the macOS system proxy. The name is singular. <code>respect_system_proxies</code> is ignored with no warning:</p>
+      <pre><code>{`[features]
+respect_system_proxy = true`}</code></pre>
+      <h3>Start the app with a proxy</h3>
+      <p>If sign-in or your account page won’t load, quit the app and start it like this. One user reported that it fixed the app window:</p>
+      <pre><code>open -a ChatGPT --args --proxy-server="http://127.0.0.1:7890"</code></pre>
+      <p>You have to start it this way every time.</p>
+      <h3>Check that it’s really the proxy</h3>
+      <p>“401 Unauthorized” means the network works and the problem is your login. “Connection refused” means your proxy client isn’t running or the port is wrong.</p>
+
+      <h2 id="per-app">One rule for both parts</h2>
+      <p>
+        <a href="/">Appidge</a>, the app we make, works at the macOS network level, so it doesn’t matter how each part looks for a proxy. Set ChatGPT to use the proxy and tick “Include programs it starts”. That covers the window, the engine and commands Codex runs. It works with SOCKS5 too, and shows you which connection failed.
+      </p>
+      <div class="callout">
+        <h3>Who it’s for</h3>
+        <p>
+          If <code>.env</code> fixes the problem, you don’t need anything else. Appidge is worth trying if the app still drops, if you only have SOCKS5, or if Claude, Docker or other apps skip your proxy too. It needs macOS 26 or later on Apple silicon and your own proxy. The trial is free for 7 days, then it’s <a href="/#pricing">$9.99 once for 3 Macs</a>.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Try Appidge free for 7 days</a></p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The <code>.env</code> and SOCKS5 results: tested on 2026-12-29 by running the Codex engine inside ChatGPT.app on its own, with an invalid API key and a proxy that logs connections. We didn’t test the app window, a real chat or Appidge with this app.</li>
+        <li>User reports in the Codex repository: <a href="https://github.com/openai/codex/issues/13682" rel="noopener">.env fixes the desktop app</a>, <a href="https://github.com/openai/codex/issues/30695" rel="noopener">apps opened from the Dock miss shell variables</a>, <a href="https://github.com/openai/codex/issues/39237" rel="noopener">the singular setting name</a> and <a href="https://github.com/openai/codex/issues/34955" rel="noopener">the window needs --proxy-server</a>.</li>
+        <li>We found no proxy instructions for the desktop app in OpenAI’s docs.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

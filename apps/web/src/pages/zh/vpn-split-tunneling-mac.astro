@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Mac 上哪些 VPN 支持分应用（split tunneling）';
+const description =
+  '按各家官方说明整理 NordVPN、Proton VPN、ExpressVPN、Mullvad、Surfshark 在 Mac 上能不能让部分应用不走 VPN，以及你的 VPN 不支持时可以怎么办。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/vpn-split-tunneling-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/vpn-split-tunneling-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Mac 上的 VPN 分应用功能（split tunneling）</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>依据</b> 各家 VPN 的官方说明</span>
+      </div>
+      <p class="lede">
+        <strong>好几家 VPN 的 Mac 版已经支持分应用，先看你在用的那家，别急着买别的软件。</strong>ExpressVPN、Mullvad 和 Surfshark 都有；Proton VPN 还是实验功能；NordVPN 的说明里没有 Mac 的步骤。
+      </p>
+
+      <h2 id="vpns">各家 VPN 在 Mac 上的分应用支持</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>VPN</th><th>Mac 上按应用分流</th><th>要注意</th></tr></thead>
+          <tbody>
+            <tr><td>ExpressVPN</td><td>支持</td><td>macOS 11 以上。也可以只让选中的应用走 VPN。</td></tr>
+            <tr><td>Mullvad</td><td>支持</td><td>macOS 27.3 需要 2026.6 以上版本。不能排除 Safari。</td></tr>
+            <tr><td>Surfshark</td><td>支持，叫 Bypasser</td><td>改完要重新连接。</td></tr>
+            <tr><td>Proton VPN</td><td>实验功能</td><td>要付费套餐，只支持 WireGuard 和 Stealth，对 Safari 无效。</td></tr>
+            <tr><td>NordVPN</td><td>说明里没有 Mac 步骤</td><td>说明里写的是 Windows 和 Android。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        被排除的应用会用你的真实 IP。多数时候你选的是“哪些应用<strong>不走</strong> VPN”。如果想反过来，只让一个应用走，要找像 ExpressVPN 的“Only VPN”这样的选项。
+      </p>
+
+      <h2 id="without">你的 VPN 不支持分应用</h2>
+      <p>可以换个办法得到相近的效果：不开 VPN，只让选中的应用走代理。你需要一个 SOCKS5 或 HTTP 代理，来源可能是：</p>
+      <ul>
+        <li><strong>你的 VPN 服务商。</strong>有些套餐带 SOCKS5，先确认关掉 VPN 时它还能不能用。比如 Mullvad 的就不行。</li>
+        <li><strong>公司，或者代理服务商。</strong></li>
+        <li><strong>你自己的服务器。</strong>这条命令会在 <code>127.0.0.1:1080</code> 开一个 SOCKS5 代理：</li>
+      </ul>
+      <pre><code>ssh -N -D 1080 用户名@你的服务器</code></pre>
+      <p>然后让应用用上它。浏览器等少数应用<a href="/zh/per-app-proxy-mac#built-in">自带代理设置</a>，免费；其他应用用<a href="/zh/per-app-proxy-mac">按应用转发的软件</a>。</p>
+
+      <h2 id="difference">VPN 分应用和按应用走代理，有什么区别</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th></th><th>VPN 分应用</th><th>按应用走代理</th></tr></thead>
+          <tbody>
+            <tr><td>默认情况</td><td>全部走 VPN，你挑出例外</td><td>全部直连，你挑出要走代理的</td></tr>
+            <tr><td>到服务器这段有没有加密</td><td>有</td><td>看代理，SOCKS5 本身不加密</td></tr>
+            <tr><td>需要什么</td><td>Mac 版支持这个功能的 VPN</td><td>任意 SOCKS5 或 HTTP 代理</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>如果你开 VPN 是为了在公共 Wi-Fi 上保护所有流量，就继续用 VPN。按应用走代理时，其他应用还是走普通网络。</p>
+
+      <h2 id="per-app">只让选中的应用走代理</h2>
+      <p>
+        我们做的 <a href="/zh/">Appidge</a> 就是做这件事的：添加你的代理，选好哪些应用走代理，其他保持直连。代理断开时，这些应用会断网，不会改用你的真实 IP。
+      </p>
+      <div class="callout">
+        <h3>买之前先确认</h3>
+        <ul>
+          <li><strong>它不是 VPN</strong>，也不能给 VPN 加上分应用功能。VPN 接管全部流量时，它没法把某个应用移出去。</li>
+          <li>你要有自己的 SOCKS5 或 HTTP 代理。</li>
+          <li>需要 macOS 26 以上和 Apple 芯片。</li>
+        </ul>
+        <p>免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。<a href={DOWNLOAD_URL} rel="noopener">下载试用版</a>，或先看<a href="/zh/proxifier-alternative-mac">免费和付费的同类软件</a>。</p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li><a href="https://www.expressvpn.com/features/split-tunneling" rel="noopener">ExpressVPN</a>（英文）</li>
+        <li><a href="https://mullvad.net/en/help/split-tunneling-with-the-mullvad-app" rel="noopener">Mullvad 分应用</a>、<a href="https://mullvad.net/en/help/socks5-proxy" rel="noopener">Mullvad SOCKS5</a>（英文）</li>
+        <li><a href="https://support.surfshark.com/hc/en-us/articles/24914664935442-How-to-use-Surfshark-Bypasser-on-macOS" rel="noopener">Surfshark Bypasser</a>（英文）</li>
+        <li><a href="https://protonvpn.com/support/protonvpn-split-tunneling" rel="noopener">Proton VPN</a>（英文）</li>
+        <li><a href="https://support.nordvpn.com/hc/en-us/articles/19618692366865-How-to-use-split-tunneling-with-NordVPN" rel="noopener">NordVPN</a>（英文）</li>
+      </ul>
+      <p>均在 2026-12-29 查看。我们没有安装测试这些 VPN，也不从这些链接赚钱。</p>
+    </article>
+  </div>
+</BaseLayout>

@@ -28,7 +28,7 @@ const jsonld = {
       </div>
 
       <p class="lede">
-        <strong>大多数命令行工具不看 macOS 的系统代理，只看环境变量。</strong>先用 HTTP 代理地址设好 <code>https_proxy</code>，多数工具就能用。别只设 <code>ALL_PROXY</code>：npm 和 Go 会忽略它，直接连出去，而且不报错。
+        <strong>Mac 终端代理要单独设：大多数命令行工具不看系统代理，只看环境变量。</strong>先用 HTTP 代理地址设好 <code>https_proxy</code>，多数工具就能用。别只设 <code>ALL_PROXY</code>：npm 和 Go 会忽略它，直接连出去，而且不报错。
       </p>
 
       <h2 id="setup">先这样设</h2>
@@ -70,7 +70,7 @@ export no_proxy=localhost,127.0.0.1 NO_PROXY=localhost,127.0.0.1`}</code></pre>
       <p>pip 默认不带 SOCKS 支持。先用 HTTP 代理装上 PySocks，之后就能用 SOCKS5：</p>
       <pre><code>{`python3 -m pip install --proxy http://127.0.0.1:7890 PySocks
 https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
-      <p>自己的 Python 程序用 requests 时报同样的错，就装 <code>"requests[socks]"</code>。这两种办法我们都测过，有效。</p>
+      <p>自己的 Python 程序用 requests 时报同样的错，就装 <code>"requests[socks]"</code>。这两种办法我们都测过，有效。用 CCXT 写的交易机器人要另外设，见 <a href="/zh/ccxt-proxy">CCXT 怎么设代理</a>。</p>
 
       <h3 id="node">Node 程序不走代理</h3>
       <p>
@@ -85,6 +85,9 @@ https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
 
       <h3>SSH 和 git@ 地址不走代理</h3>
       <p>SSH 不读这些变量，要单独设置，见 <a href="/zh/git-socks5-proxy-mac#ssh">Git 走 SOCKS5 代理</a>。</p>
+
+      <h3>用了 proxychains 也没效果</h3>
+      <p>在 Mac 上，它对 curl、git 这些系统自带的命令不起作用，见 <a href="/zh/proxychains-mac-not-working">proxychains 在 Mac 上不生效</a>。</p>
 
       <h2 id="per-app">不想逐个设置：按应用转发</h2>
       <p>

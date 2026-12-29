@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'CCXT 代理怎么设：HTTP、SOCKS5 实测写法（Python）';
+const description =
+  'CCXT 代理要写在代码里，它默认不理会 https_proxy，会用真实 IP 直接连。这页给出实测可用的 Python 写法，并说明币安 API 的 IP 白名单、固定 IP 和 -2015 报错。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/ccxt-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/ccxt-proxy" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>CCXT 怎么设代理（Python）</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>实测版本</b> CCXT 4.5.64，Python 3.9</span>
+      </div>
+      <p class="lede">
+        <strong>CCXT 的代理要写在代码里，它默认不理会 <code>https_proxy</code> 变量。</strong>而且没有任何提示：机器人照常运行，但用的是你的真实 IP。如果 API 密钥只允许代理的 IP 访问，请求就会被拒绝。
+      </p>
+
+      <h2 id="setup">可用的 CCXT 代理写法</h2>
+      <h3>HTTP 代理</h3>
+      <pre><code>{`import ccxt
+
+exchange = ccxt.binance({
+    "httpsProxy": "http://127.0.0.1:7890/",
+})
+print(exchange.fetch_time())`}</code></pre>
+      <p>异步版 <code>ccxt.async_support</code> 也用同一个设置。</p>
+      <h3>SOCKS5 代理</h3>
+      <p>要先装一个包：普通版需要 <code>pysocks</code>，异步版需要 <code>aiohttp_socks</code>：</p>
+      <pre><code>{`pip install pysocks aiohttp_socks`}</code></pre>
+      <pre><code>{`exchange = ccxt.binance()
+exchange.socksProxy = "socks5h://127.0.0.1:7890"`}</code></pre>
+      <p><code>httpsProxy</code> 和 <code>socksProxy</code> 只能设一个，同时设会报 <code>InvalidProxySettings</code>。</p>
+      <h3 id="websocket">WebSocket</h3>
+      <p>实时行情和订单推送要单独设。漏掉的话，普通请求走代理，推送却不走：</p>
+      <pre><code>{`exchange.wssProxy = "http://127.0.0.1:7890/"
+# 用 SOCKS5 的话改成：
+exchange.wsSocksProxy = "socks5h://127.0.0.1:7890"`}</code></pre>
+
+      <h2 id="results">实测结果</h2>
+      <p>我们通过一个会记录连接的代理，请求币安公开的时间接口：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>设置</th><th>ccxt</th><th>ccxt.async_support</th></tr></thead>
+          <tbody>
+            <tr><td>httpsProxy</td><td>走代理</td><td>走代理</td></tr>
+            <tr><td>socksProxy（已装上面的包）</td><td>走代理</td><td>走代理</td></tr>
+            <tr><td>https_proxy 变量</td><td><strong>忽略，直接连</strong></td><td><strong>忽略，直接连</strong></td></tr>
+            <tr><td>https_proxy，加上 aiohttp_trust_env = True</td><td>不适用</td><td>走代理</td></tr>
+            <tr><td>代理断开</td><td>报 NetworkError，不会直连</td><td>没有测</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="binance">币安 API：IP 白名单和固定 IP</h2>
+      <p>
+        币安的帮助页写明，由它生成的密钥（HMAC）如果没有限定 IP，就只能读取数据。所以交易机器人通常需要一个不变的 IP。家里宽带的 IP 经常会变，这也是很多人让机器人走服务器或固定 IP 代理的原因。
+      </p>
+      <ol>
+        <li>准备一台有独立固定 IP 的服务器或代理。不要用多人共用的，否则别人也能通过你的 IP 检查。</li>
+        <li>把<strong>这个 IP</strong> 加到 API 密钥的白名单，不是你家里的 IP。</li>
+        <li>除非机器人真的需要，否则关掉密钥的提现权限。</li>
+      </ol>
+      <h3 id="error-2015">报错 -2015：Invalid API-key, IP, or permissions</h3>
+      <p>让机器人打印它实际使用的 IP，再和白名单对比：</p>
+      <pre><code>{`print(exchange.fetch("https://api.ipify.org"))`}</code></pre>
+      <ul>
+        <li><strong>显示的是家里的 IP：</strong>代理设置没有生效，对照上面的表检查。</li>
+        <li><strong>显示的是 IPv6 地址：</strong>白名单里多半只有 IPv4。CCXT 手册里有强制用 IPv4 的办法。</li>
+        <li><strong>IP 是对的：</strong>再检查密钥和它的权限。</li>
+      </ul>
+      <p>代理不会改变交易所能不能为你所在的地区提供服务。请遵守交易所条款和当地法规。</p>
+
+      <h2 id="per-app">管住整个机器人，而不只是一个库</h2>
+      <p>
+        机器人往往不只用 CCXT，还有别的 SDK、行情源和通知工具，每个都要单独设代理，漏一个就会用真实 IP 连出去。在 Mac 上，我们做的 <a href="/zh/">Appidge</a> 可以一起管：把终端设为走代理，勾选“包括它启动的程序”，再从终端运行机器人。代理断开时连接会断掉，不会改用你的真实 IP。
+      </p>
+      <div class="callout">
+        <h3>适合谁</h3>
+        <p>
+          机器人只用 CCXT 的话，上面的设置就够了。机器人跑在 Linux 服务器上的话，Appidge 帮不上忙。它适合在 Mac 上跑机器人和交易工具的人，需要 macOS 26 以上和 Apple 芯片。它不提供代理，也不提供固定 IP。免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">免费试用 Appidge 7 天</a></p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>表格和 HTTP、SOCKS5 的写法：2026-12-29 在 Mac 上实测。没有测 WebSocket、真实 API 密钥、下单，也没有测用 Appidge 转发机器人。</li>
+        <li><a href="https://github.com/ccxt/ccxt/wiki/Manual#proxy" rel="noopener">CCXT 手册：Proxy</a>（英文），包括 WebSocket 和 IPv4。</li>
+        <li><a href="https://www.binance.com/en/support/faq/how-to-create-api-keys-on-binance-360002502072" rel="noopener">币安：API 密钥和 IP 限制</a>、<a href="https://developers.binance.com/docs/binance-spot-api-docs/errors" rel="noopener">API 错误码</a>（英文）。</li>
+      </ul>
+      <p>本页只讲网络设置，不是投资建议。</p>
+    </article>
+  </div>
+</BaseLayout>

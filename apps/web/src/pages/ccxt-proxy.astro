@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'CCXT proxy setup in Python: HTTP and SOCKS5, tested';
+const description =
+  'Set a CCXT proxy in Python with tested HTTP and SOCKS5 code. CCXT ignores https_proxy by default. Also covers Binance API IP whitelists and error -2015.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/ccxt-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/ccxt-proxy" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>How to set a CCXT proxy in Python</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Tested with</b> CCXT 4.5.64, Python 3.9</span>
+      </div>
+      <p class="lede">
+        <strong>Set your CCXT proxy on the exchange object. CCXT ignores the <code>https_proxy</code> variable by default.</strong> There’s no warning: your bot keeps working, but from your real IP address. If your API key is limited to the proxy’s IP, that’s when requests get rejected.
+      </p>
+
+      <h2 id="setup">CCXT proxy settings that work</h2>
+      <h3>HTTP proxy</h3>
+      <pre><code>{`import ccxt
+
+exchange = ccxt.binance({
+    "httpsProxy": "http://127.0.0.1:7890/",
+})
+print(exchange.fetch_time())`}</code></pre>
+      <p>The same setting works in <code>ccxt.async_support</code>.</p>
+      <h3>SOCKS5 proxy</h3>
+      <p>Install the extra package first. Regular CCXT needs <code>pysocks</code>, and the async version needs <code>aiohttp_socks</code>:</p>
+      <pre><code>{`pip install pysocks aiohttp_socks`}</code></pre>
+      <pre><code>{`exchange = ccxt.binance()
+exchange.socksProxy = "socks5h://127.0.0.1:7890"`}</code></pre>
+      <p>Set only one of <code>httpsProxy</code> and <code>socksProxy</code>. With both, CCXT stops with <code>InvalidProxySettings</code>.</p>
+      <h3 id="websocket">WebSocket</h3>
+      <p>Live price and order streams have a separate setting. If you miss it, the normal requests use your proxy and the streams don’t:</p>
+      <pre><code>{`exchange.wssProxy = "http://127.0.0.1:7890/"
+# or, for SOCKS5:
+exchange.wsSocksProxy = "socks5h://127.0.0.1:7890"`}</code></pre>
+
+      <h2 id="results">What we tested</h2>
+      <p>We called Binance’s public time endpoint through a proxy that logs connections:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Setting</th><th>ccxt</th><th>ccxt.async_support</th></tr></thead>
+          <tbody>
+            <tr><td>httpsProxy</td><td>Uses the proxy</td><td>Uses the proxy</td></tr>
+            <tr><td>socksProxy, with the extra package</td><td>Uses the proxy</td><td>Uses the proxy</td></tr>
+            <tr><td>https_proxy variable</td><td><strong>Ignored, goes direct</strong></td><td><strong>Ignored, goes direct</strong></td></tr>
+            <tr><td>https_proxy with aiohttp_trust_env = True</td><td>Doesn’t apply</td><td>Uses the proxy</td></tr>
+            <tr><td>Proxy is down</td><td>NetworkError, doesn’t go direct</td><td>Not tested</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="binance">Binance API: IP whitelist and static IP</h2>
+      <p>
+        Binance’s help page says keys it generates (HMAC) are read-only unless you restrict them to certain IP addresses. So a trading bot usually needs an address that doesn’t change. Home internet addresses often do, which is why people run bots through a server or proxy with a static IP.
+      </p>
+      <ol>
+        <li>Get a server or proxy with its own fixed address. Don’t use a shared one, because others on it would pass your IP check too.</li>
+        <li>Add that address, not your home address, to the API key’s trusted IPs.</li>
+        <li>Turn off withdrawals for the key unless the bot really needs them.</li>
+      </ol>
+      <h3 id="error-2015">Error -2015: Invalid API-key, IP, or permissions</h3>
+      <p>Print the address your bot actually uses, and compare it with the one on your whitelist:</p>
+      <pre><code>{`print(exchange.fetch("https://api.ipify.org"))`}</code></pre>
+      <ul>
+        <li><strong>It shows your home address:</strong> the proxy setting isn’t being used. Check the table above.</li>
+        <li><strong>It shows an IPv6 address:</strong> your whitelist probably has only IPv4. The CCXT manual explains how to force IPv4.</li>
+        <li><strong>The address matches:</strong> check the key and its permissions.</li>
+      </ul>
+      <p>A proxy doesn’t change whether an exchange may serve you where you live. Follow its terms and your local rules.</p>
+
+      <h2 id="per-app">Protect a whole bot, not just one library</h2>
+      <p>
+        A bot often uses more than CCXT: another SDK, a price feed, a notification tool. Each has its own proxy setting, and one you forget goes out from your real IP. On a Mac, <a href="/">Appidge</a>, the app we make, can cover them together. Set your terminal to use the proxy, tick “Include programs it starts”, and run the bot from there. If the proxy drops, connections close and never switch to your real IP.
+      </p>
+      <div class="callout">
+        <h3>Who it’s for</h3>
+        <p>
+          If your bot uses only CCXT, the settings above are enough. If it runs on a Linux server, Appidge can’t help. It’s for bots and trading tools on a Mac with macOS 26 or later and Apple silicon. It doesn’t include a proxy or a static IP. The trial is free for 7 days, then it’s <a href="/#pricing">$9.99 once for 3 Macs</a>.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Try Appidge free for 7 days</a></p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The table and both REST setups: tested on 2026-12-29 on a Mac. We didn’t test WebSocket, a real API key, trading or Appidge with a bot.</li>
+        <li><a href="https://github.com/ccxt/ccxt/wiki/Manual#proxy" rel="noopener">CCXT manual: Proxy</a>, including WebSocket and IPv4.</li>
+        <li><a href="https://www.binance.com/en/support/faq/how-to-create-api-keys-on-binance-360002502072" rel="noopener">Binance: API keys and IP restrictions</a> and <a href="https://developers.binance.com/docs/binance-spot-api-docs/errors" rel="noopener">API error codes</a>.</li>
+      </ul>
+      <p>This page is about network setup, not investment advice.</p>
+    </article>
+  </div>
+</BaseLayout>

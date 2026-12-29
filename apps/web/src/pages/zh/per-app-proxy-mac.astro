@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Mac 指定应用走代理：免费设置和软件怎么选';
+const description =
+  'Mac 指定应用走代理，系统设置做不到。这页讲 Chrome、Firefox、Telegram 自带的免费设置，以及没有代理设置的应用怎么走 SOCKS5 或 HTTP 代理、怎么给不同应用配不同代理。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/per-app-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/per-app-proxy-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Mac 怎么让指定应用走代理</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>适用</b> SOCKS5 和 HTTP 代理</span>
+      </div>
+      <p class="lede">
+        <strong>macOS 自己做不到只让指定应用走代理。</strong>系统设置里的代理管的是整个网络连接，应用还可以不理会它。先看这个应用自己有没有代理设置；没有的话，要用软件来转发它的流量。
+      </p>
+
+      <h2 id="choose">选哪种办法</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>你想要的</th><th>用什么</th><th>费用</th></tr></thead>
+          <tbody>
+            <tr><td>只要浏览器或 Telegram 走代理</td><td><a href="#built-in">应用自带的设置</a></td><td>免费</td></tr>
+            <tr><td>命令行工具走代理</td><td><a href="/zh/mac-terminal-proxy">环境变量</a></td><td>免费</td></tr>
+            <tr><td>应用没有代理设置</td><td><a href="#any-app">按应用转发的软件</a></td><td>有免费的，也有付费的</td></tr>
+            <tr><td>不同应用走不同的代理</td><td><a href="#different">能按规则选代理的软件</a></td><td>9.99 美元起</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="built-in">免费：自带代理设置的应用</h2>
+      <ul>
+        <li><strong>Firefox：</strong>设置 → 常规 → 网络设置 → 手动配置代理。</li>
+        <li><strong>Telegram：</strong>设置 → 数据和存储 → 代理。它有两个 Mac 版本，文字略有不同。</li>
+        <li><strong>Chrome：</strong>平时跟随系统代理，但可以另开一个单独走代理的窗口：</li>
+      </ul>
+      <pre><code>{`open -na "Google Chrome" --args --user-data-dir="$HOME/chrome-proxy" --proxy-server="socks5://127.0.0.1:7890"`}</code></pre>
+      <p>单独的数据文件夹不能省。省掉的话，Chrome 会在已经打开的程序里开新窗口，不理会这个代理。</p>
+
+      <h2 id="any-app">任意应用：用按应用转发的软件</h2>
+      <p>
+        这类软件在 macOS 的网络层接管应用的连接，应用本身不需要支持代理。ProxyBridge 免费又开源，可以先试它。<a href="/zh/">Appidge</a> 是我们做的，如果你还想看清每条连接是哪个程序发起的，它更合适。
+      </p>
+      <p>用 Appidge 这样设：</p>
+      <ol>
+        <li><a href={DOWNLOAD_URL} rel="noopener">下载试用版</a>，打开后按提示允许网络扩展。</li>
+        <li>在“代理”页添加你的 SOCKS5 或 HTTP 代理。</li>
+        <li>选中要走代理的应用，设为走代理。终端和代码编辑器要勾选“包括它启动的程序”。</li>
+        <li>其他应用保持直连。</li>
+      </ol>
+      <p>代理断开时，这个应用的连接会直接断掉，不会悄悄改用你平时的网络。</p>
+
+      <h3 id="different">给不同应用配不同的代理</h3>
+      <p>
+        Appidge 的每条规则都可以单独选代理，比如浏览器走一个，终端走另一个。没有指定的，就用“使用中”的那个。也可以设一个备用代理，前一个连不上时自动换过去。
+      </p>
+
+      <div class="callout">
+        <h3>买之前先确认</h3>
+        <ul>
+          <li>Appidge 需要 macOS 26 以上和 Apple 芯片。</li>
+          <li>它不是 VPN，不提供代理节点，要用你自己已有的代理。</li>
+        </ul>
+        <p>先免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。也可以先看<a href="/zh/proxifier-alternative-mac">它和另外三款的对比</a>。</p>
+      </div>
+
+      <h2 id="faq">常见问题</h2>
+      <h3>能用自己的服务器当代理吗？</h3>
+      <p>可以。只要能用 SSH 登录服务器，运行下面这条命令，它开着的时候，<code>127.0.0.1:1080</code> 就是一个 SOCKS5 代理：</p>
+      <pre><code>ssh -N -D 1080 用户名@你的服务器</code></pre>
+      <h3>这和 VPN 的分应用功能一样吗？</h3>
+      <p>目的相近，做法不同。如果你已经在付费用 VPN，先看<a href="/zh/vpn-split-tunneling-mac">它的 Mac 版能不能按应用分流</a>。</p>
+      <h3>怎么确认只有这个应用走了代理？</h3>
+      <p>分别在选中的应用和没选的应用里打开查 IP 的网页，两边显示的地址应该不同。</p>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>Chrome 的启动选项：2026-12-29 在同源的 Chromium 上，用会记录连接的代理测过。Firefox 和 Telegram 的步骤没有测。</li>
+        <li><a href="https://github.com/InterceptSuite/ProxyBridge" rel="noopener">ProxyBridge 说明</a>（英文）。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

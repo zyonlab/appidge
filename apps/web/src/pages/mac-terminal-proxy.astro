@@ -28,7 +28,7 @@ const jsonld = {
       </div>
 
       <p class="lede">
-        <strong>Most command-line tools ignore the macOS system proxy and look only at environment variables.</strong> Set <code>https_proxy</code> to an HTTP proxy address and most of them will work. Don’t rely on <code>ALL_PROXY</code> alone: npm and Go ignore it and connect directly, with no error.
+        <strong>A Mac terminal proxy needs its own setup: most command-line tools ignore the macOS system proxy and look only at environment variables.</strong> Set <code>https_proxy</code> to an HTTP proxy address and most of them will work. Don’t rely on <code>ALL_PROXY</code> alone: npm and Go ignore it and connect directly, with no error.
       </p>
 
       <h2 id="setup">Start with this</h2>
@@ -70,7 +70,7 @@ export no_proxy=localhost,127.0.0.1 NO_PROXY=localhost,127.0.0.1`}</code></pre>
       <p>pip doesn’t include SOCKS support. Install PySocks through an HTTP proxy first, and SOCKS5 will work after that:</p>
       <pre><code>{`python3 -m pip install --proxy http://127.0.0.1:7890 PySocks
 https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
-      <p>If your own Python program shows this error with requests, install <code>"requests[socks]"</code>. We tested both fixes and they work.</p>
+      <p>If your own Python program shows this error with requests, install <code>"requests[socks]"</code>. We tested both fixes and they work. Trading bots built on CCXT need <a href="/ccxt-proxy">a CCXT proxy setting</a> instead.</p>
 
       <h3 id="node">Node programs skip the proxy</h3>
       <p>
@@ -85,6 +85,9 @@ https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
 
       <h3>SSH and git@ addresses skip the proxy</h3>
       <p>SSH doesn’t read these variables and needs its own setting. See <a href="/git-socks5-proxy-mac#ssh">Git over a SOCKS5 proxy</a>.</p>
+
+      <h3>proxychains has no effect</h3>
+      <p>On a Mac it can’t change built-in commands such as curl and git. See <a href="/proxychains-mac-not-working">why proxychains doesn’t work on Mac</a>.</p>
 
       <h2 id="per-app">Skip the per-tool setup: route by app</h2>
       <p>

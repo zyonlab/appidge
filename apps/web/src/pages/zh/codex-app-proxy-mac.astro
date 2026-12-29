@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Codex 桌面版怎么设代理：解决一直 Reconnecting';
+const description =
+  '在 ~/.zshrc 里设的代理，Codex 桌面版可能读不到。改写进 ~/.codex/.env，再重开应用。我们用 ChatGPT Mac 版自带的 Codex 程序实测过，附其他排查办法。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/codex-app-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/codex-app-proxy-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Codex 桌面版怎么设代理（Mac）</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>实测版本</b> ChatGPT Mac 版 26.1209，Codex 0.177.4</span>
+      </div>
+      <p class="lede">
+        <strong>给 Codex 桌面版设代理，要写进 <code>~/.codex/.env</code>，然后完全退出应用再打开。</strong>从程序坞打开的应用不读 <code>~/.zshrc</code>，所以常见的情况是：终端里的 Codex 正常，桌面版却一直显示 Reconnecting。
+      </p>
+      <p>这页讲桌面版。终端里用的版本，看 <a href="/zh/codex-cli-proxy">Codex CLI 怎么设代理</a>。</p>
+
+      <h2 id="env">先试这个：Codex 桌面版的代理设置</h2>
+      <p>打开 <code>~/.codex/.env</code>（没有就新建），加上这几行，<code>7890</code> 换成你的代理软件的 HTTP 端口或混合端口：</p>
+      <pre><code>{`HTTP_PROXY=http://127.0.0.1:7890
+HTTPS_PROXY=http://127.0.0.1:7890
+NO_PROXY=localhost,127.0.0.1`}</code></pre>
+      <p>按 Command-Q 退出应用，只关窗口不算退出，然后重新打开。</p>
+      <p>
+        <strong>要写 <code>http://</code>，不要写 <code>socks5://</code>。</strong>我们测试时，填 SOCKS5 后，Codex 有一部分会把 HTTP 命令发到 SOCKS5 端口，那些连接都失败了。
+      </p>
+
+      <h2 id="why">为什么只设一处可能不够</h2>
+      <p>桌面版由两部分组成，找代理的方式可能不同：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>部分</th><th>负责什么</th><th>目前知道的</th></tr></thead>
+          <tbody>
+            <tr><td>Codex 程序</td><td>和模型对话、执行任务</td><td>会读 <code>~/.codex/.env</code>，我们测过</td></tr>
+            <tr><td>应用窗口</td><td>登录、账号、用量</td><td>有用户反馈它不理会 <code>.env</code> 和系统代理，我们没有测</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="more">还是一直 Reconnecting</h2>
+      <h3>打开“跟随系统代理”</h3>
+      <p>GitHub 上有用户查到，要让 Codex 跟随 macOS 系统代理，得在 <code>~/.codex/config.toml</code> 里加上下面两行。注意结尾是单数 <code>proxy</code>，写成 <code>respect_system_proxies</code> 不会生效，也不会提示：</p>
+      <pre><code>{`[features]
+respect_system_proxy = true`}</code></pre>
+      <h3>带着代理启动应用</h3>
+      <p>如果是登录页或账号页打不开，先退出应用，再这样启动。有用户反馈，这样能让应用窗口走代理：</p>
+      <pre><code>open -a ChatGPT --args --proxy-server="http://127.0.0.1:7890"</code></pre>
+      <p>缺点是每次都要这样打开。</p>
+      <h3>确认是不是代理的问题</h3>
+      <p>看到 401 Unauthorized，说明网络是通的，问题在登录。看到 Connection refused，说明代理软件没开，或者端口写错了。</p>
+
+      <h2 id="per-app">一条规则管住两部分</h2>
+      <p>
+        我们做的 <a href="/zh/">Appidge</a> 在 macOS 的网络层转发，应用的各个部分怎么找代理都不影响。把 ChatGPT 设为走代理，勾选“包括它启动的程序”，窗口、Codex 程序和它运行的命令就都包括在内。用 SOCKS5 也可以，还能看到是哪条连接失败了。
+      </p>
+      <div class="callout">
+        <h3>适合谁</h3>
+        <p>
+          <code>.env</code> 已经解决问题的话，不用再装别的。如果还是断线、手上只有 SOCKS5，或者 Claude、Docker 等应用也不走代理，可以试试 Appidge。它需要 macOS 26 以上、Apple 芯片，以及你自己的代理。免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">免费试用 Appidge 7 天</a></p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li><code>.env</code> 和 SOCKS5 的结果：2026-12-29 单独运行 ChatGPT.app 里自带的 Codex 程序，用无效的 API 密钥和会记录连接的代理测试。没有测应用窗口、真实对话，也没有测用 Appidge 转发它。</li>
+        <li>Codex 官方仓库里的用户反馈（英文）：<a href="https://github.com/openai/codex/issues/13682" rel="noopener">.env 能解决桌面版的问题</a>、<a href="https://github.com/openai/codex/issues/30695" rel="noopener">从程序坞打开读不到终端变量</a>、<a href="https://github.com/openai/codex/issues/39237" rel="noopener">设置名是单数</a>、<a href="https://github.com/openai/codex/issues/34955" rel="noopener">应用窗口需要 --proxy-server</a>。</li>
+        <li>我们没有在 OpenAI 的文档里找到桌面版的代理说明。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

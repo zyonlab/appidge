@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'Per-app proxy on Mac: send one app through a proxy';
+const description =
+  'macOS has no per-app proxy setting. Here are the free options in Chrome, Firefox and Telegram, and when you need an app that routes others through SOCKS5 or HTTP.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/per-app-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/per-app-proxy-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Per-app proxy on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Works with</b> SOCKS5 and HTTP proxies</span>
+      </div>
+      <p class="lede">
+        <strong>macOS has no built-in per-app proxy.</strong> Its proxy setting covers the whole network connection, and apps can ignore it. To send just one app through a proxy, use that app’s own setting if it has one. If it doesn’t, you need a tool that redirects its traffic.
+      </p>
+
+      <h2 id="choose">Which option fits</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>What you want</th><th>Use</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr><td>Only a browser or Telegram</td><td><a href="#built-in">The app’s own setting</a></td><td>Free</td></tr>
+            <tr><td>Command-line tools</td><td><a href="/mac-terminal-proxy">Environment variables</a></td><td>Free</td></tr>
+            <tr><td>An app with no proxy setting</td><td><a href="#any-app">A per-app proxy tool</a></td><td>Free or paid</td></tr>
+            <tr><td>A different proxy for each app</td><td><a href="#different">A tool that sets the proxy per rule</a></td><td>From $9.99</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="built-in">Free: apps with their own proxy setting</h2>
+      <ul>
+        <li><strong>Firefox:</strong> Settings → General → Network Settings → Manual proxy configuration.</li>
+        <li><strong>Telegram:</strong> Settings → Data and Storage → Proxy. The wording varies between its two Mac versions.</li>
+        <li><strong>Chrome:</strong> it follows the system proxy, but you can start a separate window with its own:</li>
+      </ul>
+      <pre><code>{`open -na "Google Chrome" --args --user-data-dir="$HOME/chrome-proxy" --proxy-server="socks5://127.0.0.1:7890"`}</code></pre>
+      <p>The separate data folder matters. Without it, Chrome opens a window in the copy that’s already running and ignores the proxy.</p>
+
+      <h2 id="any-app">Any app: use a per-app proxy tool</h2>
+      <p>
+        These tools catch an app’s connections at the macOS network level, so the app needs no proxy support. ProxyBridge is free and open source, and a good first try. We make <a href="/">Appidge</a>. It suits you if you also want to see which program opened each connection.
+      </p>
+      <p>In Appidge:</p>
+      <ol>
+        <li><a href={DOWNLOAD_URL} rel="noopener">Download the trial</a>, open it and approve the network extension.</li>
+        <li>Add your SOCKS5 or HTTP proxy on the Proxies page.</li>
+        <li>Pick the app and set it to use the proxy. Tick “Include programs it starts” for terminals and code editors.</li>
+        <li>Leave everything else on direct.</li>
+      </ol>
+      <p>
+        If the proxy goes down, the chosen app’s connections close. They don’t switch to your normal connection behind your back.
+      </p>
+
+      <h3 id="different">Use a different proxy for each app</h3>
+      <p>
+        In Appidge, every rule can name its own proxy. Your browser can use one and your terminal another. Rules that don’t name one use the active proxy. You can also set a backup that takes over when the first proxy can’t be reached.
+      </p>
+
+      <div class="callout">
+        <h3>Check these before you buy</h3>
+        <ul>
+          <li>Appidge needs macOS 26 or later on Apple silicon.</li>
+          <li>It isn’t a VPN and doesn’t include proxy servers.</li>
+        </ul>
+        <p>The trial lasts 7 days with no charge. After that it’s <a href="/#pricing">$9.99 once for 3 Macs</a>. See <a href="/proxifier-alternative-mac">how it compares with three other apps</a>.</p>
+      </div>
+
+      <h2 id="faq">Questions</h2>
+      <h3>Can I use my own server as the proxy?</h3>
+      <p>Yes. If you can log in to a server over SSH, this command turns it into a SOCKS5 proxy at <code>127.0.0.1:1080</code> for as long as it runs:</p>
+      <pre><code>ssh -N -D 1080 you@your-server</code></pre>
+      <h3>Is a per-app proxy the same as VPN split tunneling?</h3>
+      <p>They solve the same problem from different ends. If you already pay for a VPN, check <a href="/vpn-split-tunneling-mac">whether its Mac app can split traffic by app</a> first.</p>
+      <h3>How do I check that only one app uses the proxy?</h3>
+      <p>Open an IP address checker in the app you chose, then in one you didn’t. The two addresses should differ.</p>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>Chrome’s option: we tested the same switch in Chromium on 2026-12-29, with a proxy that logs connections. The Firefox and Telegram steps weren’t tested.</li>
+        <li><a href="https://www.proxifier.com/buy/" rel="noopener">Proxifier pricing</a> and the <a href="https://github.com/InterceptSuite/ProxyBridge" rel="noopener">ProxyBridge readme</a>.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

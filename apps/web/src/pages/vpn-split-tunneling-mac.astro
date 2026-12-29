@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'VPN split tunneling on Mac: which VPNs support it';
+const description =
+  'Split tunneling on Mac for NordVPN, Proton VPN, ExpressVPN, Mullvad and Surfshark, checked on their own support pages. Plus what to do if yours has no such option.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/vpn-split-tunneling-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/vpn-split-tunneling-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>VPN split tunneling on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Based on</b> each VPN’s own support pages</span>
+      </div>
+      <p class="lede">
+        <strong>Several VPNs now support split tunneling on Mac, so check yours before buying anything.</strong> ExpressVPN, Mullvad and Surfshark have it. Proton VPN offers it as an experimental feature. NordVPN’s guide has no Mac instructions.
+      </p>
+
+      <h2 id="vpns">Split tunneling on Mac, by VPN</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>VPN</th><th>By app on Mac</th><th>Good to know</th></tr></thead>
+          <tbody>
+            <tr><td>ExpressVPN</td><td>Yes</td><td>macOS 11 or later. You can also send only chosen apps through the VPN.</td></tr>
+            <tr><td>Mullvad</td><td>Yes</td><td>macOS 27.3 needs app version 2026.6 or later. Can’t exclude Safari.</td></tr>
+            <tr><td>Surfshark</td><td>Yes, called Bypasser</td><td>Reconnect after changing it.</td></tr>
+            <tr><td>Proton VPN</td><td>Experimental</td><td>Paid plans. WireGuard or Stealth only. Doesn’t work with Safari.</td></tr>
+            <tr><td>NordVPN</td><td>No Mac steps in its guide</td><td>The guide covers Windows and Android.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Apps you exclude from a VPN use your real IP address. In most of these, you pick the apps that <em>skip</em> the VPN. If you want the reverse, only one app through it, look for an option like ExpressVPN’s “Only VPN”.
+      </p>
+
+      <h2 id="without">If your VPN can’t split traffic by app</h2>
+      <p>You can get a similar result without a VPN tunnel. Leave the VPN off and send only the apps you choose through a proxy. You need a SOCKS5 or HTTP proxy, which may come from:</p>
+      <ul>
+        <li><strong>Your VPN provider.</strong> Some include SOCKS5. Check that it works with the VPN turned off. Mullvad’s, for example, doesn’t.</li>
+        <li><strong>Your company or a proxy service.</strong></li>
+        <li><strong>Your own server.</strong> This makes a SOCKS5 proxy at <code>127.0.0.1:1080</code>:</li>
+      </ul>
+      <pre><code>ssh -N -D 1080 you@your-server</code></pre>
+      <p>Then choose how to send an app to it. Browsers and a few other apps <a href="/per-app-proxy-mac#built-in">have their own setting</a>, which is free. For the rest, use a <a href="/per-app-proxy-mac">per-app proxy tool</a>.</p>
+
+      <h2 id="difference">VPN split tunneling or per-app proxy?</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th></th><th>VPN split tunneling</th><th>Per-app proxy</th></tr></thead>
+          <tbody>
+            <tr><td>Starting point</td><td>Everything uses the VPN except your exceptions</td><td>Nothing uses the proxy except the apps you choose</td></tr>
+            <tr><td>Encryption to the server</td><td>Yes</td><td>Depends on the proxy. SOCKS5 itself doesn’t encrypt.</td></tr>
+            <tr><td>You need</td><td>A VPN that supports it on Mac</td><td>Any SOCKS5 or HTTP proxy</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>If you use a VPN to protect everything on public Wi-Fi, keep the VPN. A per-app proxy leaves your other apps on the normal connection.</p>
+
+      <h2 id="per-app">Send only the apps you choose</h2>
+      <p>
+        <a href="/">Appidge</a>, the app we make, does this on Mac. Add your proxy, pick the apps that should use it, and leave everything else direct. If the proxy drops, those apps lose their connection and don’t fall back to your real IP.
+      </p>
+      <div class="callout">
+        <h3>Check these before you buy</h3>
+        <ul>
+          <li><strong>It isn’t a VPN</strong> and can’t add split tunneling to one. With a full VPN on, it can’t move an app out of the tunnel.</li>
+          <li>You need your own SOCKS5 or HTTP proxy.</li>
+          <li>It needs macOS 26 or later on Apple silicon.</li>
+        </ul>
+        <p>The trial is free for 7 days, then it’s <a href="/#pricing">$9.99 once for 3 Macs</a>. <a href={DOWNLOAD_URL} rel="noopener">Download the trial</a>, or see <a href="/proxifier-alternative-mac">free and paid alternatives</a>.</p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li><a href="https://www.expressvpn.com/features/split-tunneling" rel="noopener">ExpressVPN</a></li>
+        <li><a href="https://mullvad.net/en/help/split-tunneling-with-the-mullvad-app" rel="noopener">Mullvad split tunneling</a> and <a href="https://mullvad.net/en/help/socks5-proxy" rel="noopener">Mullvad SOCKS5</a></li>
+        <li><a href="https://support.surfshark.com/hc/en-us/articles/24914664935442-How-to-use-Surfshark-Bypasser-on-macOS" rel="noopener">Surfshark Bypasser on macOS</a></li>
+        <li><a href="https://protonvpn.com/support/protonvpn-split-tunneling" rel="noopener">Proton VPN</a></li>
+        <li><a href="https://support.nordvpn.com/hc/en-us/articles/19618692366865-How-to-use-split-tunneling-with-NordVPN" rel="noopener">NordVPN</a></li>
+      </ul>
+      <p>All checked on 2026-12-29. We didn’t install or test these VPNs, and we earn nothing from these links.</p>
+    </article>
+  </div>
+</BaseLayout>

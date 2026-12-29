@@ -28,9 +28,9 @@ const jsonld = {
       </div>
 
       <p class="lede">
-        <strong>用 HTTP 代理地址，不要用 SOCKS5。</strong>我们实测，<code>HTTPS_PROXY</code> 填 HTTP 代理时，看到的请求都走了代理；填 SOCKS5 时只有一部分能通，其余的会失败。
+        <strong>给 Codex CLI 填 HTTP 代理地址，不要填 SOCKS5。</strong>我们实测，<code>HTTPS_PROXY</code> 填 HTTP 代理时，看到的请求都走了代理；填 SOCKS5 时只有一部分能通，其余的会失败。
       </p>
-      <p>这里说的是网络代理。如果你要找的是换成别家的 API 地址，那是 Codex 设置里的 <code>openai_base_url</code>，和这页无关。</p>
+      <p>这里说的是网络代理。如果你要找的是换成别家的 API 地址，那是 Codex 设置里的 <code>openai_base_url</code>，和这页无关。桌面版请看 <a href="/zh/codex-app-proxy-mac">Codex 桌面版怎么设代理</a>。</p>
 
       <h2 id="setup">设置方法</h2>
       <p>先临时试一次，把 <code>7890</code> 换成你的代理软件的 HTTP 端口或混合端口：</p>

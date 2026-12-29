@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Claude Code 怎么用 SOCKS5 代理（Mac）';
+const description =
+  'Claude Code 不支持 SOCKS 代理，会报 UnsupportedProxyProtocol。Mac 上有三种解决办法：改用 HTTP 端口、用 Privoxy 转换、按应用转发。附报错对照表。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/zh/claude-code-socks5-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/claude-code-socks5-proxy" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Claude Code 怎么用 SOCKS5 代理</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-29</span>
+        <span><b>实测版本</b> Claude Code 2.1.358，macOS</span>
+      </div>
+
+      <p class="lede">
+        <strong>Claude Code 不能直接用 SOCKS5 代理</strong>，<a
+          href="https://code.claude.com/docs/en/network-config"
+          rel="noopener">官方文档</a
+        >写明了不支持。给它一个 HTTP 代理地址就行。多数代理软件本来就有 HTTP 端口，所以先试办法一，不用装任何东西。
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>你的情况</th><th>用哪个办法</th><th>花费</th></tr></thead>
+          <tbody>
+            <tr><td>代理软件有 HTTP 或混合端口</td><td><a href="#http">一、改用 HTTP 端口</a></td><td>免费</td></tr>
+            <tr><td>只有一个 SOCKS5 地址</td><td><a href="#privoxy">二、用 Privoxy 转成 HTTP</a></td><td>免费</td></tr>
+            <tr><td>好几个工具都不走代理，不想逐个设置</td><td><a href="#per-app">三、按应用转发</a></td><td>付费软件，可试用</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="errors">先看你的报错</h2>
+      <p>下面是我们在本机搭了一个正常工作的 SOCKS5 代理后测到的结果：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>你的设置</th><th>Claude Code 的反应</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>HTTPS_PROXY=socks5://…</code></td>
+              <td><code>Unable to connect to API (UnsupportedProxyProtocol)</code></td>
+              <td>不认识 SOCKS 协议</td>
+            </tr>
+            <tr>
+              <td><code>HTTPS_PROXY=http://…</code>，但端口其实是 SOCKS</td>
+              <td><code>Connection dropped (ECONNRESET). Check the proxy set in HTTPS_PROXY</code></td>
+              <td>协议对不上，代理把连接断开了</td>
+            </tr>
+            <tr>
+              <td>只设了 <code>ALL_PROXY=socks5://…</code></td>
+              <td>不走代理，直接去连</td>
+              <td>它不读这个变量</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="http">办法一：改用代理软件的 HTTP 端口</h2>
+      <p>
+        打开你的代理软件，找“HTTP 端口”或“混合端口”（mixed port）。混合端口同时接受 HTTP 和 SOCKS5。先测一下它能不能用，把
+        <code>7890</code> 换成你的端口：
+      </p>
+      <pre><code>{`curl -x http://127.0.0.1:7890 -sS -o /dev/null -w '%{http_code}\\n' https://api.anthropic.com/`}</code></pre>
+      <p>
+        出现 <code>404</code> 这样的三位数字，说明已经连到服务器了，这一步不用管具体是几。出现 <code>000</code> 或报错，说明端口不对，或代理没开。
+      </p>
+      <p>测通后，在同一个终端窗口里设置，再启动 Claude Code：</p>
+      <pre><code>{`export HTTPS_PROXY=http://127.0.0.1:7890
+claude`}</code></pre>
+      <p>
+        想长期生效，就写进 <code>~/.claude/settings.json</code>。文件里已有内容的话，只加 <code>env</code> 这一段：
+      </p>
+      <pre><code>{`{
+  "env": {
+    "HTTPS_PROXY": "http://127.0.0.1:7890"
+  }
+}`}</code></pre>
+      <p>变量只在启动时读取，所以改完要退出 Claude Code 再重新打开。</p>
+
+      <h2 id="privoxy">办法二：用 Privoxy 把 SOCKS5 转成 HTTP</h2>
+      <p>
+        如果你只有一个 SOCKS5 地址，可以在本机运行免费的 <a href="https://www.privoxy.org/" rel="noopener">Privoxy</a
+        >。它对外提供 HTTP 代理，再转给你的 SOCKS5。用 Homebrew 安装：
+      </p>
+      <pre><code>brew install privoxy</code></pre>
+      <p>
+        把下面这行加到配置文件末尾，<code>1080</code> 换成你的 SOCKS5 端口，<strong>最后的点不能漏</strong>：
+      </p>
+      <pre><code>{`echo 'forward-socks5 / 127.0.0.1:1080 .' >> "$(brew --prefix)/etc/privoxy/config"
+brew services restart privoxy`}</code></pre>
+      <p>Privoxy 默认用 <code>8118</code> 端口，让 Claude Code 连它：</p>
+      <pre><code>{`export HTTPS_PROXY=http://127.0.0.1:8118
+claude`}</code></pre>
+      <p>用 <code>forward-socks5</code> 时，域名也交给代理那边解析。</p>
+
+      <h2 id="per-app">办法三：不改 Claude Code，按应用转发</h2>
+      <p>
+        前两种办法要求每个工具都愿意读代理设置。如果除了 Claude Code，还有别的程序也绕开代理，逐个设置会很麻烦。这时可以用按应用转发的软件，在系统网络层把连接交给代理，工具自己不需要支持 SOCKS5。
+      </p>
+      <p>
+        我们做的 <a href="/zh/">Appidge</a> 就是这类软件。设置方法：
+      </p>
+      <ol>
+        <li>在“代理”页点“添加代理服务器”，填入你的 SOCKS5 地址。</li>
+        <li>给你用的终端应用建一条走代理的规则，勾选“包括它启动的程序”。这样在里面运行的 Claude Code 和它调用的命令都会走代理。</li>
+        <li>去掉之前设的变量：运行 <code>unset HTTPS_PROXY https_proxy HTTP_PROXY http_proxy</code>，并删掉写进 <code>settings.json</code> 的那段，再重开 Claude Code。</li>
+      </ol>
+      <div class="callout">
+        <h3>什么时候不需要它</h3>
+        <p>
+          如果只有 Claude Code 一个工具要走代理，办法一或办法二就够了，不用花钱。同类软件里也有免费开源的 <a
+            href="https://github.com/InterceptSuite/ProxyBridge"
+            rel="noopener">ProxyBridge</a
+          >，可以先比较。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断。它不是 VPN，不提供代理节点。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用版</a></p>
+      </div>
+
+      <h2 id="still">还是连不上，按这个顺序查</h2>
+      <ol>
+        <li>
+          <strong>有没有旧变量在抢。</strong>运行 <code>env | grep -i proxy</code>。Claude Code 按
+          <code>https_proxy</code>、<code>HTTPS_PROXY</code>、<code>http_proxy</code>、<code>HTTP_PROXY</code>
+          的顺序取第一个有值的，<strong>小写的优先</strong>。只改大写，可能不起作用。
+        </li>
+        <li><strong>地址写完整没有。</strong>官方建议写成 <code>http://127.0.0.1:7890</code>，不要省略 <code>http://</code>。</li>
+        <li><strong>有没有重启。</strong>已经打开的会话不会读到新设置。</li>
+        <li>
+          <strong>是不是从编辑器或 Dock 启动的。</strong>这样启动的程序不一定会读终端里的 <code>export</code>，写进 <code>settings.json</code> 更稳。
+        </li>
+        <li><strong>代理本身通不通。</strong>用办法一里的 <code>curl</code> 命令再测一次。</li>
+      </ol>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>不支持 SOCKS、变量的优先级和启动时读取：<a href="https://code.claude.com/docs/en/network-config" rel="noopener">Claude Code 网络配置文档</a>（英文），2026-12-29 查看。</li>
+        <li>转发写法和默认端口：<a href="https://www.privoxy.org/user-manual/config.html" rel="noopener">Privoxy 手册</a>（英文）。</li>
+        <li>报错原文：在本机用测试服务器复现，没有连接真实的 Claude 服务。以后的版本可能会改文字。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

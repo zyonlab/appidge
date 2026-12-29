@@ -2409,6 +2409,28 @@ h2 {
   font-weight: 600;
 }
 
+.prose code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.prose pre {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 4px 0 18px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.prose pre code {
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
 .prose a {
   color: var(--primary);
   font-weight: 500;

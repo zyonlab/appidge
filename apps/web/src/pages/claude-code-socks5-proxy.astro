@@ -1,0 +1,147 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'How to use Claude Code with a SOCKS5 proxy on Mac';
+const description =
+  'Claude Code doesn’t support SOCKS proxies and fails with UnsupportedProxyProtocol. Three fixes on a Mac: use an HTTP port, convert with Privoxy, or route per app.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-29',
+  dateModified: '2026-12-29',
+  mainEntityOfPage: `${SITE_URL}/claude-code-socks5-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/claude-code-socks5-proxy" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>How to use Claude Code with a SOCKS5 proxy on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-29</span>
+        <span><b>Tested with</b> Claude Code 2.1.358 on macOS</span>
+      </div>
+
+      <p class="lede">
+        <strong>Claude Code can’t use a SOCKS5 proxy directly.</strong> The <a
+          href="https://code.claude.com/docs/en/network-config"
+          rel="noopener">official docs</a
+        > say SOCKS isn’t supported. Give it an HTTP proxy address instead. Most proxy clients already have an HTTP port, so try fix 1 first. There’s nothing to install.
+      </p>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Your setup</th><th>What to do</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr><td>Your proxy client has an HTTP or mixed port</td><td><a href="#http">1. Use the HTTP port</a></td><td>Free</td></tr>
+            <tr><td>All you have is a SOCKS5 address</td><td><a href="#privoxy">2. Convert it with Privoxy</a></td><td>Free</td></tr>
+            <tr><td>Several tools ignore your proxy</td><td><a href="#per-app">3. Route per app</a></td><td>Paid app, free trial</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="errors">Match your error</h2>
+      <p>We ran a working SOCKS5 proxy on a Mac and pointed Claude Code at it. This is what happened:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Setting</th><th>What Claude Code does</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>HTTPS_PROXY=socks5://…</code></td>
+              <td><code>Unable to connect to API (UnsupportedProxyProtocol)</code></td>
+              <td>It doesn’t speak SOCKS</td>
+            </tr>
+            <tr>
+              <td><code>HTTPS_PROXY=http://…</code>, but the port is SOCKS</td>
+              <td><code>Connection dropped (ECONNRESET). Check the proxy set in HTTPS_PROXY</code></td>
+              <td>The proxy gets HTTP it doesn’t understand and hangs up</td>
+            </tr>
+            <tr>
+              <td>Only <code>ALL_PROXY=socks5://…</code></td>
+              <td>Skips the proxy and connects directly</td>
+              <td>It doesn’t read this variable</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="http">Fix 1: use your proxy client’s HTTP port</h2>
+      <p>
+        Look in your proxy client for an HTTP port or a mixed port. A mixed port accepts both HTTP and SOCKS5. Test it first, replacing <code>7890</code> with your port:
+      </p>
+      <pre><code>{`curl -x http://127.0.0.1:7890 -sS -o /dev/null -w '%{http_code}\\n' https://api.anthropic.com/`}</code></pre>
+      <p>
+        A three-digit code such as <code>404</code> means you reached the server, and the exact number doesn’t matter here. <code>000</code> or an error means the port is wrong or the proxy isn’t running.
+      </p>
+      <p>Once that works, set the variable and start Claude Code in the same terminal window:</p>
+      <pre><code>{`export HTTPS_PROXY=http://127.0.0.1:7890
+claude`}</code></pre>
+      <p>To make it permanent, add it to <code>~/.claude/settings.json</code>. If the file already has settings, add only the <code>env</code> part:</p>
+      <pre><code>{`{
+  "env": {
+    "HTTPS_PROXY": "http://127.0.0.1:7890"
+  }
+}`}</code></pre>
+      <p>Claude Code reads these variables once at startup, so quit and reopen it after a change.</p>
+
+      <h2 id="privoxy">Fix 2: turn SOCKS5 into HTTP with Privoxy</h2>
+      <p>
+        If all you have is a SOCKS5 address, run <a href="https://www.privoxy.org/" rel="noopener">Privoxy</a> on your Mac. It’s free. It offers an HTTP proxy and passes everything on to your SOCKS5 proxy. Install it with Homebrew:
+      </p>
+      <pre><code>brew install privoxy</code></pre>
+      <p>
+        Add this line to the end of its config file. Replace <code>1080</code> with your SOCKS5 port, and <strong>keep the final dot</strong>:
+      </p>
+      <pre><code>{`echo 'forward-socks5 / 127.0.0.1:1080 .' >> "$(brew --prefix)/etc/privoxy/config"
+brew services restart privoxy`}</code></pre>
+      <p>Privoxy listens on port <code>8118</code> by default. Point Claude Code at it:</p>
+      <pre><code>{`export HTTPS_PROXY=http://127.0.0.1:8118
+claude`}</code></pre>
+      <p>With <code>forward-socks5</code>, hostnames are also resolved on the proxy’s side.</p>
+
+      <h2 id="per-app">Fix 3: leave Claude Code alone and route per app</h2>
+      <p>
+        The first two fixes only help tools that read proxy settings. If other programs skip your proxy too, setting up each one gets tedious. A per-app routing tool hands connections to your proxy at the system network layer, so the program itself doesn’t need SOCKS5 support.
+      </p>
+      <p>We make one, <a href="/">Appidge</a>. To set it up:</p>
+      <ol>
+        <li>On the Proxies page, add your SOCKS5 proxy.</li>
+        <li>Create a proxy rule for your terminal app and tick “Include programs it starts”. That covers Claude Code and the commands it runs.</li>
+        <li>Remove the old variables with <code>unset HTTPS_PROXY https_proxy HTTP_PROXY http_proxy</code>, delete them from <code>settings.json</code> if you added them there, and reopen Claude Code.</li>
+      </ol>
+      <div class="callout">
+        <h3>When you don’t need it</h3>
+        <p>
+          If Claude Code is the only tool that needs a proxy, fix 1 or 2 is enough and costs nothing. <a
+            href="https://github.com/InterceptSuite/ProxyBridge"
+            rel="noopener">ProxyBridge</a
+          > is a free, open-source app of the same kind and worth comparing. Appidge needs macOS 26 or later on Apple silicon. It has a 7-day free trial, then costs $9.99 once. It isn’t a VPN and doesn’t include proxy servers.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Download the Appidge trial</a></p>
+      </div>
+
+      <h2 id="still">Still not connecting? Check in this order</h2>
+      <ol>
+        <li>
+          <strong>An older variable is winning.</strong> Run <code>env | grep -i proxy</code>. Claude Code takes the first one that’s set, in this order: <code>https_proxy</code>, <code>HTTPS_PROXY</code>, <code>http_proxy</code>, <code>HTTP_PROXY</code>. <strong>Lowercase wins</strong>, so changing only the uppercase one may do nothing.
+        </li>
+        <li><strong>The address is incomplete.</strong> The docs recommend a full URL such as <code>http://127.0.0.1:7890</code>, including <code>http://</code>.</li>
+        <li><strong>You haven’t restarted.</strong> A session that’s already open won’t pick up the change.</li>
+        <li><strong>You start it from an editor or the Dock.</strong> Programs started that way may not see an <code>export</code> from your terminal. Putting it in <code>settings.json</code> is more reliable.</li>
+        <li><strong>The proxy itself is down.</strong> Run the <code>curl</code> test from fix 1 again.</li>
+      </ol>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>No SOCKS support, variable order and reading at startup: <a href="https://code.claude.com/docs/en/network-config" rel="noopener">Claude Code network configuration</a>, checked 2026-12-29.</li>
+        <li>Forwarding syntax and default port: <a href="https://www.privoxy.org/user-manual/config.html" rel="noopener">Privoxy manual</a>.</li>
+        <li>Error messages: reproduced on our own Mac against a local test server, not the real Claude service. The wording may change in later versions.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

@@ -76,11 +76,13 @@ const routes = {
   '/privacy': 'privacy/index.html',
   '/terms': 'terms/index.html',
   '/data-usage': 'data-usage/index.html',
+  '/claude-code-socks5-proxy': 'claude-code-socks5-proxy/index.html',
   '/zh/': 'zh/index.html',
   '/zh/refund': 'zh/refund/index.html',
   '/zh/privacy': 'zh/privacy/index.html',
   '/zh/terms': 'zh/terms/index.html',
   '/zh/data-usage': 'zh/data-usage/index.html',
+  '/zh/claude-code-socks5-proxy': 'zh/claude-code-socks5-proxy/index.html',
 };
 for (const [route, file] of Object.entries(routes)) {
   ok(existsSync(join(dist, file)), `缺少路由产物 ${route} (${file})`);

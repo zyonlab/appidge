@@ -60,8 +60,7 @@ public struct PersistedConfiguration: Sendable, Equatable, Codable {
     public var matchRules: [Core.ProxyMatchRule]
     /// 环自愈学到的硬旁路排除(来源进程双信号)。这是**学到的配置**而非瞬时状态:切语言靠重启生效,
     /// 不持久化的话新实例会以空集 resync、把扩展里已生效的排除整体覆盖掉——本地代理(xray 等)
-    /// 瞬间落回兜底「走代理」规则,真环重开,而环检测阈值(60/0.25s,防微信类误报特意收紧)
-    /// 不保证能及时把它学回来。`dynamicOriginExclusion` 则不持久化:启动后端口发现会重查。
+    /// 瞬间落回兜底「走代理」规则,真环重开。`dynamicOriginExclusion` 则不持久化:启动后端口发现会重查。
     public var loopAutoExclusions: Core.OriginExclusionDiscovery
     /// 「设置 → 网络」里的 UDP 选项。nil = 没记录(老文件、配置档案),还原时不动它。
     public var udpPolicy: Core.UDPPolicy?
@@ -86,6 +85,14 @@ public struct PersistedConfiguration: Sendable, Equatable, Codable {
         self.matchRules = matchRules
         self.loopAutoExclusions = loopAutoExclusions
         self.udpPolicy = udpPolicy
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case processes, catalog, proxyServers, activeProxyServerID, proxyRoutingMode
+        case hasCompletedOnboarding, matchRules, udpPolicy
+        // 换了键名,旧键 `loopAutoExclusions` 不再读:旧版凭连接速率往里加,混进了被误判的正常应用,
+        // 和真代理分不开。真代理会在第一条绕圈的连接上重新认出来。
+        case loopAutoExclusions = "confirmedLoopExclusions"
     }
 
     /// 手写 `init(from:)`(而不是全靠合成):`matchRules` 是这轮新加的字段,老版本写在磁盘上的

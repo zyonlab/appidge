@@ -101,7 +101,7 @@ struct LoopWarningBanner: View {
     var body: some View {
         Banner(
             symbol: "exclamationmark.triangle.fill", color: Theme.block, fill: Theme.blockFill,
-            text: "检测到疑似转发环：\(signature) 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查代理和规则有没有绕成圈。"
+            text: "疑似转发环：\(signature) 连接过于密集。确认是代理程序的会自动直连（见 设置 → 网络），其他应用仍按你的规则走。若反复出现，请检查代理和规则有没有绕成圈。"
         ) {
             Button("忽略", action: onDismiss)
         }

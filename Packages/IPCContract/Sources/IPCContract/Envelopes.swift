@@ -24,11 +24,14 @@ public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
     case diagnosticResult(DiagnosticResultDTO)
     case engineFailure(reason: String)
     case connectionEvent(ConnectionEventDTO)
-    /// 主动检测到疑似转发环(同一目标在极短窗口内被反复捕获)。`signature` 是命中的目标标识,
+    /// 主动检测到转发环。`signature` 是命中的目标标识,
     /// 供 app 提示用户;`processID`/`executablePath` 是触发检测的那条 flow 的来源双信号
-    /// (解析不出时为 nil)——app 据此**自动把来源进程加入旁路排除**并回推扩展,对齐 Proxifier
+    /// ——app 据此**自动把来源进程加入旁路排除**并回推扩展,对齐 Proxifier
     /// 检测到环后自动创建「该进程 → Direct」置顶规则的自愈行为。补充被动的回环/上游/来源排除,
     /// 是兜底安全网。
+    ///
+    /// 带上来源双信号就等于让那个应用从此直连,所以**只有确认来源就是本机代理程序时才能带**;
+    /// 只是连接太密集时用 ``loopSuspected(source:target:)``。
     case loopDetected(signature: String, processID: ProcessIdentifierDTO?, executablePath: String?)
     /// 扩展 `startProxy` 时向 app 报告自己的版本(`CFBundleVersion`)——app 拿它跟包内嵌扩展版本
     /// 比对,检测"会话绑在旧 provider 上"的僵尸态(反复热升级后系统把流量交给待卸载的旧实例)。
@@ -40,4 +43,12 @@ public enum ExtensionToAppMessage: Sendable, Equatable, Codable {
     case configFingerprintReported(String)
     case routeChecked(RouteCheckResultDTO)
     case targetChecked(TargetCheckResultDTO)
+}
+
+public extension ExtensionToAppMessage {
+    /// 只是怀疑成环(短时间内连接太密集):不带来源双信号,app 只提醒,不改任何应用的走向。
+    /// 正常应用也会突发大量连接,凭速率判断曾把 Claude Code 永久改成直连。
+    static func loopSuspected(source: String, target: String) -> Self {
+        .loopDetected(signature: "\(source) → \(target)", processID: nil, executablePath: nil)
+    }
 }

@@ -112,6 +112,29 @@ struct PersistenceStoreTests {
         #expect(loaded?.loopAutoExclusions.executablePaths == ["/Users/admin/.yunti/xray-core/xray"])
     }
 
+    @Test("旧版存下的环旁路名单作废:里面混有被误判的正常应用,分不出来;其余配置照常读出")
+    func fileStoreDiscardsExclusionsLearnedByRate() async throws {
+        let url = makeTempFileURL()
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+
+        let oldJSON = """
+        {
+            "processes": [], "catalog": [], "proxyServers": [],
+            "activeProxyServerID": null, "proxyRoutingMode": {"single": {}},
+            "hasCompletedOnboarding": true, "matchRules": [],
+            "loopAutoExclusions": {
+                "identifiers": ["com.anthropic.claude-code"], "executablePaths": ["/opt/claude", "/opt/xray"]
+            }
+        }
+        """
+        try Data(oldJSON.utf8).write(to: url)
+
+        let loaded = await FilePersistenceStore(fileURL: url).load()
+        #expect(loaded?.loopAutoExclusions == OriginExclusionDiscovery())
+        #expect(loaded?.hasCompletedOnboarding == true)
+    }
+
     @Test("load on a config.json that predates the loopAutoExclusions field decodes fine with an empty set")
     func fileStoreDecodesLegacyFileMissingLoopAutoExclusionsKey() async throws {
         let url = makeTempFileURL()

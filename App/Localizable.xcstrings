@@ -5820,12 +5820,12 @@
         }
       }
     },
-    "检测到疑似转发环：%@ 被反复捕获，已自动将来源进程旁路直连（见 设置 → 网络）。若仍反复出现，请检查代理和规则有没有绕成圈。": {
+    "疑似转发环：%@ 连接过于密集。确认是代理程序的会自动直连（见 设置 → 网络），其他应用仍按你的规则走。若反复出现，请检查代理和规则有没有绕成圈。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Possible forwarding loop: %@ keeps being captured. Its source app now connects directly (see Settings → Network). If this continues, check your proxy and rules for a loop."
+            "value": "Possible forwarding loop: %@ is connecting unusually often. Confirmed proxy apps connect directly (see Settings → Network); all other apps still follow your rules. If this continues, check your proxy and rules for a loop."
           }
         }
       }

@@ -115,11 +115,12 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
     private var storedMatchRules: [MatchRuleDTO] = []
     // 主动环检测(兜底安全网):同一目标在极短窗口内被反复捕获即疑似转发环。阈值刻意调高——真实
     // 环会以每秒上千次的速度重捕,远超正常并发连接;精确阈值需真机微调(见 PROGRESS)。锁保护。
-    // 环检测阈值:signature=host:port,窗内累计到 threshold 次判成环、把来源进程加自动旁路。
+    // 环检测阈值:按「来源 → host:port」分别计数,窗内累计到 threshold 次就**提醒**。只提醒,不改走向:
+    // 速率分不清代理绕圈和正常应用的突发连接(Claude Code 曾因此被永久改成直连)。
     // 之前 50/1s 仍误报——微信等聊天 app 一秒内对同一推送服务器开 50+ 条是正常的。真正的转发环
     // 是**瞬时爆发**(一秒上千条),合法 app 是**散在一秒里**。故收紧成「0.25s 窗内 60 次」(≈240/s
     // 的持续高速率):合法 app 达不到,真环一瞬即触发。real loop 本身也已被「本地代理来源→放行」
-    // 挡在 beginFlow 之前,这里只是二级兜底,可以放宽而不牺牲安全。
+    // 挡在 beginFlow 之前,这里只是二级兜底。
     private var storedLoopDetector = LoopDetector(threshold: 60, windowSeconds: 0.25)
     // 「来源即上游」确定性环判定(一级,零阈值):flow 来源进程与本机上游端口的监听进程同族
     // ⇒ 转发即回环,单条 flow 即报;上面的速率检测器退居兜底(覆盖监听者解析失败的 fail-open
@@ -477,20 +478,15 @@ final class ProxyExtensionProvider: NETransparentProxyProvider, @unchecked Senda
         // 单条 flow 即报,不依赖速率。监听者解析失败时 fail-open,由下面的速率检测器兜底。
         let loopSignature = "\(host):\(port)"
         evaluateSelfForwardLoop(origin: origin, signature: loopSignature)
-        // 主动环检测二级(速率兜底):把这次捕获喂给检测器,命中(同目标短窗口内反复捕获)就提示
-        // app,并随事件带上来源进程双信号——app 会把它自动加入旁路排除并回推(环自愈,对齐
-        // Proxifier 的 auto-created Direct 规则),兜底 passive 的回环/上游/来源排除漏网的情况。
+        // 主动环检测二级(速率兜底):同一来源短窗口内反复连同一目标,只提醒用户,不带来源双信号——
+        // 带了 app 就会把它改成直连,而这里没有证据说明它是代理程序。
+        let source = origin.displayName ?? processID.value
         let route = resolvedRoute(rule: rule, proxyServerID: origin.proxyServerID)
         let looped = SelfForwardLoopDetector.canLoop(rule: rule, route: route) && configLock.withLock {
-            storedLoopDetector.record(signature: loopSignature, now: Date().timeIntervalSince1970)
+            storedLoopDetector.record(signature: "\(processID.value) → \(loopSignature)", now: Date().timeIntervalSince1970)
         }
         if looped, let transport {
-            let origin = origin
-            Task {
-                await transport.deliver(.loopDetected(
-                    signature: loopSignature, processID: origin.processID, executablePath: origin.executablePath
-                ))
-            }
+            Task { await transport.deliver(.loopSuspected(source: source, target: loopSignature)) }
         }
 
         // 实际所用代理协议:按解析后的路由取第一跳的 kind——proxied 但降级成直连时记 nil,

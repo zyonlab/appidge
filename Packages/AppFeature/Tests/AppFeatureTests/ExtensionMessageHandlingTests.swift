@@ -157,6 +157,20 @@ struct ExtensionMessageHandlingTests {
         )])
     }
 
+    @Test("短时间大量连接只提醒:正常应用(Claude Code)的突发连接绝不能让它改成直连")
+    func suspectedLoopNeverBypassesTheSource() {
+        var state = AppState()
+        for action in ExtensionMessageHandling.actions(for: .loopSuspected(
+            source: "claude", target: "api.anthropic.com:443"
+        )) {
+            let effects: [Effect]
+            (state, effects) = Reducer.reduce(state, action)
+            #expect(effects.isEmpty)
+        }
+        #expect(state.loopAutoExclusions == OriginExclusionDiscovery())
+        #expect(state.loopWarning == "claude → api.anthropic.com:443")
+    }
+
     @Test("a blocked connection event maps rule .block through to Core (proxyKind nil)")
     func connectionEventBlockedMapsRule() {
         let dto = ConnectionEventDTO(

@@ -174,12 +174,56 @@ func relay(port: UInt16, to target: UInt16) throws -> NWListener {
     return listener
 }
 
+/// 反复拨号、收发、关闭:扩展常年开着,每条连接都不许留下东西。先热身,再看 2000 条之后涨了多少。
+func checkChurn(port: UInt16) async -> Bool {
+    func footprint() -> Double {
+        var info = task_vm_info_data_t(), count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / 4)
+        _ = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        return Double(info.phys_footprint) / 1024
+    }
+    @Sendable func round(_ connections: Int) async -> Int {
+        await withTaskGroup(of: Int.self) { group in
+            for _ in 0..<20 {
+                group.addTask {
+                    var failures = 0
+                    for _ in 0..<(connections / 20) {
+                        let stream = NWConnectionByteStream(host: "127.0.0.1", port: port)
+                        do {
+                            try await ProxyTunnel.connectDirect(stream, limit: .seconds(5))
+                            try await stream.write([UInt8](repeating: UInt8(ascii: "E"), count: 9))
+                            _ = try await stream.read(exactly: 1)
+                        } catch { failures += 1 }
+                        stream.close()
+                    }
+                    return failures
+                }
+            }
+            return await group.reduce(0, +)
+        }
+    }
+    // 系统网络框架自己也会攒一点缓存,所以看每一轮涨多少、有没有越涨越少。
+    var failures = await round(500), growth: [Double] = []
+    for _ in 0..<3 {
+        try? await Task.sleep(for: .milliseconds(500))
+        let before = footprint()
+        failures += await round(1500)
+        try? await Task.sleep(for: .milliseconds(500))
+        growth.append((footprint() - before) / 1500)
+    }
+    let passed = failures == 0 && growth.min()! < 1
+    print(passed ? "ok  " : "FAIL", "4500 connections leave nothing behind → \(growth.map { String(format: "%.2f", $0) }.joined(separator: " ")) KB each, \(failures) failed")
+    return passed
+}
+
 let arguments = CommandLine.arguments
 guard arguments.count == 3 || arguments.count == 4, let port = UInt16(arguments[2]) else {
-    print("usage: forward-bench dial <port base> | udp <port> | relay <port> <target port>")
+    print("usage: forward-bench dial <port base> | churn <port> | udp <port> | relay <port> <target port>")
     exit(2)
 }
 if arguments[1] == "udp" { exit(await UDPBench.run(port: port) ? 0 : 1) }
+if arguments[1] == "churn" { exit(await checkChurn(port: port) ? 0 : 1) }
 if arguments[1] == "dial" {
     let dialing = await checkDialing(portBase: port), warm = await checkWarmPool(portBase: port), small = await checkSmallWrites(port: port + 7)
     let trials = await checkTrials()

@@ -163,6 +163,7 @@ def main():
         released = len(closed_by_client) == 5
         print('ok  ' if released else 'FAIL', f'failed dials release their connection → {len(closed_by_client)}/5')
         passed = half_close() and released and passed
+        passed = subprocess.run([binary, 'churn', str(SOURCE)]).returncode == 0 and passed
         passed = subprocess.run([binary, 'udp', str(UDP)]).returncode == 0 and passed
         if '--quick' not in sys.argv:
             for _ in range(3):

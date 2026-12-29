@@ -13,7 +13,13 @@ sh scripts/check-extension-version.sh
 rm -rf "$OUT"
 mkdir -p "$OUT/dmg"
 # The project expects this private file. A stand-in is enough here and never replaces a real one.
-[ -f Config/Signing.xcconfig ] || echo '#include "AppConfig.xcconfig"' > Config/Signing.xcconfig
+# The bundle IDs must be in it: Xcode names the embedded extension from the project settings, not from the command line.
+[ -f Config/Signing.xcconfig ] || cat > Config/Signing.xcconfig <<'EOF'
+#include "AppConfig.xcconfig"
+APP_BUNDLE_IDENTIFIER = com.appidge.app
+EXT_BUNDLE_IDENTIFIER = com.appidge.app.ProxyExtension
+APP_GROUP_ID = group.com.appidge
+EOF
 
 xcodebuild build -quiet -project appidge.xcodeproj -scheme App -configuration Release \
   -destination 'generic/platform=macOS' -derivedDataPath "$OUT/derived" -onlyUsePackageVersionsFromResolvedFile \

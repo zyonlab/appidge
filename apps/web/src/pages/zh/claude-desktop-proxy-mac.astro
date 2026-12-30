@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Claude Desktop 怎么设置代理（Mac）';
+const description =
+  'Claude Desktop 的窗口跟随 macOS 系统代理，不理会 HTTPS_PROXY。我们在 Mac 上实测过，附只让 Claude 走代理的办法，以及 MCP 服务连不上怎么办。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-30',
+  dateModified: '2026-12-30',
+  mainEntityOfPage: `${SITE_URL}/zh/claude-desktop-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/claude-desktop-proxy-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Claude Desktop 怎么设代理（Mac）</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-30</span>
+        <span><b>实测版本</b> Claude 6.28899.6，macOS 27.2.1</span>
+      </div>
+      <p class="lede">
+        <strong>Claude Desktop 跟随 macOS 的系统代理，所以代理要设在系统设置里。</strong>我们测试时，设了 <code>HTTPS_PROXY</code>，窗口的连接没有变化。尽量用 HTTP 代理地址，因为应用里的 Claude Code 部分不支持 SOCKS。
+      </p>
+      <p>这页讲桌面版。终端里用的版本，看 <a href="/zh/claude-code-socks5-proxy">Claude Code 怎么用 SOCKS5 代理</a>。</p>
+
+      <h2 id="system">设置系统代理</h2>
+      <ol>
+        <li>打开系统设置 → 网络，选你在用的 Wi-Fi 或以太网，再点详细信息 → 代理。</li>
+        <li>打开“网页代理（HTTP）”和“安全网页代理（HTTPS）”，两个都要开。</li>
+        <li>填 <code>127.0.0.1</code> 和代理软件的 HTTP 端口或混合端口，比如 <code>7890</code>。</li>
+        <li>按 Command-Q 退出 Claude，再重新打开。Anthropic 的文档说，不重启的话，它可能继续用旧代理。</li>
+      </ol>
+      <p>很多代理软件有“系统代理”开关，打开它，前三步就不用自己做了。</p>
+
+      <h2 id="only-claude">只让 Claude 的窗口走代理</h2>
+      <p>系统代理会影响其他应用。不想这样，就退出 Claude，给它单独指定代理再启动：</p>
+      <pre><code>open -a Claude --args --proxy-server="http://127.0.0.1:7890"</code></pre>
+      <p>
+        我们用 <code>socks5://</code> 地址测过这个选项，发往 claude.ai 的连接走了代理。它是 Chromium 的通用选项，Anthropic 的文档没有提到，我们也只测了窗口。每次都要这样启动。
+      </p>
+
+      <h2 id="parts">Claude Desktop 各部分怎么找代理</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>部分</th><th>怎么找代理</th><th>依据</th></tr></thead>
+          <tbody>
+            <tr><td>窗口、登录页</td><td>跟随系统代理，不理会 <code>HTTPS_PROXY</code></td><td>我们实测</td></tr>
+            <tr><td>Code 标签页</td><td>由应用传给它一个代理地址，不支持 SOCKS</td><td>Anthropic 文档</td></tr>
+            <tr><td>本地 MCP 服务</td><td>由公司统一配置的，拿不到代理变量，要写进每个服务的 <code>env</code></td><td>Anthropic 文档</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="mcp">本地 MCP 服务连不上</h2>
+      <p>有时 Claude 正常，运行在你 Mac 上的 MCP 服务却连不上。在 <code>claude_desktop_config.json</code> 里给那个服务加上代理：</p>
+      <pre><code>{`"env": {
+  "HTTPS_PROXY": "http://127.0.0.1:7890",
+  "HTTP_PROXY": "http://127.0.0.1:7890"
+}`}</code></pre>
+      <p>服务本身会读这些变量才有用，很多 Node 程序默认不读。看<a href="/zh/mac-terminal-proxy">哪些工具认代理变量</a>。</p>
+
+      <h2 id="work">公司管理的 Mac</h2>
+      <p>
+        公司可以用管理设置 <code>egressProxyUrl</code> 统一指定代理。它接受 <code>http://</code> 和 <code>https://</code> 地址，里面不能带用户名和密码。如果你的 Mac 由公司管理，改之前先问 IT。
+      </p>
+
+      <h2 id="per-app">一条规则管住应用和它启动的程序</h2>
+      <p>
+        我们做的 <a href="/zh/">Appidge</a> 在 macOS 的网络层转发。把 Claude 设为走代理，勾选“包括它启动的程序”，窗口、Code 标签页和本地 MCP 服务就都包括在内，其他应用不受影响，SOCKS5 也能用。
+      </p>
+      <div class="callout">
+        <h3>什么时候用不上</h3>
+        <p>
+          不介意开系统代理，而且都能连上，就不用再装别的。只想让 Claude 走代理、手上只有 SOCKS5，或者 MCP 服务总是不走代理，可以试试 Appidge。它需要 macOS 26 以上、Apple 芯片，以及你自己的代理。免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">免费试用 Appidge 7 天</a>，或看<a href="/zh/per-app-proxy-mac">让指定应用走代理的其他办法</a>。</p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>窗口的结果：2026-12-30 用全新、未登录的资料测试。没有测登录、对话、Code 标签页、MCP 服务，也没有测用 Appidge 转发它。</li>
+        <li><a href="https://claude.com/docs/third-party/claude-desktop/network-proxy" rel="noopener">Anthropic：Claude Desktop 网络代理</a>（英文）。这页是写给搭配其他模型服务商使用 Claude Desktop 的公司看的，个人账号可能有出入。</li>
+        <li><a href="https://code.claude.com/docs/en/network-config" rel="noopener">Claude Code 网络配置</a>（英文）。两页都在 2026-12-30 查看。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

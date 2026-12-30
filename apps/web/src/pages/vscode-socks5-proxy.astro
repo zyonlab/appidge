@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'VS Code SOCKS5 proxy: why some extensions fail';
+const description =
+  'VS Code accepts a SOCKS5 proxy, but some extensions still can’t connect. We tested http.proxy, HTTPS_PROXY and launch options on a Mac.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-30',
+  dateModified: '2026-12-30',
+  mainEntityOfPage: `${SITE_URL}/vscode-socks5-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/vscode-socks5-proxy" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Use VS Code with a SOCKS5 proxy</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-30</span>
+        <span><b>Tested with</b> VS Code 1.136.1, macOS 27.2.1</span>
+      </div>
+      <p class="lede">
+        <strong>VS Code itself works with a SOCKS5 proxy, but some extensions don’t.</strong> With <code>http.proxy</code> set to <code>socks5://</code>, the window, Marketplace and updates used the proxy in our test, while an extension calling <code>fetch</code> failed with “fetch failed”. If your proxy client has an HTTP or mixed port, use that instead.
+      </p>
+
+      <h2 id="setting">The setting to use</h2>
+      <p>Press Command-Shift-P, run “Preferences: Open User Settings (JSON)” and add this, with your HTTP or mixed port in place of <code>7890</code>:</p>
+      <pre><code>"http.proxy": "http://127.0.0.1:7890"</code></pre>
+      <p>If you only have SOCKS5 and don’t rely on extensions that go online, this works too:</p>
+      <pre><code>"http.proxy": "socks5://127.0.0.1:7890"</code></pre>
+      <p>Quit VS Code with Command-Q and open it again.</p>
+
+      <h2 id="results">What we tested</h2>
+      <p>We wrote a small extension that goes online in three ways, and used a local proxy that logs connections:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Setting</th><th>Window, Marketplace</th><th>Extension: https module</th><th>Extension: fetch</th><th>Commands an extension runs</th></tr></thead>
+          <tbody>
+            <tr><td><code>http.proxy</code>, HTTP</td><td>Proxied</td><td>Proxied</td><td>Proxied</td><td>Not proxied</td></tr>
+            <tr><td><code>http.proxy</code>, SOCKS5</td><td>Proxied</td><td>Proxied</td><td><strong>Fails</strong></td><td>Not proxied</td></tr>
+            <tr><td><code>HTTPS_PROXY</code> at launch, HTTP</td><td>Proxied</td><td>Proxied</td><td>Proxied</td><td>Proxied, if the command reads the variable</td></tr>
+            <tr><td>macOS system proxy, HTTP and SOCKS5 both on</td><td>Proxied</td><td>Works</td><td>Works</td><td>Gets no proxy variables</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="why">Why fetch fails over SOCKS5</h2>
+      <p>
+        A SOCKS5 connection starts with a short greeting. In our log, <code>fetch</code> skipped it and sent encrypted web traffic straight to the SOCKS5 port. The proxy can’t understand that, so the request waits and then gives up:
+      </p>
+      <pre><code>{`fetch failed
+Connect Timeout Error (attempted address: 127.0.0.1:7890, timeout: 10000ms)`}</code></pre>
+      <p>Switching to <code>socks5h://</code> didn’t help. The proxy received the same kind of traffic.</p>
+      <p>You can’t tell from the outside which way an extension connects. If one extension fails while the Marketplace loads, try an HTTP port first.</p>
+
+      <h2 id="problems">Other common problems</h2>
+      <h3>The proxy needs a username and password</h3>
+      <p>VS Code’s docs say SOCKS5 authentication isn’t supported. Run a proxy client on your Mac that signs in for you, then point VS Code at its local port.</p>
+      <h3>Commands and Git still go direct</h3>
+      <p>
+        <code>http.proxy</code> didn’t reach commands started by our extension. Quitting VS Code and starting it with variables did:
+      </p>
+      <pre><code>{`open -a "Visual Studio Code" --env HTTPS_PROXY=http://127.0.0.1:7890 --env HTTP_PROXY=http://127.0.0.1:7890`}</code></pre>
+      <p>For permanent settings, see <a href="/mac-terminal-proxy">proxy variables for terminal tools</a> and <a href="/git-socks5-proxy-mac">Git over a SOCKS5 proxy</a>.</p>
+
+      <h2 id="per-app">Only have SOCKS5? Route the whole app</h2>
+      <p>
+        <a href="/">Appidge</a>, the app we make, redirects connections at the macOS network level, so extensions don’t need to support SOCKS5. Add your SOCKS5 proxy, set VS Code to use it and tick “Include programs it starts”. Then clear <code>http.proxy</code> so there’s only one setting to maintain.
+      </p>
+      <div class="callout">
+        <h3>When you don’t need it</h3>
+        <p>
+          If your proxy client has an HTTP port, <code>http.proxy</code> is free and enough for most people. Appidge helps when SOCKS5 is all you have, or when extensions and commands keep skipping the proxy. It needs macOS 26 or later on Apple silicon and your own proxy. The trial is free for 7 days, then it’s <a href="/#pricing">$9.99 once for 3 Macs</a>.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Try Appidge free for 7 days</a>, or see <a href="/per-app-proxy-mac">other per-app proxy options</a>.</p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The table and the error: tested on 2026-12-30 with a new profile and our own test extension. We didn’t test GitHub Copilot or other published extensions, a system proxy with only SOCKS5, or Appidge with VS Code.</li>
+        <li><a href="https://code.visualstudio.com/docs/setup/network" rel="noopener">VS Code docs: network connections</a>, checked 2026-12-30.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

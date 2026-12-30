@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'Antigravity proxy on Mac: why the agent skips it';
+const description =
+  'Antigravity opens but won’t sign in or answer behind a proxy? On Mac, its window and background server can use different routes. Tested settings for both.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-30',
+  dateModified: '2026-12-30',
+  mainEntityOfPage: `${SITE_URL}/antigravity-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/antigravity-proxy-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Set a proxy for Antigravity on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-30</span>
+        <span><b>Tested with</b> Antigravity IDE 2.5.5, Antigravity 2.17.0</span>
+      </div>
+      <p class="lede">
+        <strong>In Antigravity IDE, put your proxy in the <code>http.proxy</code> setting. In the Antigravity app, update first, and if it still fails, start it with <code>HTTPS_PROXY</code>.</strong> Both have a window and a separate background program, <code>language_server</code>. In our tests the macOS system proxy covered the window, but not the background program.
+      </p>
+
+      <h2 id="ide">Antigravity IDE: one setting covers both parts</h2>
+      <p>Press Command-Shift-P, run “Preferences: Open User Settings (JSON)” and add this line. Replace <code>7890</code> with your proxy client’s HTTP or mixed port:</p>
+      <pre><code>"http.proxy": "http://127.0.0.1:7890"</code></pre>
+      <p>Quit with Command-Q and open it again. If you only have a SOCKS5 port, <code>socks5://127.0.0.1:7890</code> also reached both parts in our test.</p>
+
+      <h2 id="app">Antigravity app: update, then try a launch command</h2>
+      <p>
+        Google’s troubleshooting page says to update to the latest version, because the app uses your system proxy settings. Do that first. We tested 2.17.0, an older version. When we ran its background program on its own with the system proxy on, it still connected directly to Google.
+      </p>
+      <p>If updating doesn’t help, leave the system proxy on for the window, quit the app with Command-Q, and start it like this for the background program:</p>
+      <pre><code>{`open -a Antigravity --env HTTPS_PROXY=http://127.0.0.1:7890 --env HTTP_PROXY=http://127.0.0.1:7890`}</code></pre>
+      <p>You have to start it this way each time. Opening it from the Dock doesn’t pass these variables.</p>
+
+      <h2 id="results">Which setting reaches which part</h2>
+      <p>We used a local proxy that logs connections, and checked which program made each one:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Setting</th><th>Window</th><th>Background program</th></tr></thead>
+          <tbody>
+            <tr><td>macOS system proxy only</td><td>Proxied</td><td>App: goes direct. IDE: we saw no proxied connection</td></tr>
+            <tr><td><code>http.proxy</code> (IDE)</td><td>Proxied</td><td>Proxied</td></tr>
+            <tr><td><code>HTTPS_PROXY</code> at launch</td><td>IDE: proxied. App: no effect</td><td>Proxied</td></tr>
+            <tr><td><code>--proxy-server</code> at launch</td><td>Proxied</td><td>No effect</td></tr>
+            <tr><td>Only <code>ALL_PROXY</code></td><td>Not tested</td><td>Ignored</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>So guides that only use <code>--proxy-server</code> or <code>ALL_PROXY</code> can leave you with a window that loads and an agent that doesn’t answer.</p>
+
+      <h2 id="problems">If it still doesn’t work</h2>
+      <h3>loadCodeAssist: EOF, or “unexpected issue setting up your account”</h3>
+      <p>
+        This doesn’t always mean the proxy setting is wrong. One Mac user on Google’s forum traced it to a local firewall rule that dropped connections to <code>*.googleapis.com</code>. Check your firewall and your proxy client’s rules for that domain.
+      </p>
+      <h3>See where the background program connects</h3>
+      <p>Run this while Antigravity is trying to connect:</p>
+      <pre><code>lsof -nP -iTCP -a -c language_server</code></pre>
+      <p>Your proxy’s address, such as <code>127.0.0.1:7890</code>, means it’s using the proxy. A public address on port 443 means it isn’t. Connections can be short, so run it a few times.</p>
+      <h3>Commands the agent runs</h3>
+      <p>git, npm and other commands have their own rules. See <a href="/mac-terminal-proxy">which terminal tools follow which proxy variables</a>.</p>
+
+      <h2 id="per-app">One rule for every part</h2>
+      <p>
+        <a href="/">Appidge</a>, the app we make, redirects connections at the macOS network level, so it doesn’t depend on how each part looks for a proxy. Set Antigravity to use your proxy and tick “Include programs it starts” to include <code>language_server</code> and the commands it runs. HTTP and SOCKS5 proxies both work.
+      </p>
+      <div class="callout">
+        <h3>When you don’t need it</h3>
+        <p>
+          If you only use the IDE and <code>http.proxy</code> fixes it, you’re done, for free. Appidge makes more sense if you don’t want a launch command every time, or if other apps skip your proxy too. It needs macOS 26 or later on Apple silicon and your own proxy. The trial is free for 7 days, then it’s <a href="/#pricing">$9.99 once for 3 Macs</a>.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Try Appidge free for 7 days</a>, or see <a href="/per-app-proxy-mac">other per-app proxy options</a>.</p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The table: tested on 2026-12-30 on macOS 27.2.1 with new, signed-out profiles. We didn’t test sign-in, a real chat, the newest app version or Appidge with Antigravity.</li>
+        <li><a href="https://antigravity.google/docs/troubleshooting/" rel="noopener">Google’s Antigravity troubleshooting page</a>, checked 2026-12-30.</li>
+        <li><a href="https://discuss.ai.google.dev/t/bug-macos-27-0-antigravity-2-19-1-desktop-ide-and-cli-fail-with-loadcodeassist-eof-after-successful-authentication/187290" rel="noopener">The loadCodeAssist EOF report</a> on Google’s forum.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

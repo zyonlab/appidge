@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
+
+const title = 'Claude Desktop proxy on Mac: what it follows';
+const description =
+  'Claude Desktop has no proxy box for personal use that we could find. On Mac its window follows the system proxy and ignores HTTPS_PROXY. Tested, with fixes.';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'en',
+  datePublished: '2026-12-30',
+  dateModified: '2026-12-30',
+  mainEntityOfPage: `${SITE_URL}/claude-desktop-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/claude-desktop-proxy-mac" locale="en" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Set a proxy for Claude Desktop on Mac</h1>
+      <div class="doc-meta">
+        <span><b>Updated</b> 2026-12-30</span>
+        <span><b>Tested with</b> Claude 6.28899.6, macOS 27.2.1</span>
+      </div>
+      <p class="lede">
+        <strong>Claude Desktop follows the macOS system proxy, so set your proxy there.</strong> Setting <code>HTTPS_PROXY</code> didn’t change where its window connected in our test. Use an HTTP proxy address if you can, because the Claude Code part of the app doesn’t support SOCKS.
+      </p>
+      <p>This page is about the desktop app. For the terminal version, see <a href="/claude-code-socks5-proxy">Claude Code with a SOCKS5 proxy</a>.</p>
+
+      <h2 id="system">Set the system proxy</h2>
+      <ol>
+        <li>Open System Settings → Network, choose your Wi-Fi or Ethernet connection, then Details → Proxies.</li>
+        <li>Turn on both “Web proxy (HTTP)” and “Secure web proxy (HTTPS)”.</li>
+        <li>Enter <code>127.0.0.1</code> and your proxy client’s HTTP or mixed port, for example <code>7890</code>.</li>
+        <li>Quit Claude with Command-Q and open it again. Anthropic’s docs say it can keep using the old proxy until you restart it.</li>
+      </ol>
+      <p>Many proxy clients have a “system proxy” switch that does the first three steps for you.</p>
+
+      <h2 id="only-claude">Use a proxy for Claude’s window only</h2>
+      <p>The system proxy affects other apps too. To avoid that, quit Claude and start it with its own proxy:</p>
+      <pre><code>open -a Claude --args --proxy-server="http://127.0.0.1:7890"</code></pre>
+      <p>
+        We tested this option with a <code>socks5://</code> address, and the connections to claude.ai went through the proxy. It’s a general Chromium option that Anthropic’s docs don’t mention, and we only tested the window. You need to start Claude this way every time.
+      </p>
+
+      <h2 id="parts">What each part of Claude Desktop does</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Part</th><th>How it finds a proxy</th><th>Based on</th></tr></thead>
+          <tbody>
+            <tr><td>Window, sign-in page</td><td>System proxy. Ignores <code>HTTPS_PROXY</code></td><td>Our test</td></tr>
+            <tr><td>Code tab</td><td>The app passes it one proxy address. No SOCKS support</td><td>Anthropic’s docs</td></tr>
+            <tr><td>Local MCP servers</td><td>Those set up by an organization get no proxy variables. Add them to each server’s <code>env</code></td><td>Anthropic’s docs</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="mcp">If a local MCP server can’t connect</h2>
+      <p>Claude can work while an MCP server on your Mac doesn’t. Add the proxy to that server in <code>claude_desktop_config.json</code>:</p>
+      <pre><code>{`"env": {
+  "HTTPS_PROXY": "http://127.0.0.1:7890",
+  "HTTP_PROXY": "http://127.0.0.1:7890"
+}`}</code></pre>
+      <p>This only helps if the server reads these variables. Many Node programs don’t by default. See <a href="/mac-terminal-proxy">which tools follow proxy variables</a>.</p>
+
+      <h2 id="work">On a work Mac</h2>
+      <p>
+        Organizations can set a proxy with the managed setting <code>egressProxyUrl</code>. It accepts <code>http://</code> and <code>https://</code> addresses, without a username or password in them. If your Mac is managed, ask your IT team before changing anything.
+      </p>
+
+      <h2 id="per-app">One rule for the app and what it starts</h2>
+      <p>
+        <a href="/">Appidge</a>, the app we make, redirects connections at the macOS network level. Set Claude to use your proxy and tick “Include programs it starts”. That covers the window, the Code tab and local MCP servers without changing the system proxy for everything else, and SOCKS5 works too.
+      </p>
+      <div class="callout">
+        <h3>When you don’t need it</h3>
+        <p>
+          If you don’t mind using the system proxy and everything connects, you don’t need another app. Appidge is worth trying if only Claude should use the proxy, if SOCKS5 is all you have, or if MCP servers keep skipping it. It needs macOS 26 or later on Apple silicon and your own proxy. The trial is free for 7 days, then it’s <a href="/#pricing">$9.99 once for 3 Macs</a>.
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">Try Appidge free for 7 days</a>, or see <a href="/per-app-proxy-mac">other per-app proxy options</a>.</p>
+      </div>
+
+      <h2 id="sources">Sources</h2>
+      <ul>
+        <li>The window results: tested on 2026-12-30 with a new, signed-out profile. We didn’t test sign-in, chats, the Code tab, MCP servers or Appidge with this app.</li>
+        <li><a href="https://claude.com/docs/third-party/claude-desktop/network-proxy" rel="noopener">Anthropic: Claude Desktop network proxy</a>. It’s written for organizations that run Claude Desktop with another model provider, so details may differ for personal accounts.</li>
+        <li><a href="https://code.claude.com/docs/en/network-config" rel="noopener">Claude Code network configuration</a>. Both checked 2026-12-30.</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'Antigravity 代理设置（Mac）：窗口能开，Agent 没反应';
+const description =
+  'Mac 上开了系统代理，Antigravity 还是登录不上、Agent 没反应？它的窗口和后台程序可能走不同的路。我们实测了哪种设置能管到哪一部分。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-30',
+  dateModified: '2026-12-30',
+  mainEntityOfPage: `${SITE_URL}/zh/antigravity-proxy-mac`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/antigravity-proxy-mac" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>Antigravity 怎么设代理（Mac）</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-30</span>
+        <span><b>实测版本</b> Antigravity IDE 2.5.5，Antigravity 2.17.0</span>
+      </div>
+      <p class="lede">
+        <strong>用 Antigravity IDE，就在设置里填 <code>http.proxy</code>。用 Antigravity 应用，先更新到最新版，还不行再带着 <code>HTTPS_PROXY</code> 启动。</strong>两者都由窗口和一个叫 <code>language_server</code> 的后台程序组成。我们实测，macOS 的系统代理能管到窗口，管不到后台程序。
+      </p>
+
+      <h2 id="ide">Antigravity IDE：填一处，两部分都走代理</h2>
+      <p>按 Command-Shift-P，运行“Preferences: Open User Settings (JSON)”，加上这一行。<code>7890</code> 换成你的代理软件的 HTTP 端口或混合端口：</p>
+      <pre><code>"http.proxy": "http://127.0.0.1:7890"</code></pre>
+      <p>按 Command-Q 退出，再重新打开。手上只有 SOCKS5 端口的话，填 <code>socks5://127.0.0.1:7890</code>，我们测试时两部分也都走了代理。</p>
+
+      <h2 id="app">Antigravity 应用：先更新，再试启动命令</h2>
+      <p>
+        Google 的排查页面说，要更新到最新版，应用会使用系统代理。所以先更新。我们测的是较旧的 2.17.0：开着系统代理，单独运行它的后台程序，它仍然直接连 Google。
+      </p>
+      <p>更新后还不行，就保留系统代理给窗口用，按 Command-Q 退出应用，再用这条命令启动，让后台程序也走代理：</p>
+      <pre><code>{`open -a Antigravity --env HTTPS_PROXY=http://127.0.0.1:7890 --env HTTP_PROXY=http://127.0.0.1:7890`}</code></pre>
+      <p>每次都要这样启动。从程序坞打开，不会带上这两个变量。</p>
+
+      <h2 id="results">哪种设置能管到哪一部分</h2>
+      <p>我们用一个会记录连接的本地代理，逐个核对连接是哪个程序发起的：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>设置方式</th><th>窗口</th><th>后台程序</th></tr></thead>
+          <tbody>
+            <tr><td>只开 macOS 系统代理</td><td>走代理</td><td>应用：直连。IDE：没看到它走代理</td></tr>
+            <tr><td><code>http.proxy</code>（IDE）</td><td>走代理</td><td>走代理</td></tr>
+            <tr><td>启动时带 <code>HTTPS_PROXY</code></td><td>IDE：走代理。应用：没有作用</td><td>走代理</td></tr>
+            <tr><td>启动时带 <code>--proxy-server</code></td><td>走代理</td><td>没有作用</td></tr>
+            <tr><td>只设 <code>ALL_PROXY</code></td><td>没有测</td><td>不理会</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>所以，只教你加 <code>--proxy-server</code> 或 <code>ALL_PROXY</code> 的办法，可能会让窗口能打开，Agent 却没反应。</p>
+
+      <h2 id="problems">还是不行</h2>
+      <h3>loadCodeAssist: EOF，或 There was an unexpected issue setting up your account</h3>
+      <p>
+        这不一定是代理没设对。Google 论坛上有位 Mac 用户查到，原因是本机防火墙规则断开了发往 <code>*.googleapis.com</code> 的连接。检查一下防火墙，以及代理软件里跟这个域名有关的规则。
+      </p>
+      <h3>看后台程序连到了哪里</h3>
+      <p>在 Antigravity 正在连接时运行：</p>
+      <pre><code>lsof -nP -iTCP -a -c language_server</code></pre>
+      <p>看到你的代理地址，比如 <code>127.0.0.1:7890</code>，说明走了代理。看到 443 端口的公网地址，说明没走。有些连接很短，多运行几次。</p>
+      <h3>Agent 运行的命令</h3>
+      <p>git、npm 这些命令各有各的规则，看<a href="/zh/mac-terminal-proxy">哪些终端工具认哪些代理变量</a>。</p>
+
+      <h2 id="per-app">一条规则管住所有部分</h2>
+      <p>
+        我们做的 <a href="/zh/">Appidge</a> 在 macOS 的网络层转发，各个部分怎么找代理都不影响。把 Antigravity 设为走代理，勾选“包括它启动的程序”，<code>language_server</code> 和它运行的命令就都包括在内。HTTP 和 SOCKS5 代理都能用。
+      </p>
+      <div class="callout">
+        <h3>什么时候用不上</h3>
+        <p>
+          只用 IDE，填好 <code>http.proxy</code> 就正常了，那不用再装别的。如果不想每次用命令启动，或者还有别的应用也不走代理，可以试试 Appidge。它需要 macOS 26 以上、Apple 芯片，以及你自己的代理。免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">免费试用 Appidge 7 天</a>，或看<a href="/zh/per-app-proxy-mac">让指定应用走代理的其他办法</a>。</p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>表格里的结果：2026-12-30 在 macOS 27.2.1 上，用全新、未登录的资料测试。没有测登录、真实对话、应用的最新版，也没有测用 Appidge 转发 Antigravity。</li>
+        <li><a href="https://antigravity.google/docs/troubleshooting/" rel="noopener">Google 的 Antigravity 排查页面</a>（英文），2026-12-30 查看。</li>
+        <li>Google 论坛上的 <a href="https://discuss.ai.google.dev/t/bug-macos-27-0-antigravity-2-19-1-desktop-ide-and-cli-fail-with-loadcodeassist-eof-after-successful-authentication/187290" rel="noopener">loadCodeAssist EOF 反馈</a>（英文）。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

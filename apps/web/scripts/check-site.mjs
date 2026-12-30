@@ -87,6 +87,9 @@ const routes = {
   '/codex-app-proxy-mac': 'codex-app-proxy-mac/index.html',
   '/ccxt-proxy': 'ccxt-proxy/index.html',
   '/vpn-split-tunneling-mac': 'vpn-split-tunneling-mac/index.html',
+  '/claude-desktop-proxy-mac': 'claude-desktop-proxy-mac/index.html',
+  '/antigravity-proxy-mac': 'antigravity-proxy-mac/index.html',
+  '/vscode-socks5-proxy': 'vscode-socks5-proxy/index.html',
   '/zh/': 'zh/index.html',
   '/zh/refund': 'zh/refund/index.html',
   '/zh/privacy': 'zh/privacy/index.html',
@@ -103,6 +106,9 @@ const routes = {
   '/zh/codex-app-proxy-mac': 'zh/codex-app-proxy-mac/index.html',
   '/zh/ccxt-proxy': 'zh/ccxt-proxy/index.html',
   '/zh/vpn-split-tunneling-mac': 'zh/vpn-split-tunneling-mac/index.html',
+  '/zh/claude-desktop-proxy-mac': 'zh/claude-desktop-proxy-mac/index.html',
+  '/zh/antigravity-proxy-mac': 'zh/antigravity-proxy-mac/index.html',
+  '/zh/vscode-socks5-proxy': 'zh/vscode-socks5-proxy/index.html',
 };
 for (const [route, file] of Object.entries(routes)) {
   ok(existsSync(join(dist, file)), `缺少路由产物 ${route} (${file})`);

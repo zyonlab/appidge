@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
+
+const title = 'VS Code 设置 SOCKS5 代理：为什么有些扩展连不上';
+const description =
+  'VS Code 能用 SOCKS5 代理，但有些扩展还是连不上。我们在 Mac 上实测了 http.proxy、HTTPS_PROXY 和系统代理，附能用的设置。';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: title,
+  description,
+  inLanguage: 'zh-Hans',
+  datePublished: '2026-12-30',
+  dateModified: '2026-12-30',
+  mainEntityOfPage: `${SITE_URL}/zh/vscode-socks5-proxy`,
+  author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+};
+---
+
+<BaseLayout title={title} description={description} path="/vscode-socks5-proxy" locale="zh" jsonld={jsonld}>
+  <div class="doc">
+    <article class="container prose">
+      <h1>VS Code 怎么设 SOCKS5 代理</h1>
+      <div class="doc-meta">
+        <span><b>更新</b> 2026-12-30</span>
+        <span><b>实测版本</b> VS Code 1.136.1，macOS 27.2.1</span>
+      </div>
+      <p class="lede">
+        <strong>VS Code 本身能用 SOCKS5 代理，但有些扩展不行。</strong>把 <code>http.proxy</code> 设成 <code>socks5://</code> 后，我们测试时窗口、扩展市场和更新都走了代理，用 <code>fetch</code> 联网的扩展却报 fetch failed。你的代理软件有 HTTP 端口或混合端口的话，改用那个。
+      </p>
+
+      <h2 id="setting">推荐的设置</h2>
+      <p>按 Command-Shift-P，运行“Preferences: Open User Settings (JSON)”，加上这一行，<code>7890</code> 换成你的 HTTP 端口或混合端口：</p>
+      <pre><code>"http.proxy": "http://127.0.0.1:7890"</code></pre>
+      <p>只有 SOCKS5，又不依赖需要联网的扩展，也可以这样填：</p>
+      <pre><code>"http.proxy": "socks5://127.0.0.1:7890"</code></pre>
+      <p>按 Command-Q 退出 VS Code，再重新打开。</p>
+
+      <h2 id="results">实测结果</h2>
+      <p>我们写了一个小扩展，用三种方式联网，再用会记录连接的本地代理核对：</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>设置方式</th><th>窗口、扩展市场</th><th>扩展用 https 模块</th><th>扩展用 fetch</th><th>扩展运行的命令</th></tr></thead>
+          <tbody>
+            <tr><td><code>http.proxy</code> 填 HTTP</td><td>走代理</td><td>走代理</td><td>走代理</td><td>不走代理</td></tr>
+            <tr><td><code>http.proxy</code> 填 SOCKS5</td><td>走代理</td><td>走代理</td><td><strong>失败</strong></td><td>不走代理</td></tr>
+            <tr><td>启动时带 <code>HTTPS_PROXY</code>，HTTP</td><td>走代理</td><td>走代理</td><td>走代理</td><td>命令认这个变量就走代理</td></tr>
+            <tr><td>macOS 系统代理，HTTP 和 SOCKS5 都开</td><td>走代理</td><td>正常</td><td>正常</td><td>拿不到代理变量</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="why">为什么 fetch 用不了 SOCKS5</h2>
+      <p>
+        SOCKS5 连接开头要先打个招呼。从我们的记录看，<code>fetch</code> 跳过了这一步，直接把加密的网页流量发到 SOCKS5 端口。代理看不懂，请求就一直等到超时：
+      </p>
+      <pre><code>{`fetch failed
+Connect Timeout Error (attempted address: 127.0.0.1:7890, timeout: 10000ms)`}</code></pre>
+      <p>改成 <code>socks5h://</code> 也没用，代理收到的是同样的内容。</p>
+      <p>从外面看不出一个扩展用的是哪种方式。如果扩展市场能打开，只有某个扩展连不上，先换成 HTTP 端口试试。</p>
+
+      <h2 id="problems">其他常见问题</h2>
+      <h3>代理需要用户名和密码</h3>
+      <p>VS Code 的文档写明，不支持 SOCKS5 的用户名和密码验证。可以在 Mac 上运行一个代理软件，由它去登录，VS Code 只连它的本地端口。</p>
+      <h3>命令和 Git 还是直连</h3>
+      <p>
+        <code>http.proxy</code> 管不到我们的扩展运行的命令。退出 VS Code，再带着变量启动，就能管到：
+      </p>
+      <pre><code>{`open -a "Visual Studio Code" --env HTTPS_PROXY=http://127.0.0.1:7890 --env HTTP_PROXY=http://127.0.0.1:7890`}</code></pre>
+      <p>想一次设好，看<a href="/zh/mac-terminal-proxy">终端工具的代理变量</a>和 <a href="/zh/git-socks5-proxy-mac">Git 怎么走 SOCKS5 代理</a>。</p>
+
+      <h2 id="per-app">只有 SOCKS5：让整个应用走代理</h2>
+      <p>
+        我们做的 <a href="/zh/">Appidge</a> 在 macOS 的网络层转发，扩展本身不需要支持 SOCKS5。添加你的 SOCKS5 代理，把 VS Code 设为走代理，勾选“包括它启动的程序”。然后清空 <code>http.proxy</code>，以后只需要维护一处。
+      </p>
+      <div class="callout">
+        <h3>什么时候用不上</h3>
+        <p>
+          代理软件有 HTTP 端口的话，免费的 <code>http.proxy</code> 对多数人就够了。手上只有 SOCKS5，或者扩展和命令总是不走代理，再考虑 Appidge。它需要 macOS 26 以上、Apple 芯片，以及你自己的代理。免费试用 7 天，之后 <a href="/zh/#pricing">9.99 美元买断，可用 3 台 Mac</a>。
+        </p>
+        <p><a href={DOWNLOAD_URL} rel="noopener">免费试用 Appidge 7 天</a>，或看<a href="/zh/per-app-proxy-mac">让指定应用走代理的其他办法</a>。</p>
+      </div>
+
+      <h2 id="sources">依据</h2>
+      <ul>
+        <li>表格和报错：2026-12-30 用全新的资料和我们自己写的测试扩展测得。没有测 GitHub Copilot 等已发布的扩展，没有测只开 SOCKS5 的系统代理，也没有测用 Appidge 转发 VS Code。</li>
+        <li><a href="https://code.visualstudio.com/docs/setup/network" rel="noopener">VS Code 文档：网络连接</a>（英文），2026-12-30 查看。</li>
+      </ul>
+    </article>
+  </div>
+</BaseLayout>

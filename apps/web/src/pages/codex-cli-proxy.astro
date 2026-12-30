@@ -4,7 +4,7 @@ import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
 
 const title = 'Codex CLI proxy setup: HTTP works, SOCKS5 only partly';
 const description =
-  'We tested Codex CLI 0.180.0 on a Mac. With an HTTP proxy in HTTPS_PROXY, its requests go through. With SOCKS5, some fail. Setup steps and Reconnecting fixes.';
+  'We tested Codex CLI 0.180.0 on a Mac. With an HTTP proxy in HTTPS_PROXY, its requests go through. With SOCKS5, some fail. Includes setup and SOCKS5-only fixes.';
 const jsonld = {
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
@@ -59,13 +59,14 @@ export NO_PROXY=localhost,127.0.0.1`}</code></pre>
       </p>
 
       <h2 id="problems">Common problems</h2>
-      <h3>It keeps showing Reconnecting… 1/5</h3>
-      <p>This only means the connection ended. The proxy may be fine: we also saw it with a wrong API key. Look at the last error below it:</p>
+      <h3>Codex CLI can’t connect</h3>
+      <p>A “Reconnecting” message only means the connection ended. The proxy may be fine: we also saw it with a wrong API key. Look at the last error below it:</p>
       <ul>
         <li><strong>401 Unauthorized</strong>: the network works. The problem is your login or key.</li>
         <li><strong>Connection refused</strong>: your proxy client isn’t running, or the port is wrong.</li>
         <li><strong>waiting for network</strong>: we saw this with a SOCKS5 address and with a proxy that was down. Switch to an HTTP proxy and try again.</li>
       </ul>
+      <p>If you see this in the desktop app, follow <a href="/codex-app-proxy-mac#more">the Codex app Reconnecting steps</a>.</p>
       <h3 id="socks-only">You only have a SOCKS5 proxy</h3>
       <p>
         Many proxy clients have a mixed port that also accepts HTTP, so try the same port with <code>http://</code> first. If it really is SOCKS5 only, <a href="/claude-code-socks5-proxy#privoxy">convert it to HTTP with Privoxy</a> and point Codex at Privoxy.
@@ -83,7 +84,7 @@ export NO_PROXY=localhost,127.0.0.1`}</code></pre>
       <div class="callout">
         <h3>When you don’t need it</h3>
         <p>
-          If you have an HTTP or mixed port and only use Codex, one line of <code>HTTPS_PROXY</code> is enough. Appidge needs macOS 26 or later on Apple silicon. It has a 7-day free trial, then costs $9.99 once. It isn’t a VPN and doesn’t include proxy servers.
+          If you have an HTTP or mixed port and only use Codex, one line of <code>HTTPS_PROXY</code> is enough. Appidge needs macOS 26 or later on Apple silicon. It has a 7-day free trial, then costs $9.99 once. It isn’t a VPN and doesn’t include proxy servers. Other ways to do this are in <a href="/per-app-proxy-mac">per-app proxy on Mac</a>.
         </p>
         <p><a href={DOWNLOAD_URL} rel="noopener">Download the Appidge trial</a>, or see <a href="/claude-code-socks5-proxy">the Claude Code proxy guide</a>.</p>
       </div>

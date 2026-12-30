@@ -1666,6 +1666,40 @@ h2 {
   }
 }
 
+.home-guides {
+  margin-top: 36px;
+}
+
+.home-guides h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.home-guides ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 14px;
+}
+
+.home-guides a {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a66ab;
+}
+
+.home-guides a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .home-guides ul {
+    grid-template-columns: 1fr;
+  }
+}
+
 .ucard {
   display: flex;
   flex-direction: column;

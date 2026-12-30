@@ -73,6 +73,12 @@ const { locale, t } = Astro.props;
         ))
       }
     </div>
+    <nav class="home-guides" aria-labelledby="home-guides-title">
+      <h3 id="home-guides-title">{t.guides.h3}</h3>
+      <ul>
+        {t.guides.items.map((g) => <li><a href={localePath(locale, g.path)}>{g.label}</a></li>)}
+      </ul>
+    </nav>
   </div>
 </section>
 

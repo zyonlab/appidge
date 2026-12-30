@@ -4,7 +4,7 @@ import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
 
 const title = 'Codex CLI 怎么设代理：HTTP 可以，SOCKS5 只通一半';
 const description =
-  '在 Mac 上实测 Codex CLI 0.180.0：HTTPS_PROXY 填 HTTP 代理，请求都走代理；填 SOCKS5，一部分请求会失败。附设置方法和 Reconnecting 的排查。';
+  '在 Mac 上实测 Codex CLI 0.180.0：HTTPS_PROXY 填 HTTP 代理，请求都走代理；填 SOCKS5，一部分请求会失败。附设置方法，以及只有 SOCKS5 时怎么办。';
 const jsonld = {
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
@@ -62,15 +62,16 @@ export NO_PROXY=localhost,127.0.0.1`}</code></pre>
       </p>
 
       <h2 id="problems">常见问题</h2>
-      <h3>一直显示 Reconnecting… 1/5</h3>
+      <h3>Codex CLI 连不上</h3>
       <p>
-        这只说明连接断了，不一定是代理的问题。我们用错误的 API 密钥也会看到它，所以要往下看最后一条错误：
+        出现 Reconnecting 只说明连接断了，不一定是代理的问题。我们用错误的 API 密钥也会看到它，所以要往下看最后一条错误：
       </p>
       <ul>
         <li><strong>401 Unauthorized</strong>：网络已经通了，问题在登录或密钥。</li>
         <li><strong>Connection refused</strong>：代理软件没开，或者端口写错了。</li>
         <li><strong>waiting for network</strong>：地址填了 SOCKS5 或者代理连不上时，我们都见过它。先换成 HTTP 代理再试。</li>
       </ul>
+      <p>桌面版遇到这个提示，看 <a href="/zh/codex-app-proxy-mac#more">Codex 桌面版一直 Reconnecting 怎么办</a>。</p>
       <h3 id="socks-only">只有 SOCKS5 代理</h3>
       <p>
         很多代理软件的“混合端口”同时支持 HTTP，先试试把同一个端口写成 <code>http://</code>。真的只有 SOCKS5，可以<a
@@ -90,7 +91,7 @@ export NO_PROXY=localhost,127.0.0.1`}</code></pre>
       <div class="callout">
         <h3>什么时候不需要它</h3>
         <p>
-          你有 HTTP 或混合端口，而且只用 Codex 的话，一行 <code>HTTPS_PROXY</code> 就够了。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断。它不是 VPN，不提供代理节点。
+          你有 HTTP 或混合端口，而且只用 Codex 的话，一行 <code>HTTPS_PROXY</code> 就够了。Appidge 需要 macOS 26 以上和 Apple 芯片，免费试用 7 天，之后 9.99 美元买断。它不是 VPN，不提供代理节点。别的办法见 <a href="/zh/per-app-proxy-mac">Mac 怎么让指定应用走代理</a>。
         </p>
         <p><a href={DOWNLOAD_URL} rel="noopener">下载 Appidge 试用版</a>，或看 <a href="/zh/claude-code-socks5-proxy">Claude Code 怎么设代理</a>。</p>
       </div>

@@ -4,7 +4,7 @@ import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../../config/site';
 
 const title = 'Mac 终端代理不生效？8 个命令实测';
 const description =
-  '在 Mac 上实测 curl、git、npm、pip、Homebrew、Node、Go 和 Python 认哪些代理变量，附正确设置、检查方法，以及 Missing dependencies for SOCKS support 的解决办法。';
+  'Mac 终端代理不生效？实测 curl、git、npm、pip、Homebrew、Node、Go 和 Python 认哪些代理变量，附设置、检查方法，以及 Missing dependencies for SOCKS support 的解决办法。';
 const jsonld = {
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
@@ -91,7 +91,7 @@ https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
 
       <h2 id="per-app">不想逐个设置：按应用转发</h2>
       <p>
-        如果工具不认变量，或者你常用的工具太多，可以在 macOS 这一层转发。用我们做的 <a href="/zh/">Appidge</a>，给终端应用建一条走代理的规则，勾选“包括它启动的程序”，在里面运行的命令就都走代理，不用设变量。
+        如果工具不认变量，或者你常用的工具太多，可以在 macOS 这一层转发。用我们做的 <a href="/zh/">Appidge</a>，给终端应用建一条走代理的规则，勾选“包括它启动的程序”，在里面运行的命令就都走代理，不用设变量。终端以外的应用，见 <a href="/zh/per-app-proxy-mac">Mac 怎么让指定应用走代理</a>。
       </p>
       <div class="callout">
         <h3>什么时候不需要它</h3>

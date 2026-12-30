@@ -4,7 +4,7 @@ import { DOWNLOAD_URL, SITE_NAME, SITE_URL } from '../config/site';
 
 const title = 'Mac terminal proxy not working? 8 tools tested';
 const description =
-  'We tested which proxy variables curl, git, npm, pip, Homebrew, Node, Go and Python follow on a Mac. Includes setup, a quick check and the pip SOCKS error fix.';
+  'Mac terminal proxy not working? We tested which variables curl, git, npm, pip, Homebrew, Node, Go and Python follow. Includes setup and the pip SOCKS fix.';
 const jsonld = {
   '@context': 'https://schema.org',
   '@type': 'TechArticle',
@@ -91,7 +91,7 @@ https_proxy=socks5h://127.0.0.1:7890 python3 -m pip install six`}</code></pre>
 
       <h2 id="per-app">Skip the per-tool setup: route by app</h2>
       <p>
-        If a tool ignores the variables, or you use too many to set up one by one, you can redirect traffic at the macOS level. In <a href="/">Appidge</a>, the app we make, create a proxy rule for your terminal app and tick “Include programs it starts”. Commands you run there then use the proxy with no variables.
+        If a tool ignores the variables, or you use too many to set up one by one, you can redirect traffic at the macOS level. In <a href="/">Appidge</a>, the app we make, create a proxy rule for your terminal app and tick “Include programs it starts”. Commands you run there then use the proxy with no variables. For apps outside the terminal, see <a href="/per-app-proxy-mac">per-app proxy on Mac</a>.
       </p>
       <div class="callout">
         <h3>When you don’t need it</h3>

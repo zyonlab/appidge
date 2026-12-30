@@ -37,6 +37,10 @@ export interface HomeCopy {
     /** 按人群写：body 是遇到的问题，setup 是在 Appidge 里怎么设。 */
     cards: { title: string; body: string; setup: string; tools: string[] }[];
   };
+  guides: {
+    h3: string;
+    items: { path: string; label: string }[];
+  };
   features: {
     eyebrow: string;
     h2: string;
@@ -134,6 +138,17 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           setup: '下载走代理，学校内网和期刊网站按网址设成直连。',
           tools: ['PyPI', 'conda', 'CRAN', 'Hugging Face'],
         },
+      ],
+    },
+    guides: {
+      h3: '按你的问题找办法',
+      items: [
+        { path: '/per-app-proxy-mac', label: 'Mac 怎么让指定应用走代理' },
+        { path: '/codex-app-proxy-mac', label: 'Codex 桌面版一直 Reconnecting' },
+        { path: '/claude-code-socks5-proxy', label: 'Claude Code 怎么用 SOCKS5 代理' },
+        { path: '/docker-desktop-proxy-mac', label: 'Docker Desktop 怎么设代理' },
+        { path: '/ccxt-proxy', label: 'CCXT 交易机器人怎么设代理' },
+        { path: '/vpn-split-tunneling-mac', label: '哪些 Mac VPN 支持分应用' },
       ],
     },
     features: {
@@ -281,6 +296,17 @@ export const home: Record<'zh' | 'en', HomeCopy> = {
           setup: 'Keep downloads on the proxy, and set your campus network and journal sites to direct by address.',
           tools: ['PyPI', 'conda', 'CRAN', 'Hugging Face'],
         },
+      ],
+    },
+    guides: {
+      h3: 'Find a fix for your problem',
+      items: [
+        { path: '/per-app-proxy-mac', label: 'Send one Mac app through a proxy' },
+        { path: '/codex-app-proxy-mac', label: 'Codex app stuck on Reconnecting' },
+        { path: '/claude-code-socks5-proxy', label: 'Use Claude Code with a SOCKS5 proxy' },
+        { path: '/docker-desktop-proxy-mac', label: 'Set a proxy in Docker Desktop' },
+        { path: '/ccxt-proxy', label: 'Set a CCXT proxy for a trading bot' },
+        { path: '/vpn-split-tunneling-mac', label: 'Which Mac VPNs have split tunneling' },
       ],
     },
     features: {

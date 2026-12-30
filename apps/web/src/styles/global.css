@@ -2669,6 +2669,11 @@ h2 {
   color: var(--faint);
 }
 
+.footer-badge {
+  display: inline-block;
+  margin-bottom: 14px;
+}
+
 .footer-meta p {
   margin-bottom: 6px;
 }

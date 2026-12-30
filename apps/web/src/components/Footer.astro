@@ -9,6 +9,8 @@ interface Props {
 const { locale } = Astro.props;
 const t = ui[locale];
 const year = new Date().getFullYear();
+// MacNative 免费收录要求官网挂徽章。图片放在本站，不向对方发请求；只放英文首页。
+const showMacNative = Astro.url.pathname === '/';
 
 // 下载/定价/FAQ 为首页锚点；法务三页是独立页面，唯一入口在本 Legal 列表。
 const productLinks = [
@@ -87,6 +89,11 @@ const legalLinks = [
       </ul>
     </nav>
     <div class="footer-meta">
+      {showMacNative && (
+        <a class="footer-badge" href="https://macnative.io/apps/appidge" rel="noopener">
+          <img src="/macnative-badge.svg" alt="Listed on MacNative" width="168" height="44" loading="lazy" />
+        </a>
+      )}
       <p>© {year} {SITE_NAME}. {t.footer.rights} · {t.footer.meta}</p>
       <p>{t.footer.trademark}</p>
     </div>

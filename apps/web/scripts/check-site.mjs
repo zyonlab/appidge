@@ -167,7 +167,7 @@ for (const html of [home, zhHome]) {
   ok(image && existsSync(join(dist, image)), `分享图不存在：${image}`);
 }
 for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
-  ok(html.includes('<a href="https://x.com/Appidge"'), `${name}页脚缺少官方 X 链接`);
+  ok(html.includes('<a href="https://x.com/Appidge" rel="noopener">X @Appidge</a>'), `${name}页脚缺少官方 X 链接`);
   ok(html.includes('name="twitter:site" content="@Appidge"'), `${name}缺少 twitter:site`);
   ok(html.includes('"sameAs":["https://x.com/Appidge"'), `${name}结构化数据缺少 sameAs`);
 }

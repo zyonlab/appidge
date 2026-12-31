@@ -88,6 +88,11 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
         aHtml:
           '付款后，许可证密钥会发到你的邮箱，在 Appidge 里粘贴就行。密钥存在 macOS 钥匙串里。激活后短时间断网，或授权服务临时不可用，都不会立即锁定付费功能。',
       },
+      {
+        q: '可以免费拿到 Appidge 吗？',
+        aHtml:
+          '可以。先免费试用，觉得好用的话，在 X 上发条推文说说你的真实体验，并 <a href="https://x.com/Appidge" rel="noopener">@Appidge</a>，再私信我们领取 100% 优惠码，送完为止。推文里请注明是免费获得的。',
+      },
     ],
   },
   en: {
@@ -160,6 +165,11 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
         q: 'How do I activate after buying?',
         aHtml:
           'Your license key arrives by email after payment. Paste it into Appidge and you’re done. It’s stored in the macOS Keychain. A brief loss of connection, or an outage of our licensing service, won’t lock you out right away.',
+      },
+      {
+        q: 'Can I get Appidge for free?',
+        aHtml:
+          'Yes. Start with the free trial. If you like it, post about your honest experience on X, mention <a href="https://x.com/Appidge" rel="noopener">@Appidge</a>, then send us a DM for a 100% off code, while they last. Please say in your post that you got it for free.',
       },
     ],
   },

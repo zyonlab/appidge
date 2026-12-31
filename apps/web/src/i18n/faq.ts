@@ -91,7 +91,7 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
       {
         q: '可以免费拿到 Appidge 吗？',
         aHtml:
-          '可以。先免费试用，觉得好用的话，在 X 上发条推文说说你的真实体验，并 <a href="https://x.com/Appidge" rel="noopener">@Appidge</a>，再私信我们领取 100% 优惠码，送完为止。推文里请注明是免费获得的。',
+          '可以。先免费试用，觉得好用的话，在 X 上发条推文说说你的真实体验，并 <a href="https://x.com/Appidge" rel="noopener">@Appidge</a>，再私信我们领取 100% 优惠码，送完为止。因为有赠品，推文里请写明这一点，并打开 X 的 Paid Partnership（付费合作）标签。',
       },
     ],
   },
@@ -169,7 +169,7 @@ export const faq: Record<'zh' | 'en', FaqCopy> = {
       {
         q: 'Can I get Appidge for free?',
         aHtml:
-          'Yes. Start with the free trial. If you like it, post about your honest experience on X, mention <a href="https://x.com/Appidge" rel="noopener">@Appidge</a>, then send us a DM for a 100% off code, while they last. Please say in your post that you got it for free.',
+          'Yes. Start with the free trial. If you like it, post about your honest experience on X, mention <a href="https://x.com/Appidge" rel="noopener">@Appidge</a>, then send us a DM for a 100% off code, while they last. Because the code is a gift, please say so in your post and turn on X’s Paid Partnership label.',
       },
     ],
   },

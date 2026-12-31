@@ -12,7 +12,7 @@ const jsonld = {
   description,
   inLanguage: 'en',
   datePublished: '2026-12-29',
-  dateModified: '2026-12-29',
+  dateModified: '2026-12-31',
   mainEntityOfPage: `${SITE_URL}/mac-terminal-proxy`,
   author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
 };
@@ -61,9 +61,9 @@ export no_proxy=localhost,127.0.0.1 NO_PROXY=localhost,127.0.0.1`}</code></pre>
       </p>
 
       <h2 id="check">Check that a tool really uses the proxy</h2>
-      <p>Point the proxy at a port nothing is using, then run the same command:</p>
-      <pre><code>https_proxy=http://127.0.0.1:1 npm view left-pad version</code></pre>
-      <p><strong>If it fails, the tool follows the variable. If it still works, it isn’t using the proxy.</strong> npm may answer from its cache, so try a package you haven’t looked up before.</p>
+      <p>Point the proxy at a port nothing is using, then run a command that has to go online:</p>
+      <pre><code>https_proxy=http://127.0.0.1:1 npm ping --fetch-retries=0</code></pre>
+      <p><strong>If it fails, the tool follows the variable. If it still works, it isn’t using the proxy.</strong> <code>--fetch-retries=0</code> makes npm fail right away instead of retrying. Avoid <code>npm view</code> here: it can answer from its cache and look fine.</p>
 
       <h2 id="problems">Common problems</h2>
       <h3 id="pip">pip: Missing dependencies for SOCKS support</h3>

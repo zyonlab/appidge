@@ -12,7 +12,7 @@ const jsonld = {
   description,
   inLanguage: 'zh-Hans',
   datePublished: '2026-12-29',
-  dateModified: '2026-12-29',
+  dateModified: '2026-12-31',
   mainEntityOfPage: `${SITE_URL}/zh/mac-terminal-proxy`,
   author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
 };
@@ -61,9 +61,9 @@ export no_proxy=localhost,127.0.0.1 NO_PROXY=localhost,127.0.0.1`}</code></pre>
       </p>
 
       <h2 id="check">怎么确认真的走了代理</h2>
-      <p>把代理故意写成一个没人用的端口，再运行同一条命令：</p>
-      <pre><code>https_proxy=http://127.0.0.1:1 npm view left-pad version</code></pre>
-      <p><strong>报错，说明它认这个变量；照样成功，说明它没走代理。</strong>npm 可能先读本地缓存，换一个没查过的包名更准。</p>
+      <p>把代理故意写成一个没人用的端口，再运行一条必须联网的命令：</p>
+      <pre><code>https_proxy=http://127.0.0.1:1 npm ping --fetch-retries=0</code></pre>
+      <p><strong>报错，说明它认这个变量；照样成功，说明它没走代理。</strong><code>--fetch-retries=0</code> 让 npm 立刻报错，不反复重试。这里别用 <code>npm view</code>，它可能直接读缓存，看起来像成功了。</p>
 
       <h2 id="problems">常见问题</h2>
       <h3 id="pip">pip：Missing dependencies for SOCKS support</h3>

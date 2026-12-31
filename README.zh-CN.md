@@ -12,6 +12,7 @@
   <a href="https://appidge.com/zh/"><b>免费下载试用</b></a> &nbsp;·&nbsp;
   <a href="#light">性能实测</a> &nbsp;·&nbsp;
   <a href="#faq">常见问题</a> &nbsp;·&nbsp;
+  <a href="https://x.com/Appidge">X @Appidge</a> &nbsp;·&nbsp;
   <a href="./README.md">English</a>
 </p>
 

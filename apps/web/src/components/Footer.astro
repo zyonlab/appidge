@@ -1,5 +1,5 @@
 ---
-import { SITE_NAME, SOURCE_URL, SUPPORT_EMAIL } from '../config/site';
+import { SITE_NAME, SOURCE_URL, SUPPORT_EMAIL, X_HANDLE, X_URL } from '../config/site';
 import { localePath, ui, type Locale } from '../i18n';
 
 interface Props {
@@ -70,6 +70,7 @@ const legalLinks = [
         <ul>
           {supportLinks.map((l) => <li><a href={localePath(locale, l.path)}>{l.label}</a></li>)}
           <li><a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></li>
+          <li><a href={X_URL} rel="noopener">X {X_HANDLE}</a></li>
         </ul>
       </nav>
       <nav aria-label={t.footer.source}>

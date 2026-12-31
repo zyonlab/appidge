@@ -80,6 +80,10 @@ export const SUPPORT_EMAIL = 'support@appidge.com';
 /** 公开源码仓库。许可证限制商业使用，文案写「源码公开 / source-available」，不写「开源」。 */
 export const SOURCE_URL = 'https://github.com/zyonlab/appidge';
 
+/** 官方 X 账号。页脚链接、分享卡片的 twitter:site 和首页结构化数据的 sameAs 都从这里取。 */
+export const X_HANDLE = '@Appidge';
+export const X_URL = 'https://x.com/Appidge';
+
 /** 站点常量。 */
 export const SITE_NAME = 'Appidge';
 /**

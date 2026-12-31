@@ -166,6 +166,11 @@ for (const html of [home, zhHome]) {
   const [, image] = html.match(/property="og:image" content="https?:\/\/[^/]+\/([^"]+)"/) ?? [];
   ok(image && existsSync(join(dist, image)), `分享图不存在：${image}`);
 }
+for (const [name, html] of [['首页', home], ['中文首页', zhHome]]) {
+  ok(html.includes('<a href="https://x.com/Appidge"'), `${name}页脚缺少官方 X 链接`);
+  ok(html.includes('name="twitter:site" content="@Appidge"'), `${name}缺少 twitter:site`);
+  ok(html.includes('"sameAs":["https://x.com/Appidge"'), `${name}结构化数据缺少 sameAs`);
+}
 ok(CHECKOUT !== DOWNLOAD, '购买与下载 URL 不得相同（必须是两个独立动作）');
 
 // ---- 5. 渐进增强：无 JS 亦可用 ----
